@@ -119,6 +119,9 @@ a{color:#8fc1ff}
 @keyframes boom{0%{transform:scale(.1);opacity:1}60%{opacity:.9}100%{transform:scale(2.6);opacity:0}}
 @keyframes strikeText{0%,75%{opacity:1}100%{opacity:0}}
 .shake{animation:shake .55s}
+/* Distance tags on the lines to where the blasts were heard. */
+.dist{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:700 14px/1.1 -apple-system,'Segoe UI',Arial,sans-serif;
+  color:#000;background:#ff7b00;padding:3px 7px;border-radius:3px;box-shadow:0 0 0 1.5px #000}
 /* A step with no lines says its point on the map: date and headline over its place. */
 .head{position:absolute;left:0;top:0;pointer-events:none;max-width:340px;white-space:normal;text-align:center;
   font:700 19px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:rgba(10,12,15,.82);border-left:4px solid var(--red);padding:7px 11px;border-radius:4px;animation:headIn .5s ease-out}
@@ -248,7 +251,7 @@ var QUIET = {history:true};                        // these steps run at double 
 var HOLD_MIN_S = 3.5;
 // A route whose last leg is this small a share of it ends close up: the long part draws, the camera
 // closes in on the last leg from above, then it draws.
-var FINISH_SHARE = 0.08;                              // but every step holds this long after the camera's turn
+var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
 var ARC_PX = 6, THIN_PX = 4, ARROW_PX = 24, THIN_ALPHA = 0.7;
@@ -271,7 +274,7 @@ var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 var WAR = {
   industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#ffd400'], syria:['Syria', '#ff2bd6'],
   yemen:['Yemen', '#ff7b00'], myanmar:['Myanmar', '#a96bff'], ukraine:['Ukraine', '#4da6ff'], gaza:['Gaza', '#00ff6a'],
-  sudan:['Sudan', '#c6ff00'], injured:['Injured, to hospital', '#00e5ff'], evacuated:['Evacuated', '#ffd400'], heard:['Blasts heard or recorded', '#ff7b00'],
+  sudan:['Sudan', '#c6ff00'], injured:['Injured, to hospital', '#00e5ff'], evacuated:['Evacuated', '#ffd400'], heard:['Blasts heard or recorded, with distance', '#ff7b00'],
   nato:['NATO strikes, 1999: campaign bases', '#4da6ff']};
 var TIER = {record:['On the record (thick line)', 'solid'], reported:['Investigative reporting (thick line)', 'solid'], unverified:['Alleged, inferred or unsourced (thin, paler line)', 'thin']};
 var KIND = {blast:['Explosion', RED], attack:['NATO strike', '#ffffff'], warning:['Warning', WARN], history:['History', '#cfd2d6'],
@@ -309,7 +312,13 @@ function lastShare(f){
 function finishOf(e){
   var f = D.flows.filter(function(x){ return x.event === e.id; });
   var ends = f.filter(function(x){ return lastShare(x) < FINISH_SHARE; });
-  if(!ends.length || splits(e)){ return null; }
+  if(splits(e)){ return null; }
+  // Ends bunched close together, far from where the lines start: close in on the ends.
+  var tips = f.map(function(x){ return x.legs[x.legs.length - 1]; }), spread = 0, run = Infinity;
+  tips.forEach(function(a){ tips.forEach(function(b){ spread = Math.max(spread, kmBetween(a, b)); }); });
+  f.forEach(function(x){ run = Math.min(run, kmBetween(x.legs[0], x.legs[x.legs.length - 1])); });
+  if(!ends.length && tips.length > 1 && spread < CLUSTER_SHARE * run){ return {keys:tips, to:null, close:true}; }
+  if(!ends.length){ return null; }
   var ks = {};
   ends.forEach(function(x){ ks[x.legs[x.legs.length - 2]] = 1; ks[x.legs[x.legs.length - 1]] = 1; });
   return {keys:Object.keys(ks), to:ends[0].legs[ends[0].legs.length - 1]};
@@ -355,7 +364,7 @@ var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
 var VIEWS = {
   plant:{lon:PLANT.lon, lat:PLANT.lat, km:4.5, pitch:-48},
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
-  world:{lon:25, lat:35, km:15000, pitch:-90}};
+  world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
 var follow = true;
 function setFollow(on){ follow = on; $('follow').setAttribute('aria-pressed', on); }
 $('follow').onclick = function(){ setFollow(!follow); if(follow){ glideTo(viewOf(E[cur])); } };
@@ -546,13 +555,23 @@ var head = document.createElement('div');
 head.className = 'head';
 over.appendChild(head);
 // The headline sits above its place, kept on screen; the labels then avoid it.
+// At the end the box holds the story's summary, in bold, over the plant.
+var ended = true;
+function summary(){
+  var wars = {};
+  flows.forEach(function(fl){ if(['injured', 'evacuated', 'heard', 'industry', 'nato'].indexOf(fl.f.war) < 0){ wars[fl.f.war] = 1; } });
+  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + blasts(E.length - 1).length + ' explosions, at least ' + num(deadTo(E.length - 1)) + ' dead and '
+    + num(hurtTo(E.length - 1)) + ' hurt. Serbian munitions reached ' + Object.keys(wars).length + ' wars.';
+}
 function placeHead(boxes, r){
-  var e = E[cur], show = e && !e.flows.length && hotEvent == null && !lastStep();
+  var fin = ended && lastStep() && hotEvent == null;
+  var e = fin ? {place:'baric', flows:[]} : E[cur], show = fin || (e && !e.flows.length && hotEvent == null && !lastStep());
   var p = show && P[e.place], at = p && C.Cartesian3.fromDegrees(p.lon, p.lat), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
   if(!w){ head.style.display = 'none'; head.dataset.i = ''; return; }
-  if(head.dataset.i !== String(cur)){
-    head.dataset.i = cur;
-    head.innerHTML = '<small>' + esc(when(e)) + '</small>' + esc(e.title);
+  var key = fin ? 'end' : String(cur);
+  if(head.dataset.i !== key){
+    head.dataset.i = key;
+    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title);
     head.style.display = 'block';
     head.size = [head.offsetWidth, head.offsetHeight];
   }
@@ -561,6 +580,42 @@ function placeHead(boxes, r){
   var x = Math.max(8, Math.min(W - bw - 8, w.x - bw / 2)), y = Math.max(8, w.y - (e.place === 'baric' ? r : 8) - 14 - bh);
   head.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
   boxes.push([x, y, x + bw, y + bh]);
+}
+// "Heard 57 km away": a tag at the top of each heard or recorded line, once it is drawn there.
+// Lines to hospitals and shelters carry their count from the data, near their end.
+var TAGGED = {heard:true}, tags = {}, TAG_AT = 0.94;
+function tagText(fl){
+  if(fl.f.tag){ return fl.f.tag; }
+  var km = Math.round(fl.legs.reduce(function(a, l){ return a + l.len; }, 0) / 1000);
+  return (/^Recorded/.test(fl.f.label) ? 'Recorded ' : 'Heard ') + num(km) + ' km away';
+}
+function onScreen(p){
+  var w = seen(p) && C.SceneTransforms.worldToWindowCoordinates(scene, p);
+  return w && w.x > 0 && w.y > 0 && w.x < over.clientWidth && w.y < over.clientHeight ? w : null;
+}
+function placeTags(boxes){
+  flows.forEach(function(fl, n){
+    var el = tags[n];
+    var at = fl.f.tag ? TAG_AT : 0.5;
+    var show = (TAGGED[fl.f.war] || fl.f.tag) && fl.on() && fl.ev.i === (hotEvent != null ? hotEvent : cur) && !(ended && lastStep() && hotEvent == null) && fl.done >= at;
+    var last = fl.legs[fl.legs.length - 1];
+    var w = show && onScreen(last.pts[Math.round(STEPS * at)]);
+    if(show && !w){ w = onScreen(last.pts[STEPS]); }   // off screen there: by the line's end
+    if(!w){ if(el){ el.style.display = 'none'; } return; }
+    if(!el){ el = tags[n] = document.createElement('div'); el.className = 'dist'; el.style.background = fl.hue; el.textContent = tagText(fl); over.appendChild(el); }
+    el.style.display = 'block';
+    if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
+    // Never over another tag or label: the first free row above or below, with a leader to the line.
+    var bw = el.size[0], bh = el.size[1], spot = null, row = 0;
+    for(var r = 0; r < ROWS.length && !spot; r++){
+      var x = w.x - bw / 2, y = w.y - bh / 2 + ROWS[r] * (bh + LAB_GAP), b = [x, y, x + bw, y + bh];
+      if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = ROWS[r]; }
+    }
+    if(!spot){ el.style.display = 'none'; return; }
+    if(row){ leaders.push([w.x, w.y, w.x, row < 0 ? spot[3] : spot[1]]); }
+    el.style.transform = 'translate(' + Math.round(spot[0]) + 'px,' + Math.round(spot[1]) + 'px)';
+    boxes.push(spot);
+  });
 }
 function placeOver(){
   leaders = [];
@@ -578,6 +633,7 @@ function placeOver(){
     toll.style.display = 'none';
   }
   placeHead(boxes, r);
+  placeTags(boxes);
   Object.keys(P).forEach(function(k){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
@@ -911,14 +967,25 @@ function pointsOf(e){
   return Object.keys(ks).map(function(k){ return P[k]; });
 }
 // A view taking in every place of the step; at the plant, close up. Near: only the near lines' places.
-function viewOfKeys(keys){ return viewOfPts(keys.map(function(k){ return P[k]; })); }
+// Ends bunched far from the start (the hospitals): seen from beyond them, looking back at the start,
+// so the ends fill the foreground and the start sits behind them.
+var BACK_PITCH = -24, BACK_RANGE = 0.5, BACK_AHEAD = 0.15;
+function backView(keys, from){
+  var sum = new C.Cartesian3();
+  keys.forEach(function(k){ C.Cartesian3.add(sum, C.Cartesian3.fromDegrees(P[k].lon, P[k].lat), sum); });
+  var mid = C.Cartographic.fromCartesian(C.Cartesian3.multiplyByScalar(C.Cartesian3.normalize(sum, sum), 6371000, sum));
+  mid.height = 0;
+  var path = new C.EllipsoidGeodesic(mid, C.Cartographic.fromDegrees(P[from].lon, P[from].lat)), at = path.interpolateUsingFraction(BACK_AHEAD);
+  return {lon:C.Math.toDegrees(at.longitude), lat:C.Math.toDegrees(at.latitude), km:path.surfaceDistance / 1000 * BACK_RANGE, pitch:BACK_PITCH, heading:C.Math.toDegrees(path.startHeading)};
+}
+function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return P[k]; }), minKm); }
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
 }
 // A view taking in these places: near ones from above, close; far ones from higher up.
-function viewOfPts(pts){
+function viewOfPts(pts, minKm){
   var sum = new C.Cartesian3();
   pts.forEach(function(p){ C.Cartesian3.add(sum, C.Cartesian3.fromDegrees(p.lon, p.lat), sum); });
   // Mean direction, put back near the surface: geodetic latitude, not geocentric (0.2° off at 45°).
@@ -926,20 +993,22 @@ function viewOfPts(pts){
   pts.forEach(function(p){ reach = Math.max(reach, new C.EllipsoidGeodesic(c, C.Cartographic.fromDegrees(p.lon, p.lat)).surfaceDistance); });
   var km = reach / 1000;
   // Near: lines that stay in Serbia are seen at a tilt; far ones from above.
-  if(km < NEAR_KM){ return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.max(NEAR_MIN_KM, km * NEAR_FIT), pitch:-80}; }
+  if(km < NEAR_KM){ return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.max(minKm || NEAR_MIN_KM, km * NEAR_FIT), pitch:-80}; }
   return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.min(22000, km * 2.6 + 800), pitch:km > 3000 ? -90 : -70};
 }
 var glide = null;
 function lookNow(){
   var c = viewer.camera, mid = new C.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
   var g = c.pickEllipsoid(mid), at = g ? C.Cartographic.fromCartesian(g) : C.Cartographic.fromCartesian(c.positionWC);
-  return {lon:at.longitude, lat:at.latitude, range:g ? C.Cartesian3.distance(c.positionWC, g) : at.height, pitch:c.pitch};
+  return {lon:at.longitude, lat:at.latitude, range:g ? C.Cartesian3.distance(c.positionWC, g) : at.height, pitch:c.pitch, heading:c.heading};
 }
 // The point below the camera moves along the great circle while the camera climbs over the
 // middle, to at least CLIMB of the distance: the region shows on the way.
 function glideTo(v){
   var a = lookNow(), path = new C.EllipsoidGeodesic(new C.Cartographic(a.lon, a.lat), C.Cartographic.fromDegrees(v.lon, v.lat));
-  glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), top:path.surfaceDistance * CLIMB, from:performance.now()};
+  // Heading turns the short way round; most views face north.
+  var h1 = C.Math.toRadians(v.heading || 0), dh = C.Math.negativePiToPi(h1 - a.heading);
+  glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), h0:a.heading, dh:dh, top:path.surfaceDistance * CLIMB, from:performance.now()};
 }
 function stepGlide(t){
   if(!glide){ return; }
@@ -948,7 +1017,7 @@ function stepGlide(t){
   var c = g.path.surfaceDistance > 1 ? g.path.interpolateUsingFraction(f) : g.path.start;
   var r = g.r0 + (g.r1 - g.r0) * f;
   r += Math.max(0, g.top - r) * Math.sin(Math.PI * f);
-  viewer.camera.lookAt(C.Cartesian3.fromRadians(c.longitude, c.latitude), new C.HeadingPitchRange(0, g.p0 + (g.p1 - g.p0) * f, r));
+  viewer.camera.lookAt(C.Cartesian3.fromRadians(c.longitude, c.latitude), new C.HeadingPitchRange(g.h0 + g.dh * f, g.p0 + (g.p1 - g.p0) * f, r));
   if(x >= 1){ glide = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); }
 }
 ['pointerdown', 'wheel'].forEach(function(n){ scene.canvas.addEventListener(n, function(){ setFollow(false); }, {passive:true}); });
@@ -971,6 +1040,7 @@ function refresh(){ stats(); card(); drawChart(); placeList(); }
 function setDone(i, drawing){ flows.forEach(function(fl){ fl.done = fl.ev.i < i ? 1 : fl.ev.i > i ? 0 : drawing ? 0 : 1; }); }
 function enter(i, animate){
   var was = cur;
+  ended = false;
   if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = false; }
   cur = i;
   if(i !== was || animate){
@@ -981,7 +1051,9 @@ function enter(i, animate){
   refresh();
 }
 // Jump to a step, paused: its lines complete.
-function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ glideTo(viewOf(E[i])); } }
+// Paused, a step whose ends bunch together is shown close up on its ends.
+function restView(e){ return e.finish && e.finish.close ? backView(e.finish.keys, e.place) : viewOf(e); }
+function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ glideTo(restView(E[i])); } }
 var last = performance.now();
 scene.preRender.addEventListener(function(){
   var t = performance.now(), dt = (t - last) / 1000;
@@ -998,8 +1070,8 @@ scene.preRender.addEventListener(function(){
   // Long part drawn: close in on the short last legs, mark where they end.
   if(E[i].finish && u >= back && !E[i].pulled){
     E[i].pulled = true;
-    if(follow){ glideTo(viewOfKeys(E[i].finish.keys)); }
-    pulse(E[i].finish.to);
+    if(follow){ glideTo(E[i].finish.close ? backView(E[i].finish.keys, E[i].place) : viewOfKeys(E[i].finish.keys)); }
+    if(E[i].finish.to){ pulse(E[i].finish.to); }
   }
   // Near lines drawn: pull back for the far ones.
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
@@ -1010,7 +1082,8 @@ scene.preRender.addEventListener(function(){
     var due = Math.floor((u - back - GLIDE_S) / STRIKE_GAP_S) + 1;
     while(E[i].fired < Math.min(due, hits.length)){ strike(hits[E[i].fired]); E[i].fired++; }
   }
-  if(s >= total){ setPlaying(false); setDone(E.length, false); refresh(); }
+  // The end: every line, the globe around the plant, the summary.
+  if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; if(follow){ glideTo(VIEWS.world); } refresh(); }
 });
 
 // --- Held buttons and keys: one steady loop per frame ------------------------------------
@@ -1112,7 +1185,7 @@ window.addEventListener('resize', function(){ viewer.resize(); drawChart(); });
 // Open on the whole story, both ends in view: the plant and the farthest lines.
 legend();
 viewer.resize();
-s = total; setDone(E.length, false); cur = E.length - 1; refresh();
+s = total; setDone(E.length, false); cur = E.length - 1; ended = true; refresh();
 fly(VIEWS.world, 0);
 setTimeout(function(){
   var h = location.hash.slice(1);
@@ -1128,7 +1201,7 @@ $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 window.APP = {viewer:viewer, tab:showTab, pinPlace:pinPlace,
   step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
   flow:function(id){ var e = byId[id]; setPlaying(false); go(e.i); if(e.flows[0]){ pinFlow(e.flows[0]); } },
-  reset:function(){ setPlaying(false); unpin(); showTab('legendPane'); showTab('tabNow'); go(E.length - 1); fly(VIEWS.world, 1); }};
+  reset:function(){ setPlaying(false); unpin(); showTab('legendPane'); showTab('tabNow'); go(E.length - 1); ended = true; fly(VIEWS.world, 1); }};
 })();
 </script>
 </body>
