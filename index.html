@@ -198,7 +198,7 @@ a{color:#8fc1ff}
   <p>On 12 December 2026 the plant blew up: at least 14 dead, 1,772 hurt, a village emptied. It was not the first time.</p>
   <ul>
     <li><b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.</li>
-    <li><b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Solid</b>: on the record. <b>Dashed</b>: investigative reporting. <b>Dotted</b>: alleged, inferred or unsourced.</li>
+    <li><b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Thick</b>: on the record or investigative reporting. <b>Thin and paler</b>: alleged, inferred or unsourced. Only the current step's lines show.</li>
     <li>The <b>chart</b> counts the dead each year, and marks warnings and NATO's strikes.</li>
   </ul>
   <p class="lbl">Every step names its sources. Where they disagree, the lower number is used.</p>
@@ -211,8 +211,8 @@ a{color:#8fc1ff}
     <li><b>Explosions at the plant</b>, from 1952 to 2026, as newspapers, the government and Serbian Wikipedia report them. Where a report gives deaths without a number (1978, the late 1980s), the map counts one: these totals are floors. The 2026 toll is 14, as AFP, BIRN and Wikipedia gave it on 14–16 December; some later Serbian reports say 15.</li>
     <li><b>NATO's strikes</b> on the plant in 1999 are attacks, not accidents: shown on the chart, never added to the explosions.</li>
     <li><b>Warnings</b>: what officials, inspectors and the director said or found before December 2026 about too much explosive and too little storage.</li>
-    <li><b>Lines</b> follow munitions as sources describe them. The plant makes explosives, not shells: its TNT, RDX and HMX go to Serbia's shell makers Krušik and Sloboda, and abroad. Except for the plant's own export list (dotted: Serbian Wikipedia, no citation found), <b>no source we found ties a particular shipment to Barič's explosives</b>. The lines from Krušik, Sloboda and Belgrade show where reporting says Serbian munitions went, not that Barič's explosive was in them.</li>
-    <li>Line style is the evidence: <b>solid</b> on the record (an official, a court or the company); <b>dashed</b> investigative reporting (BIRN, OCCRP, CINS, Arms Watch, Amnesty, the FT); <b>dotted</b> alleged by a party to a war, inferred, or unsourced. Color is the war.</li>
+    <li><b>Lines</b> follow munitions as sources describe them. The plant makes explosives, not shells: its TNT, RDX and HMX go to Serbia's shell makers Krušik and Sloboda, and abroad. Except for the plant's own export list (thin lines: Serbian Wikipedia, no citation found), <b>no source we found ties a particular shipment to Barič's explosives</b>. The lines from Krušik, Sloboda and Belgrade show where reporting says Serbian munitions went, not that Barič's explosive was in them.</li>
+    <li>Line weight is the evidence: <b>thick</b> on the record (an official, a court or the company) or investigative reporting (BIRN, OCCRP, CINS, Arms Watch, Amnesty, the FT), told apart in each line's details; <b>thin and paler</b> alleged by a party to a war, inferred, or unsourced. Color is the war.</li>
     <li>Countries are marked by their capitals. Where a source names a front or a province, that place is used, approximately.</li>
   </ul>
   <h3>What is not here</h3>
@@ -242,7 +242,7 @@ var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x:
 var QUIET = {history:true};                        // these steps run at double speed
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
-var ARC_PX = 3.5, OLD_PX = 2, ARROW_PX = 18, DASH_PX = 16, DOT_PX = 5;
+var ARC_PX = 6, THIN_PX = 4, ARROW_PX = 24, THIN_ALPHA = 0.7;
 var TOLL_MIN = 8, TOLL_K = 3.5;                     // the plant's circle: radius TOLL_MIN + TOLL_K * sqrt(dead) px
 var FOOT_KM = 25, FOOT_H = 8;                      // footprints show below this camera range; height where Overture has none
 var CLIMB = 0.6;                                   // a camera move climbs to this share of its distance mid-flight
@@ -252,7 +252,7 @@ var TOLL_SCALE_M = 2.5e5;                          // the plant's circle shrinks
 var GUESS = {b1952:true, b1978:true, b1988:true};  // blasts whose toll is a guess or not reported
 var PHONE_PX = 700, SNAPS = [0.3, 0.52, 0.8], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
 var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
-var NEAR_KM = 150;
+var NEAR_KM = 150, NEAR_FIT = 3.2, NEAR_MIN_KM = 14;  // near steps: from above, every end just in frame
 // NATO's strikes on the plant, as the step's sources date them. After the lines
 // draw, the camera closes on the plant and each strike flashes in turn.
 var STRIKES = {nato:['Night of 18–19 April 1999', '24–25 April 1999', '13–14 May 1999']}, STRIKE_GAP_S = 2.4;
@@ -260,11 +260,11 @@ var STRIKE_VIEW_KM = 9, STRIKE_PITCH = -60;                                 // a
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
 var WAR = {
-  industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#ffbe0b'], syria:['Syria', '#c04dff'],
-  yemen:['Yemen', '#ff9e6b'], myanmar:['Myanmar', '#f72585'], ukraine:['Ukraine', '#4cc9f0'], gaza:['Gaza', '#00f5a0'],
-  sudan:['Sudan', '#d4ff3a'], injured:['Injured, to hospital', '#ff8fa3'], evacuated:['Evacuated', '#80ed99'], heard:['Blasts heard or recorded', '#e9d8a6'],
-  nato:['NATO strikes, 1999: campaign bases', '#b8c0ff']};
-var TIER = {record:['On the record (solid)', 'solid'], reported:['Investigative reporting (dashed)', 'dash'], unverified:['Alleged, inferred or unsourced (dotted)', 'dot']};
+  industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#ffd400'], syria:['Syria', '#ff2bd6'],
+  yemen:['Yemen', '#ff7b00'], myanmar:['Myanmar', '#a96bff'], ukraine:['Ukraine', '#4da6ff'], gaza:['Gaza', '#00ff6a'],
+  sudan:['Sudan', '#c6ff00'], injured:['Injured, to hospital', '#00e5ff'], evacuated:['Evacuated', '#ffd400'], heard:['Blasts heard or recorded', '#ff7b00'],
+  nato:['NATO strikes, 1999: campaign bases', '#4da6ff']};
+var TIER = {record:['On the record (thick line)', 'solid'], reported:['Investigative reporting (thick line)', 'solid'], unverified:['Alleged, inferred or unsourced (thin, paler line)', 'thin']};
 var KIND = {blast:['Explosion', RED], attack:['NATO strike', '#ffffff'], warning:['Warning', WARN], history:['History', '#cfd2d6'],
   flow:['Munitions', '#8fc1ff'], response:['Aftermath', '#ff8fa3'], claim:['Claims', '#cfd2d6']};
 
@@ -354,7 +354,6 @@ if(D.buildings.length){
 // shared within one step sit side by side. The current step's lines are in color;
 // earlier steps' turn gray and thin; pointing at one relights its step.
 
-var OLD = C.Color.fromCssColorString(GRAY).withAlpha(0.5), BLACK_GAP = C.Color.BLACK.withAlpha(0.6);
 var hotEvent = null, pinned = null;                // the step pointed at, the thing pinned
 function lit(ev){ return ev.i === cur || lastStep() || hotEvent === ev.i; }
 function legPts(a, b, side){
@@ -376,18 +375,8 @@ function legPts(a, b, side){
 }
 // A dark halo under each line, in the same pattern, so it reads over desert,
 // snow or sea alike. It sits a little lower than the line, so it never covers it.
-var HALO = C.Color.BLACK.withAlpha(0.75), HALO_PX = 4;
-function haloMaterial(tier){
-  if(tier === 'record'){ return new C.ColorMaterialProperty(HALO); }
-  return new C.PolylineDashMaterialProperty({color:HALO, gapColor:C.Color.TRANSPARENT, dashLength:tier === 'reported' ? DASH_PX : DOT_PX});
-}
-function lowered(pts){
-  return pts.map(function(p){ var c = C.Cartographic.fromCartesian(p); return C.Cartesian3.fromRadians(c.longitude, c.latitude, Math.max(5, c.height - Math.max(150, c.height * 0.01))); });
-}
 function material(tier, col){
-  if(tier === 'record'){ return new C.PolylineOutlineMaterialProperty({color:col, outlineColor:C.Color.BLACK, outlineWidth:1}); }
-  if(tier === 'reported'){ return new C.PolylineDashMaterialProperty({color:col, gapColor:BLACK_GAP, dashLength:DASH_PX}); }
-  return new C.PolylineDashMaterialProperty({color:col, gapColor:C.Color.TRANSPARENT, dashLength:DOT_PX});
+  return new C.PolylineOutlineMaterialProperty({color:col, outlineColor:C.Color.BLACK.withAlpha(0.8), outlineWidth:1.5});
 }
 function arrowImage(hue){
   var c = document.createElement('canvas'); c.width = c.height = 64;
@@ -411,25 +400,22 @@ var flows = D.flows.map(function(f, k){
   });
   var lens = fl.legs.map(function(l){ return l.len; }), sum = lens.reduce(function(a, b){ return a + b; }, 0);
   fl.on = function(){ return !off.flows && !off['war-' + f.war] && !off['tier-' + f.tier] && ev.i <= cur; };
-  var tint = new C.CallbackProperty(function(){ return lit(ev) ? col : OLD; }, false);
-  var width = new C.CallbackProperty(function(){ return lit(ev) ? ARC_PX : OLD_PX; }, false);
+  // Only the current step's lines show: older ones would bury it.
+  var thin = f.tier === 'unverified', bright = thin ? col.withAlpha(THIN_ALPHA) : col;
+  var tint = new C.CallbackProperty(function(){ return bright; }, false);
+  var width = new C.CallbackProperty(function(){ return thin ? THIN_PX : ARC_PX; }, false);
+  var shows = function(){ return fl.on() && lit(ev); };
   // fl.done: share of the whole route drawn, 0 to 1; each leg takes its share by length.
   var before = 0;
   fl.legs.forEach(function(leg){
     var a = before / sum, b = (before + leg.len) / sum;
     before += leg.len;
     leg.shown = function(){ return Math.max(0, Math.min(1, (fl.done - a) / (b - a || 1))); };
-    var low = lowered(leg.pts);
-    viewer.entities.add({polyline:{positions:new C.CallbackProperty(function(){
-        var n = Math.max(2, Math.round(leg.shown() * STEPS) + 1);
-        return leg.shown() <= 0 ? [] : low.slice(0, n);
-      }, false), width:new C.CallbackProperty(function(){ return width.getValue() + HALO_PX; }, false), arcType:C.ArcType.NONE, material:haloMaterial(f.tier),
-      show:new C.CallbackProperty(function(){ return fl.on() && leg.shown() > 0; }, false)}});
     viewer.entities.add({polyline:{positions:new C.CallbackProperty(function(){
         var n = Math.max(2, Math.round(leg.shown() * STEPS) + 1);
         return leg.shown() <= 0 ? [] : leg.pts.slice(0, n);
       }, false), width:width, arcType:C.ArcType.NONE, material:material(f.tier, tint),
-      show:new C.CallbackProperty(function(){ return fl.on() && leg.shown() > 0; }, false)}}).flow = k;
+      show:new C.CallbackProperty(function(){ return shows() && leg.shown() > 0; }, false)}}).flow = k;
   });
   // The arrowhead rides the tip of the last leg drawn.
   function tipAt(){
@@ -437,22 +423,21 @@ var flows = D.flows.map(function(f, k){
     return null;
   }
   viewer.entities.add({position:new C.CallbackProperty(function(){ var t = tipAt(); return t ? t.leg.pts[t.i] : plantAt; }, false),
-    billboard:{image:arrowImage(hue), width:ARROW_PX, height:ARROW_PX, disableDepthTestDistance:Infinity,
-      color:new C.CallbackProperty(function(){ return lit(ev) ? C.Color.WHITE : C.Color.WHITE.withAlpha(0.35); }, false),
+    billboard:{image:arrowImage(hue), width:thin ? ARROW_PX * 0.75 : ARROW_PX, height:thin ? ARROW_PX * 0.75 : ARROW_PX, disableDepthTestDistance:Infinity,
       rotation:new C.CallbackProperty(function(){
         var t = tipAt();
         if(!t){ return 0; }
         var w1 = C.SceneTransforms.worldToWindowCoordinates(scene, t.leg.pts[t.i]), w0 = C.SceneTransforms.worldToWindowCoordinates(scene, t.leg.pts[Math.max(0, t.i - 2)]);
         return w0 && w1 ? Math.atan2(-(w1.y - w0.y), w1.x - w0.x) : 0;
       }, false),
-      show:new C.CallbackProperty(function(){ var t = tipAt(); return fl.on() && !!t && seen(t.leg.pts[t.i]); }, false)}}).flow = k;
+      show:new C.CallbackProperty(function(){ var t = tipAt(); return shows() && !!t && seen(t.leg.pts[t.i]); }, false)}}).flow = k;
   return fl;
 });
 
 // --- Markers: makers, countries passed through, war zones -----------------------
 
 var NODE = {maker:{px:11, fill:'#ffffff', ring:'#000000'}, hub:{px:9, fill:'#ffffff', ring:'#000000'}, via:{px:11, fill:'rgba(0,0,0,.55)', ring:'#ffffff'},
-  war:{px:13, fill:'#000000', ring:RED}, hospital:{px:9, fill:'#ff8fa3', ring:'#000000'}, shelter:{px:9, fill:'#80ed99', ring:'#000000'}, heard:{px:8, fill:'#e9d8a6', ring:'#000000'}, base:{px:10, fill:'#b8c0ff', ring:'#000000'}};
+  war:{px:13, fill:'#000000', ring:RED}, hospital:{px:11, fill:'#00e5ff', ring:'#000000'}, shelter:{px:11, fill:'#ffd400', ring:'#000000'}, heard:{px:9, fill:'#ff7b00', ring:'#000000'}, base:{px:11, fill:'#4da6ff', ring:'#000000'}};
 var nodeFirst = {};                                // place -> first step that reaches it
 E.forEach(function(e){ e.flows.forEach(function(fl){ fl.f.legs.forEach(function(k){ if(nodeFirst[k] == null){ nodeFirst[k] = e.i; } }); }); });
 Object.keys(nodeFirst).forEach(function(k){
@@ -616,7 +601,7 @@ function card(){
   var e = E[cur], k = KIND[e.kind];
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
     + '<p>' + esc(e.text) + '</p>'
-    + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'record' ? '━' : fl.f.tier === 'reported' ? '╍' : '┈') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
+    + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
     + '<p class="lbl">Step ' + (cur + 1) + ' of ' + E.length + '</p>';
   $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
@@ -699,8 +684,7 @@ cv.addEventListener('pointerleave', function(){ $('tip').hidden = true; });
 function swatch(tier, hue){
   var t = TIER[tier][1];
   if(t === 'solid'){ return 'background:' + hue + ';box-shadow:0 0 0 1px #000'; }
-  if(t === 'dash'){ return 'background:repeating-linear-gradient(90deg,' + hue + ' 0 8px,rgba(0,0,0,.6) 8px 11px)'; }
-  return 'background:repeating-linear-gradient(90deg,' + hue + ' 0 3px,transparent 3px 6px)';
+  return 'background:' + hue + ';opacity:.7;height:2px;box-shadow:0 0 0 1px #000';
 }
 function legend(){
   var nWar = {}, nTier = {};
@@ -715,7 +699,7 @@ function legend(){
     + '<div style="font-size:12px"><span class="mk" style="background:#fff;border-radius:50%;box-shadow:0 0 0 2px #000"></span> Serbian ammunition maker or exporter</div>'
     + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> Country munitions passed through</div>'
     + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> War zone</div>'
-    + '<div style="font-size:12px"><span class="mk" style="background:#b8c0ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> NATO base, 1999</div></div>'
+    + '<div style="font-size:12px"><span class="mk" style="background:#4da6ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> NATO base, 1999</div></div>'
     + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> Buildings (Overture), close up</label>' : '');
   $('key').innerHTML = h;
 }
@@ -852,11 +836,12 @@ function viewOf(e, near){
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   var sum = new C.Cartesian3();
   pts.forEach(function(p){ C.Cartesian3.add(sum, C.Cartesian3.fromDegrees(p.lon, p.lat), sum); });
-  var c = C.Cartographic.fromCartesian(C.Cartesian3.normalize(sum, sum), C.Ellipsoid.UNIT_SPHERE), reach = 0;
+  // Mean direction, put back near the surface: geodetic latitude, not geocentric (0.2° off at 45°).
+  var c = C.Cartographic.fromCartesian(C.Cartesian3.multiplyByScalar(C.Cartesian3.normalize(sum, sum), 6371000, sum)), reach = 0;
   pts.forEach(function(p){ reach = Math.max(reach, new C.EllipsoidGeodesic(c, C.Cartographic.fromDegrees(p.lon, p.lat)).surfaceDistance); });
   var km = reach / 1000;
   // Near: lines that stay in Serbia are seen at a tilt; far ones from above.
-  if(km < NEAR_KM){ return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.max(30, km * 3.2), pitch:-50}; }
+  if(km < NEAR_KM){ return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.max(NEAR_MIN_KM, km * NEAR_FIT), pitch:-80}; }
   return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.min(22000, km * 2.6 + 800), pitch:km > 3000 ? -90 : -70};
 }
 var glide = null;
