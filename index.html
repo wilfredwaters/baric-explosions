@@ -248,7 +248,7 @@ var NEAR_KM = 150;                                 // a step whose lines all sta
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
 var WAR = {
-  industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#c9b27c'], syria:['Syria', '#c04dff'],
+  industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#ffbe0b'], syria:['Syria', '#c04dff'],
   yemen:['Yemen', '#ff9e6b'], myanmar:['Myanmar', '#f72585'], ukraine:['Ukraine', '#4cc9f0'], gaza:['Gaza', '#00f5a0'],
   sudan:['Sudan', '#d4ff3a'], injured:['Injured, to hospital', '#ff8fa3'], evacuated:['Evacuated', '#80ed99'], heard:['Blasts heard or recorded', '#e9d8a6']};
 var TIER = {record:['On the record (solid)', 'solid'], reported:['Investigative reporting (dashed)', 'dash'], unverified:['Alleged, inferred or unsourced (dotted)', 'dot']};
@@ -360,6 +360,16 @@ function legPts(a, b, side){
   }
   return {pts:pts, len:len};
 }
+// A dark halo under each line, in the same pattern, so it reads over desert,
+// snow or sea alike. It sits a little lower than the line, so it never covers it.
+var HALO = C.Color.BLACK.withAlpha(0.75), HALO_PX = 4;
+function haloMaterial(tier){
+  if(tier === 'record'){ return new C.ColorMaterialProperty(HALO); }
+  return new C.PolylineDashMaterialProperty({color:HALO, gapColor:C.Color.TRANSPARENT, dashLength:tier === 'reported' ? DASH_PX : DOT_PX});
+}
+function lowered(pts){
+  return pts.map(function(p){ var c = C.Cartographic.fromCartesian(p); return C.Cartesian3.fromRadians(c.longitude, c.latitude, Math.max(5, c.height - Math.max(150, c.height * 0.01))); });
+}
 function material(tier, col){
   if(tier === 'record'){ return new C.PolylineOutlineMaterialProperty({color:col, outlineColor:C.Color.BLACK, outlineWidth:1}); }
   if(tier === 'reported'){ return new C.PolylineDashMaterialProperty({color:col, gapColor:BLACK_GAP, dashLength:DASH_PX}); }
@@ -395,6 +405,12 @@ var flows = D.flows.map(function(f, k){
     var a = before / sum, b = (before + leg.len) / sum;
     before += leg.len;
     leg.shown = function(){ return Math.max(0, Math.min(1, (fl.done - a) / (b - a || 1))); };
+    var low = lowered(leg.pts);
+    viewer.entities.add({polyline:{positions:new C.CallbackProperty(function(){
+        var n = Math.max(2, Math.round(leg.shown() * STEPS) + 1);
+        return leg.shown() <= 0 ? [] : low.slice(0, n);
+      }, false), width:new C.CallbackProperty(function(){ return width.getValue() + HALO_PX; }, false), arcType:C.ArcType.NONE, material:haloMaterial(f.tier),
+      show:new C.CallbackProperty(function(){ return fl.on() && leg.shown() > 0; }, false)}});
     viewer.entities.add({polyline:{positions:new C.CallbackProperty(function(){
         var n = Math.max(2, Math.round(leg.shown() * STEPS) + 1);
         return leg.shown() <= 0 ? [] : leg.pts.slice(0, n);
