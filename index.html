@@ -245,7 +245,10 @@ var C = Cesium, D = window.DATA;
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};                        // these steps run at double speed
-var HOLD_MIN_S = 3.5;                              // but every step holds this long after the camera's turn
+var HOLD_MIN_S = 3.5;
+// A route whose last leg is this small a share of it ends close up: the long part draws, the camera
+// closes in on the last leg from above, then it draws.
+var FINISH_SHARE = 0.08;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
 var ARC_PX = 6, THIN_PX = 4, ARROW_PX = 24, THIN_ALPHA = 0.7;
@@ -295,10 +298,27 @@ var spans = [], total = 0;
 function farKm(e, k){ return new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(P[e.place].lon, P[e.place].lat), C.Cartographic.fromDegrees(P[k].lon, P[k].lat)).surfaceDistance / 1000; }
 function splits(e){ var f = D.flows.filter(function(x){ return x.event === e.id; }); return f.some(function(x){ return far(e, x); }) && f.some(function(x){ return !far(e, x); }); }
 function far(e, f){ return f.legs.some(function(k){ return farKm(e, k) > NEAR_KM; }); }
+function kmBetween(a, b){ return new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(P[a].lon, P[a].lat), C.Cartographic.fromDegrees(P[b].lon, P[b].lat)).surfaceDistance / 1000; }
+function lastShare(f){
+  if(f.legs.length < 3){ return 1; }
+  var all = 0;
+  for(var n = 1; n < f.legs.length; n++){ all += kmBetween(f.legs[n - 1], f.legs[n]); }
+  return kmBetween(f.legs[f.legs.length - 2], f.legs[f.legs.length - 1]) / all;
+}
+// The close-up: the ends of the step's short last legs.
+function finishOf(e){
+  var f = D.flows.filter(function(x){ return x.event === e.id; });
+  var ends = f.filter(function(x){ return lastShare(x) < FINISH_SHARE; });
+  if(!ends.length || splits(e)){ return null; }
+  var ks = {};
+  ends.forEach(function(x){ ks[x.legs[x.legs.length - 2]] = 1; ks[x.legs[x.legs.length - 1]] = 1; });
+  return {keys:Object.keys(ks), to:ends[0].legs[ends[0].legs.length - 1]};
+}
 E.forEach(function(e){
   var d = STEP_S + Math.min(READ_MAX_S, e.text.length / READ_CHARS_S);
   e.split = splits(e);
-  if(e.split){ d += GLIDE_S + DRAW_S; }
+  e.finish = finishOf(e);
+  if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
   if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
   if(QUIET[e.kind]){ d /= 2; }
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
@@ -406,6 +426,8 @@ var flows = D.flows.map(function(f, k){
     fl.legs.push(legPts(P[from], P[to], side));
   });
   var lens = fl.legs.map(function(l){ return l.len; }), sum = lens.reduce(function(a, b){ return a + b; }, 0);
+  // Where the short last leg starts, as a share of the route drawn; 1 when it ends far out.
+  fl.cut = ev.finish && lens.length > 1 && lens[lens.length - 1] / sum < FINISH_SHARE ? 1 - lens[lens.length - 1] / sum : 1;
   fl.on = function(){ return !off.flows && !off['war-' + f.war] && !off['tier-' + f.tier] && ev.i <= cur; };
   // Only the current step's lines show: older ones would bury it.
   var thin = f.tier === 'unverified', bright = thin ? col.withAlpha(THIN_ALPHA) : col;
@@ -889,9 +911,14 @@ function pointsOf(e){
   return Object.keys(ks).map(function(k){ return P[k]; });
 }
 // A view taking in every place of the step; at the plant, close up. Near: only the near lines' places.
+function viewOfKeys(keys){ return viewOfPts(keys.map(function(k){ return P[k]; })); }
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
+  return viewOfPts(pts);
+}
+// A view taking in these places: near ones from above, close; far ones from higher up.
+function viewOfPts(pts){
   var sum = new C.Cartesian3();
   pts.forEach(function(p){ C.Cartesian3.add(sum, C.Cartesian3.fromDegrees(p.lon, p.lat), sum); });
   // Mean direction, put back near the surface: geodetic latitude, not geocentric (0.2° off at 45°).
@@ -966,7 +993,14 @@ scene.preRender.addEventListener(function(){
   if(i !== cur){ enter(i, true); }
   // This step's lines draw after the camera's turn.
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = GLIDE_S + DRAW_S;
-  E[i].flows.forEach(function(fl){ fl.done = fl.late ? Math.max(0, Math.min(1, (u - back - GLIDE_S) / DRAW_S)) : k; });
+  var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / DRAW_S));
+  E[i].flows.forEach(function(fl){ fl.done = fl.late ? k2 : fl.cut < 1 ? (u < back ? k * fl.cut : fl.cut + (1 - fl.cut) * k2) : k; });
+  // Long part drawn: close in on the short last legs, mark where they end.
+  if(E[i].finish && u >= back && !E[i].pulled){
+    E[i].pulled = true;
+    if(follow){ glideTo(viewOfKeys(E[i].finish.keys)); }
+    pulse(E[i].finish.to);
+  }
   // Near lines drawn: pull back for the far ones.
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
   // Strikes: close on the plant once the lines are drawn, then flash each in turn.
