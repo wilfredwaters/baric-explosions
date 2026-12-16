@@ -112,6 +112,14 @@ a{color:#8fc1ff}
 .hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
 .hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
+/* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
+.strike{position:absolute;left:0;top:0;pointer-events:none}
+.strike i{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd166 22%,rgba(255,90,0,.75) 48%,rgba(255,59,48,0) 70%);animation:boom 1.4s ease-out forwards}
+.strike b{position:absolute;left:0;top:-74px;transform:translateX(-50%);font:700 15px sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;animation:strikeText 2.8s forwards}
+@keyframes boom{0%{transform:scale(.1);opacity:1}60%{opacity:.9}100%{transform:scale(2.6);opacity:0}}
+@keyframes strikeText{0%,75%{opacity:1}100%{opacity:0}}
+.shake{animation:shake .55s}
+@keyframes shake{0%,100%{margin-left:0}20%{margin-left:-6px}40%{margin-left:6px}60%{margin-left:-4px}80%{margin-left:3px}}
 @keyframes hlp{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.3);opacity:.35}}
 @media (max-width:700px){
   html,body{overflow:hidden}
@@ -244,13 +252,18 @@ var TOLL_SCALE_M = 2.5e5;                          // the plant's circle shrinks
 var GUESS = {b1952:true, b1978:true, b1988:true};  // blasts whose toll is a guess or not reported
 var PHONE_PX = 700, SNAPS = [0.3, 0.52, 0.8], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
 var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
-var NEAR_KM = 150;                                 // a step whose lines all stay this close is shown close up
+var NEAR_KM = 150;
+// NATO's strikes on the plant, as the step's sources date them. After the lines
+// draw, the camera closes on the plant and each strike flashes in turn.
+var STRIKES = {nato:['Night of 18–19 April 1999', '24–25 April 1999', '13–14 May 1999']}, STRIKE_GAP_S = 2.4;
+var STRIKE_VIEW_KM = 9, STRIKE_PITCH = -60;                                 // a step whose lines all stay this close is shown close up
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
 var WAR = {
   industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#ffbe0b'], syria:['Syria', '#c04dff'],
   yemen:['Yemen', '#ff9e6b'], myanmar:['Myanmar', '#f72585'], ukraine:['Ukraine', '#4cc9f0'], gaza:['Gaza', '#00f5a0'],
-  sudan:['Sudan', '#d4ff3a'], injured:['Injured, to hospital', '#ff8fa3'], evacuated:['Evacuated', '#80ed99'], heard:['Blasts heard or recorded', '#e9d8a6']};
+  sudan:['Sudan', '#d4ff3a'], injured:['Injured, to hospital', '#ff8fa3'], evacuated:['Evacuated', '#80ed99'], heard:['Blasts heard or recorded', '#e9d8a6'],
+  nato:['NATO strikes, 1999: campaign bases', '#b8c0ff']};
 var TIER = {record:['On the record (solid)', 'solid'], reported:['Investigative reporting (dashed)', 'dash'], unverified:['Alleged, inferred or unsourced (dotted)', 'dot']};
 var KIND = {blast:['Explosion', RED], attack:['NATO strike', '#ffffff'], warning:['Warning', WARN], history:['History', '#cfd2d6'],
   flow:['Munitions', '#8fc1ff'], response:['Aftermath', '#ff8fa3'], claim:['Claims', '#cfd2d6']};
@@ -280,6 +293,7 @@ E.forEach(function(e){
   var d = STEP_S + Math.min(READ_MAX_S, e.text.length / READ_CHARS_S);
   e.split = splits(e);
   if(e.split){ d += GLIDE_S + DRAW_S; }
+  if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
   if(QUIET[e.kind]){ d /= 2; }
   spans.push({s:total, d:d}); total += d;
 });
@@ -438,7 +452,7 @@ var flows = D.flows.map(function(f, k){
 // --- Markers: makers, countries passed through, war zones -----------------------
 
 var NODE = {maker:{px:11, fill:'#ffffff', ring:'#000000'}, hub:{px:9, fill:'#ffffff', ring:'#000000'}, via:{px:11, fill:'rgba(0,0,0,.55)', ring:'#ffffff'},
-  war:{px:13, fill:'#000000', ring:RED}, hospital:{px:9, fill:'#ff8fa3', ring:'#000000'}, shelter:{px:9, fill:'#80ed99', ring:'#000000'}, heard:{px:8, fill:'#e9d8a6', ring:'#000000'}};
+  war:{px:13, fill:'#000000', ring:RED}, hospital:{px:9, fill:'#ff8fa3', ring:'#000000'}, shelter:{px:9, fill:'#80ed99', ring:'#000000'}, heard:{px:8, fill:'#e9d8a6', ring:'#000000'}, base:{px:10, fill:'#b8c0ff', ring:'#000000'}};
 var nodeFirst = {};                                // place -> first step that reaches it
 E.forEach(function(e){ e.flows.forEach(function(fl){ fl.f.legs.forEach(function(k){ if(nodeFirst[k] == null){ nodeFirst[k] = e.i; } }); }); });
 Object.keys(nodeFirst).forEach(function(k){
@@ -530,6 +544,22 @@ function placeOver(){
   crosshair();
 }
 scene.postRender.addEventListener(placeOver);
+// A strike: a flash at the plant with its date, and the plant's marks shake.
+var flashes = [];
+function strike(text){
+  var el = document.createElement('div');
+  el.className = 'strike';
+  el.innerHTML = '<i></i><b>NATO strike: ' + esc(text) + '</b>';
+  over.appendChild(el);
+  flashes.push(el);
+  [toll, labels.baric].forEach(function(m){ if(m){ m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); } });
+  setTimeout(function(){ el.remove(); flashes.splice(flashes.indexOf(el), 1); }, 3000);
+}
+scene.postRender.addEventListener(function(){
+  if(!flashes.length){ return; }
+  var w = seen(plantAt) && C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
+  flashes.forEach(function(el){ el.style.display = w ? '' : 'none'; if(w){ el.style.transform = 'translate(' + Math.round(w.x) + 'px,' + Math.round(w.y) + 'px)'; } });
+});
 scene.postRender.addEventListener(function(){
   var h = viewer.camera.positionCartographic.height;
   if(feet){ feet.show = h < FOOT_KM * 1000 && !off.buildings; }
@@ -559,7 +589,7 @@ var shown = {};                                    // the stats last shown, to m
 function stats(){
   var b = blasts(cur), deadly = b.filter(function(e){ return e.dead; });
   var lastDeadly = deadly.length ? year(deadly[deadly.length - 1]) : null;
-  var lines = flows.filter(function(fl){ return fl.ev.i <= cur && WAR[fl.f.war] && ['injured', 'evacuated', 'heard', 'industry'].indexOf(fl.f.war) < 0; });
+  var lines = flows.filter(function(fl){ return fl.ev.i <= cur && WAR[fl.f.war] && ['injured', 'evacuated', 'heard', 'industry', 'nato'].indexOf(fl.f.war) < 0; });
   var wars = {};
   lines.forEach(function(fl){ wars[fl.f.war] = 1; });
   var vals = [
@@ -684,7 +714,8 @@ function legend(){
     + '</div><div class="l" style="margin-top:6px">Markers</div><div class="cats" style="margin-left:0">'
     + '<div style="font-size:12px"><span class="mk" style="background:#fff;border-radius:50%;box-shadow:0 0 0 2px #000"></span> Serbian ammunition maker or exporter</div>'
     + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> Country munitions passed through</div>'
-    + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> War zone</div></div>'
+    + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> War zone</div>'
+    + '<div style="font-size:12px"><span class="mk" style="background:#b8c0ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> NATO base, 1999</div></div>'
     + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> Buildings (Overture), close up</label>' : '');
   $('key').innerHTML = h;
 }
@@ -727,7 +758,7 @@ function placeList(){
   var key = ks.join() + cur + pinned;
   if(key === listKey){ return; }
   listKey = key;
-  var KINDS = [['plant', 'The plant'], ['maker', 'Serbian makers and exporters'], ['hub', ''], ['via', 'Countries munitions passed through'], ['war', 'War zones'], ['heard', 'Where the 2026 blasts were felt'], ['hospital', 'Hospitals'], ['shelter', 'Evacuees']];
+  var KINDS = [['plant', 'The plant'], ['maker', 'Serbian makers and exporters'], ['hub', ''], ['via', 'Countries munitions passed through'], ['war', 'War zones'], ['heard', 'Where the 2026 blasts were felt'], ['hospital', 'Hospitals'], ['shelter', 'Evacuees'], ['base', 'NATO bases, 1999']];
   var h = '';
   KINDS.forEach(function(kd){
     var mine = ks.filter(function(k){ return P[k].kind === kd[0] || kd[0] === 'maker' && P[k].kind === 'hub'; });
@@ -870,7 +901,7 @@ function refresh(){ stats(); card(); drawChart(); placeList(); }
 function setDone(i, drawing){ flows.forEach(function(fl){ fl.done = fl.ev.i < i ? 1 : fl.ev.i > i ? 0 : drawing ? 0 : 1; }); }
 function enter(i, animate){
   var was = cur;
-  if(E[i]){ E[i].pulled = false; }
+  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = false; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
@@ -895,6 +926,13 @@ scene.preRender.addEventListener(function(){
   E[i].flows.forEach(function(fl){ fl.done = fl.late ? Math.max(0, Math.min(1, (u - back - GLIDE_S) / DRAW_S)) : k; });
   // Near lines drawn: pull back for the far ones.
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
+  // Strikes: close on the plant once the lines are drawn, then flash each in turn.
+  var hits = STRIKES[E[i].id];
+  if(hits){
+    if(follow && u >= back && !E[i].closed){ E[i].closed = true; glideTo({lon:PLANT.lon, lat:PLANT.lat, km:STRIKE_VIEW_KM, pitch:STRIKE_PITCH}); }
+    var due = Math.floor((u - back - GLIDE_S) / STRIKE_GAP_S) + 1;
+    while(E[i].fired < Math.min(due, hits.length)){ strike(hits[E[i].fired]); E[i].fired++; }
+  }
   if(s >= total){ setPlaying(false); setDone(E.length, false); refresh(); }
 });
 
