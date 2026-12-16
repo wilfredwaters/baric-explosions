@@ -488,8 +488,34 @@ function labelled(){
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
   return on;
 }
+var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2;
+var PANEL_IDS = ['tools', 'nav'];                   // on-map panels: labels never go under them
+var leadCv = document.createElement('canvas');
+leadCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
+over.insertBefore(leadCv, over.firstChild);
+function panelBoxes(){
+  var o = over.getBoundingClientRect();
+  return PANEL_IDS.map(function(id){ return $(id); }).filter(function(el){ return el && el.offsetParent; }).map(function(el){
+    var b = el.getBoundingClientRect();
+    return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top];
+  });
+}
+function drawLeaders(lines){
+  var W = over.clientWidth, H = over.clientHeight, dpr = window.devicePixelRatio || 1;
+  if(leadCv.width !== W * dpr || leadCv.height !== H * dpr){ leadCv.width = W * dpr; leadCv.height = H * dpr; leadCv.style.width = W + 'px'; leadCv.style.height = H + 'px'; }
+  var cx = leadCv.getContext('2d');
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, W, H);
+  lines.forEach(function(l){
+    cx.beginPath(); cx.moveTo(l[0], l[1]); cx.lineTo(l[2], l[3]);
+    cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.stroke();
+    cx.strokeStyle = '#fff'; cx.lineWidth = 1.2; cx.stroke();
+  });
+}
+var leaders = [];
 function placeOver(){
-  var boxes = [], on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
+  leaders = [];
+  var boxes = panelBoxes(), on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
   // The plant's circle: area grows with the dead so far.
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
   var r = (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink;
@@ -511,21 +537,25 @@ function placeOver(){
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
     var txt = k === 'baric' ? 'Prva Iskra – Namenska<small>explosives plant, Barič</small>' : esc(p.name);
-    if(el.dataset.t !== txt){ el.innerHTML = txt; el.dataset.t = txt; el.size = null; }
+    var now = k === E[cur].place;
+    if(el.dataset.t !== txt || el.now !== now){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.now = now; el.size = null; }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     var gap = k === 'baric' ? r + 6 : 10, bw = el.size[0], bh = el.size[1];
-    // Beside the place, then the other side, above, below: the first spot clear of the others.
-    var tries = [[gap, -bh / 2], [-gap - bw, -bh / 2], [-bw / 2, -gap - bh], [-bw / 2, gap]], spot = null;
-    for(var n = 0; n < tries.length && !spot; n++){
-      var b = [ws.x + tries[n][0], ws.y + tries[n][1], ws.x + tries[n][0] + bw, ws.y + tries[n][1] + bh];
-      if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; }
+    // Labels never overlap: right of the place, else a row above or below, joined by a leader line.
+    // Never sideways. No free row: hidden.
+    var spot = null, row = 0;
+    for(var n = 0; n < ROWS.length && !spot; n++){
+      var y = ws.y - bh / 2 + ROWS[n] * (bh + LAB_GAP);
+      var b = [ws.x + gap - LAB_PAD, y - LAB_PAD, ws.x + gap + bw + LAB_PAD, y + bh + LAB_PAD];
+      if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = ROWS[n]; }
     }
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
-    el.classList.toggle('now', k === E[cur].place);
-    el.style.transform = 'translate(' + Math.round(spot[0]) + 'px,' + Math.round(spot[1]) + 'px)';
+    if(row){ leaders.push([ws.x, ws.y, spot[0] + LAB_PAD, (spot[1] + spot[3]) / 2]); }
+    el.style.transform = 'translate(' + Math.round(spot[0] + LAB_PAD) + 'px,' + Math.round(spot[1] + LAB_PAD) + 'px)';
   });
+  drawLeaders(leaders);
   crosshair();
 }
 scene.postRender.addEventListener(placeOver);
