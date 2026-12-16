@@ -119,6 +119,11 @@ a{color:#8fc1ff}
 @keyframes boom{0%{transform:scale(.1);opacity:1}60%{opacity:.9}100%{transform:scale(2.6);opacity:0}}
 @keyframes strikeText{0%,75%{opacity:1}100%{opacity:0}}
 .shake{animation:shake .55s}
+/* A step with no lines says its point on the map: date and headline over its place. */
+.head{position:absolute;left:0;top:0;pointer-events:none;max-width:340px;white-space:normal;text-align:center;
+  font:700 19px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:rgba(10,12,15,.82);border-left:4px solid var(--red);padding:7px 11px;border-radius:4px;animation:headIn .5s ease-out}
+.head small{display:block;font:700 12px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffd400;margin-bottom:2px}
+@keyframes headIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes shake{0%,100%{margin-left:0}20%{margin-left:-6px}40%{margin-left:6px}60%{margin-left:-4px}80%{margin-left:3px}}
 @keyframes hlp{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.3);opacity:.35}}
 @media (max-width:700px){
@@ -240,6 +245,7 @@ var C = Cesium, D = window.DATA;
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};                        // these steps run at double speed
+var HOLD_MIN_S = 3.5;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
 var ARC_PX = 6, THIN_PX = 4, ARROW_PX = 24, THIN_ALPHA = 0.7;
@@ -295,6 +301,7 @@ E.forEach(function(e){
   if(e.split){ d += GLIDE_S + DRAW_S; }
   if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
   if(QUIET[e.kind]){ d /= 2; }
+  d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   spans.push({s:total, d:d}); total += d;
 });
 function stepAt(s){ for(var i = 0; i < spans.length; i++){ if(spans[i].s + spans[i].d > s){ return i; } } return E.length - 1; }
@@ -513,6 +520,26 @@ function drawLeaders(lines){
   });
 }
 var leaders = [];
+var head = document.createElement('div');
+head.className = 'head';
+over.appendChild(head);
+// The headline sits above its place, kept on screen; the labels then avoid it.
+function placeHead(boxes, r){
+  var e = E[cur], show = e && !e.flows.length && hotEvent == null && !lastStep();
+  var p = show && P[e.place], at = p && C.Cartesian3.fromDegrees(p.lon, p.lat), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
+  if(!w){ head.style.display = 'none'; head.dataset.i = ''; return; }
+  if(head.dataset.i !== String(cur)){
+    head.dataset.i = cur;
+    head.innerHTML = '<small>' + esc(when(e)) + '</small>' + esc(e.title);
+    head.style.display = 'block';
+    head.size = [head.offsetWidth, head.offsetHeight];
+  }
+  head.style.display = 'block';
+  var bw = head.size[0], bh = head.size[1], W = over.clientWidth;
+  var x = Math.max(8, Math.min(W - bw - 8, w.x - bw / 2)), y = Math.max(8, w.y - (e.place === 'baric' ? r : 8) - 14 - bh);
+  head.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  boxes.push([x, y, x + bw, y + bh]);
+}
 function placeOver(){
   leaders = [];
   var boxes = panelBoxes(), on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
@@ -528,6 +555,7 @@ function placeOver(){
   } else {
     toll.style.display = 'none';
   }
+  placeHead(boxes, r);
   Object.keys(P).forEach(function(k){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
