@@ -1,0 +1,121 @@
+"""Build data.js from the tables in data/.
+
+  python3 tools/build.py
+
+Reads places.csv, events.csv, flows.csv and overture_plant.csv; checks that every
+reference resolves, every date parses and every source has a link; writes data.js.
+Exits with a message on the first problem, so a bad row never reaches the page.
+"""
+import csv, json, re, sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / 'data'
+
+KINDS = {'history', 'blast', 'attack', 'flow', 'warning', 'response', 'claim'}
+PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter'}
+TIERS = {'record', 'reported', 'unverified'}
+WARS = {'industry', 'iraniraq', 'syria', 'yemen', 'myanmar', 'ukraine', 'gaza', 'sudan', 'heard', 'injured', 'evacuated'}
+COORD_DP = 6                 # footprint coordinates: about 10 cm
+
+
+def fail(msg):
+    sys.exit('build.py: ' + msg)
+
+
+def rows(name):
+    with open(DATA / name, newline='', encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+def sources(text, where):
+    # "label|url ;; label|url" -> [[label, url], ...]
+    out = []
+    for part in text.split(';;'):
+        bits = part.strip().rsplit('|', 1)
+        if len(bits) != 2 or not bits[1].startswith('http'):
+            fail(f'{where}: a source without a link: {part!r}')
+        out.append([bits[0].strip(), bits[1].strip()])
+    return out
+
+
+def places():
+    out = {}
+    for r in rows('places.csv'):
+        if r['kind'] not in PLACE_KINDS:
+            fail(f"place {r['key']}: unknown kind {r['kind']}")
+        lat, lon = float(r['lat']), float(r['lon'])
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            fail(f"place {r['key']}: coordinates out of range")
+        out[r['key']] = {'name': r['name'], 'lat': lat, 'lon': lon, 'kind': r['kind'], 'note': r['note']}
+    return out
+
+
+def events(pl):
+    out, last = [], ''
+    for r in rows('events.csv'):
+        where = 'event ' + r['id']
+        date.fromisoformat(r['date'])
+        if r['date'] < last:
+            fail(f'{where}: out of date order')
+        last = r['date']
+        if r['kind'] not in KINDS:
+            fail(f"{where}: unknown kind {r['kind']}")
+        if r['place'] not in pl:
+            fail(f"{where}: unknown place {r['place']}")
+        e = {k: r[k] for k in ('id', 'date', 'shown', 'kind', 'place', 'title', 'text')}
+        for k in ('dead', 'injured'):
+            e[k] = int(r[k]) if r[k] else None
+        e['sources'] = sources(r['sources'], where)
+        out.append(e)
+    ids = [e['id'] for e in out]
+    if len(set(ids)) != len(ids):
+        fail('event ids repeat')
+    return out
+
+
+def flows(pl, ev):
+    ids, out = {e['id'] for e in ev}, []
+    for n, r in enumerate(rows('flows.csv'), 2):
+        where = f'flows.csv line {n}'
+        if r['event'] not in ids:
+            fail(f"{where}: unknown event {r['event']}")
+        legs = r['legs'].split('>')
+        bad = [k for k in legs if k not in pl]
+        if bad or len(legs) < 2:
+            fail(f'{where}: bad legs {r["legs"]}')
+        if r['tier'] not in TIERS or r['war'] not in WARS:
+            fail(f'{where}: unknown tier or war')
+        out.append({'event': r['event'], 'legs': legs, 'tier': r['tier'], 'war': r['war'], 'label': r['label']})
+    return out
+
+
+def footprints():
+    # Overture footprints: outer rings only, rounded; height where Overture has one.
+    f = DATA / 'overture_plant.csv'
+    if not f.exists():
+        return []
+    out = []
+    for r in rows('overture_plant.csv'):
+        g = json.loads(r['g'])
+        polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
+        for p in polys:
+            ring = [[round(x, COORD_DP), round(y, COORD_DP)] for x, y in p[0]]
+            out.append({'r': ring, 'h': float(r['height']) if r['height'] else None})
+    return out
+
+
+def main():
+    pl = places()
+    ev = events(pl)
+    fl = flows(pl, ev)
+    fp = footprints()
+    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'buildings': fp}, ensure_ascii=False, separators=(',', ':'))
+    (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
+    dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
+    print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barič: Eighty-Eight Years of Blasts</title>
+<meta name="description" content="Every reported explosion at Serbia's Prva Iskra explosives plant in Barič since 1938, with sources, and where reporting says Serbian munitions went.">
+<script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
+<script src="dock.js"></script>
+<script src="data.js"></script>
+<script src="tour.js" defer></script>
+<script src="tour-steps.js" defer></script>
+<style>
+:root{--bg:#0f1114;--fg:#eceae4;--muted:#a3a7ad;--line:#33373d;--gold:#ffb703;--red:#ff3b30;--panelH:210px;--mapH:52svh}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+#map{position:absolute;top:0;left:0;right:0;bottom:var(--panelH)}
+#map .cesium-viewer-bottom{font-size:10px}
+#map .cesium-credit-logoContainer{display:none!important}
+#sheet{display:contents}
+#grab{display:none}
+button,select{font:13px sans-serif;padding:6px 11px;border:1px solid #666;border-radius:6px;background:#23272d;color:var(--fg);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+a{color:#8fc1ff}
+.l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.lbl{color:var(--muted)}
+/* Under the map: caption, controls, then the chart of years. */
+#panel{position:absolute;left:var(--dock-left-at,0px);right:var(--dock-right-at,0px);bottom:0;height:var(--panelH);box-sizing:border-box;background:var(--bg);border-top:1px solid var(--line);padding:6px 12px;z-index:6;display:flex;flex-direction:column}
+#caption{flex:none;margin:0 0 5px;font:600 13px/1.3 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;min-height:1.3em;max-height:2.6em;overflow:hidden}
+#caption .d{color:var(--gold);margin-right:6px}
+#row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+#row .lbl{font-size:12px;margin-left:auto}
+#chart{flex:1;min-height:0;width:100%;display:block;cursor:pointer;touch-action:none}
+#tools{position:absolute;top:10px;right:10px;z-index:5;display:grid;gap:5px;width:122px}
+#tools button{width:100%;padding:6px 4px}
+#follow[aria-pressed="true"]{background:var(--gold);color:#111;border-color:var(--gold)}
+#nav{position:absolute;right:10px;bottom:34px;z-index:5;display:grid;grid-template-columns:repeat(3,34px);gap:3px}
+#nav button{width:34px;height:34px;padding:0;font-size:16px;line-height:1;background:rgba(35,39,45,.92)}
+#note{position:absolute;top:10px;right:142px;z-index:6;max-width:260px;background:#fff;color:#222;padding:8px 10px;border-radius:6px;font-size:13px}
+#note[hidden]{display:none}
+#tip{position:fixed;z-index:20;pointer-events:none;background:rgba(15,17,20,.95);border:1px solid var(--line);border-radius:5px;padding:4px 8px;font-size:12px;max-width:300px}
+#tip[hidden]{display:none}
+/* Left panel: title, then the legend and the places. */
+#side{position:absolute;top:0;left:0;bottom:var(--panelH);width:300px;z-index:5;background:var(--bg);border-right:1px solid var(--line);box-sizing:border-box;padding:10px 14px;display:flex;flex-direction:column;overflow:hidden}
+#side h1{font:700 21px/1.15 Georgia,serif;margin:2px 0 6px;flex:none}
+#side .sub{margin:0 0 10px;font-size:13px;color:var(--muted);flex:none}
+.esj{display:inline-block;font:600 12px/1.4 -apple-system,'Segoe UI',Arial,sans-serif;color:inherit;opacity:.8;flex:none}
+.tabs{flex:none;display:flex;gap:4px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+#right .tabs{margin:0;padding:8px 12px 0}
+.tabs button{flex:1;padding:6px 4px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-size:13px}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--gold)}
+.tab{flex:1;min-height:0;overflow:auto}
+.tab[hidden]{display:none}
+.lay label{display:flex;gap:7px;align-items:center;min-height:26px;font-size:13px;cursor:pointer}
+.lay input{flex:none;width:16px;height:16px;margin:0}
+.lay .cats{margin:0 0 6px 23px;display:grid;gap:2px}
+.lay label:has(input:not(:checked))+.cats{display:none}
+.cats button{display:flex;gap:8px;align-items:center;padding:1px 0;border:0;background:none;font-size:12px;text-align:left}
+.cats button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.cats .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;padding-left:6px}
+.sw{flex:none;width:26px;height:4px;border-radius:1px}
+.mk{flex:none;width:12px;height:12px;display:inline-block}
+#placeList{list-style:none;margin:0;padding:0;font-size:12px}
+#placeList li.sec{padding:6px 8px 2px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#placeList button{display:flex;width:100%;justify-content:space-between;gap:6px;background:none;border:0;border-radius:4px;padding:3px 8px;color:inherit;font:inherit;text-align:left}
+#placeList button:hover,#placeList button.on{background:rgba(255,255,255,.12)}
+#placeList li.new button>span:first-child{font-weight:700}
+#placeList li.new button>span:first-child:before{content:'';display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;border-radius:50%;background:var(--red)}
+/* Right panel: the step, the running totals, and details. */
+#right{position:absolute;top:0;right:0;bottom:var(--panelH);width:360px;z-index:5;background:var(--bg);border-left:1px solid var(--line);box-sizing:border-box;display:flex;flex-direction:column}
+#stats{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+#stats div b{display:block;font:700 28px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+#stats div span{font-size:11px;color:var(--muted);line-height:1.2;display:block;margin-top:2px}
+#stats div.ch b:after{content:'●';font-size:10px;vertical-align:top;margin-left:3px;color:var(--gold)}
+#stats .red b{color:#ff6b60}
+#card{padding:10px 16px;font-size:13px}
+#card .d{font:700 22px/1.1 Georgia,serif;color:var(--gold)}
+#card h2{font:700 19px/1.2 Georgia,serif;margin:4px 0 6px}
+#card p{margin:6px 0}
+#card .src{font-size:12px;margin:8px 0 0;padding:0 0 0 16px}
+#card .k{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:3px;margin-right:6px;color:#111}
+#decades{padding:0 16px 10px;font-size:12px}
+#decades div{display:flex;align-items:center;gap:6px;margin:1px 0}
+#decades span{flex:none;width:42px;color:var(--muted)}
+#decades i{display:block;height:8px;background:#ff6b60;border-radius:1px}
+#detIn{padding:8px 16px;font-size:13px}
+#detIn h3{margin:6px 0 4px;font-size:15px}
+#detIn .it{border-left:4px solid;padding:2px 0 4px 8px;margin:6px 0}
+#detIn .it.on{background:rgba(255,255,255,.08)}
+#detIn .it p{margin:2px 0}
+#about,#intro{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.66);display:none;align-items:center;justify-content:center;padding:16px}
+#about .box{background:var(--bg);border:1px solid var(--line);max-width:760px;max-height:85vh;overflow:auto;border-radius:10px;padding:18px 22px}
+#about h2{font:700 20px Georgia,serif;margin:0 0 8px}#about h3{font-size:15px;margin:16px 0 4px}
+#about table{border-collapse:collapse;font-size:12px;margin:4px 0 8px}
+#about td,#about th{border:1px solid var(--line);padding:3px 7px;text-align:left;vertical-align:top}
+#intro{z-index:2500}
+#intro .box{max-width:560px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:22px 26px;font-size:16px;line-height:1.45}
+#intro h2{font:700 30px Georgia,serif;margin:0 0 8px}
+#intro .big{font:700 44px/1 Georgia,serif;color:#ff6b60}
+#intro ul{padding-left:20px}
+#intro .go{font-size:17px;padding:8px 18px;background:var(--gold);color:#111;border:0;border-radius:6px;font-weight:700}
+/* HTML over the globe: place labels, the plant's toll, the crosshair. */
+#over{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.lab{position:absolute;left:0;top:0;font:700 13px/1.15 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;color:#fff;
+  text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+.lab.now{font-size:15px}
+.lab small{display:block;font:600 11px sans-serif;color:#d0d3d8}
+.toll{position:absolute;left:0;top:0;pointer-events:auto}
+.toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
+.toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
+.hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
+.hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
+.hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
+@keyframes hlp{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.3);opacity:.35}}
+@media (max-width:700px){
+  html,body{overflow:hidden}
+  body{display:flex;flex-direction:column;height:100svh}
+  #map{position:relative;inset:auto;flex:none;height:var(--mapH)}
+  #grab{display:flex;flex:none;justify-content:center;align-items:center;min-height:30px;width:100%;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg);touch-action:none}
+  #grab span{width:40px;height:5px;border-radius:3px;background:#9a9aa2}
+  #sheet{display:block;flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+  #panel{position:static;height:190px;border:0}
+  #right,#side{position:static;width:auto;border:0;display:block}
+  .tab{overflow:visible}
+  #tools{top:6px;right:6px;width:96px;gap:3px}
+  #tools button{font-size:11px;padding:4px 2px}
+  #nav{bottom:26px;right:6px;grid-template-columns:repeat(3,30px)}
+  #nav button{width:30px;height:30px;font-size:14px}
+  .lay label,.cats button{min-height:32px}
+}
+</style>
+</head>
+<body>
+<div id="map">
+  <div id="tools">
+    <button id="follow" type="button" aria-pressed="true">Follow</button>
+    <button id="me" type="button" title="Show my location">&#8982; My location</button>
+    <button id="tourTop" type="button">Take the tour</button>
+  </div>
+  <div id="nav" role="group" aria-label="Move the map">
+    <button type="button" data-nav="left" title="Turn left" aria-label="Turn left">&#8634;</button><button type="button" data-nav="up" title="Pan north" aria-label="Pan up">&#9650;</button><button type="button" data-nav="right" title="Turn right" aria-label="Turn right">&#8635;</button>
+    <button type="button" data-nav="west" title="Pan left" aria-label="Pan left">&#9664;</button><button type="button" data-nav="north" title="North up, look down" aria-label="North up">N</button><button type="button" data-nav="east" title="Pan right" aria-label="Pan right">&#9654;</button>
+    <button type="button" data-nav="in" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-nav="down" title="Pan south" aria-label="Pan down">&#9660;</button><button type="button" data-nav="out" title="Zoom out" aria-label="Zoom out">&minus;</button>
+    <button type="button" data-nav="tiltup" title="Tilt toward the horizon" aria-label="Tilt up">&#8599;</button><span></span><button type="button" data-nav="tiltdown" title="Look straight down" aria-label="Tilt down">&#8601;</button>
+  </div>
+  <div id="note" role="status" hidden></div>
+</div>
+<div id="tip" hidden></div>
+<button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
+<div id="sheet">
+<div id="panel">
+  <div id="caption" aria-live="polite"></div>
+  <div id="row">
+    <button id="play" type="button">&#9654; Play</button>
+    <button id="restart" type="button" aria-label="Start again" title="Start again">&#8634;</button>
+    <button id="back" type="button" aria-label="Previous step" title="Previous step">&#9664;</button>
+    <button id="next" type="button" aria-label="Next step" title="Next step">&#9654;</button>
+    <span class="lbl" id="chartKey"></span>
+  </div>
+  <canvas id="chart" aria-label="Deaths and events by year. Click to go to a year."></canvas>
+</div>
+<div id="right">
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="tabNow" aria-selected="true">Story and totals</button><button type="button" role="tab" data-tab="tabDet" aria-selected="false">Details</button></div>
+  <div id="tabNow" class="tab" role="tabpanel">
+    <div id="stats"></div>
+    <div id="card" aria-live="polite"></div>
+    <div id="decades"></div>
+  </div>
+  <div id="tabDet" class="tab" role="tabpanel" hidden>
+    <div id="detIn"><p class="lbl">Point at a line, a marker or a place in the list to see more. Click one to keep it here while you read.</p></div>
+  </div>
+</div>
+<div id="side">
+  <a class="esj" href="https://wilfredwaters.github.io/gis-for-equity/">&larr; Other ESJ Apps</a>
+  <h1>Barič: Eighty-Eight Years of Blasts</h1>
+  <p class="sub">Every explosion reported at Serbia's Prva Iskra explosives plant since 1938, from press and government records, and where investigators and officials say Serbian munitions went. Content warning: deaths.</p>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="legendPane" aria-selected="true">Legend</button><button type="button" role="tab" data-tab="tabPlaces" aria-selected="false">Places <span id="placesN"></span></button></div>
+  <div id="legendPane" class="tab" role="tabpanel">
+    <div id="key" class="lay"></div>
+    <p><button id="aboutBtn" type="button">About and sources</button> <button id="tourBtn" type="button">Take the tour</button></p>
+  </div>
+  <div id="tabPlaces" class="tab" role="tabpanel" hidden><ol id="placeList"></ol></div>
+</div>
+</div>
+
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introH"><div class="box">
+  <h2 id="introH">Barič</h2>
+  <p><span class="big" id="introN"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.</p>
+  <p>On 12 December 2026 the plant blew up: at least 14 dead, 1,772 hurt, a village emptied. It was not the first time.</p>
+  <ul>
+    <li><b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.</li>
+    <li><b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Solid</b>: on the record. <b>Dashed</b>: investigative reporting. <b>Dotted</b>: alleged, inferred or unsourced.</li>
+    <li>The <b>chart</b> counts the dead each year, and marks warnings and NATO's strikes.</li>
+  </ul>
+  <p class="lbl">Every step names its sources. Where they disagree, the lower number is used.</p>
+  <p><button id="introPlay" class="go" type="button">&#9654; Play the story</button> <button id="introClose" type="button">Explore the map</button> <button id="introTour" type="button">Take the tour</button></p>
+</div></div>
+<div id="about" role="dialog" aria-modal="true" aria-labelledby="aboutH"><div class="box">
+  <h2 id="aboutH">About this map</h2>
+  <h3>What it shows</h3>
+  <ul>
+    <li><b>Explosions at the plant</b>, from 1952 to 2026, as newspapers, the government and Serbian Wikipedia report them. Where a report gives deaths without a number (1978, the late 1980s), the map counts one: these totals are floors. The 2026 toll is 14, as AFP, BIRN and Wikipedia gave it on 14–16 December; some later Serbian reports say 15.</li>
+    <li><b>NATO's strikes</b> on the plant in 1999 are attacks, not accidents: shown on the chart, never added to the explosions.</li>
+    <li><b>Warnings</b>: what officials, inspectors and the director said or found before December 2026 about too much explosive and too little storage.</li>
+    <li><b>Lines</b> follow munitions as sources describe them. The plant makes explosives, not shells: its TNT, RDX and HMX go to Serbia's shell makers Krušik and Sloboda, and abroad. Except for the plant's own export list (dotted: Serbian Wikipedia, no citation found), <b>no source we found ties a particular shipment to Barič's explosives</b>. The lines from Krušik, Sloboda and Belgrade show where reporting says Serbian munitions went, not that Barič's explosive was in them.</li>
+    <li>Line style is the evidence: <b>solid</b> on the record (an official, a court or the company); <b>dashed</b> investigative reporting (BIRN, OCCRP, CINS, Arms Watch, Amnesty, the FT); <b>dotted</b> alleged by a party to a war, inferred, or unsourced. Color is the war.</li>
+    <li>Countries are marked by their capitals. Where a source names a front or a province, that place is used, approximately.</li>
+  </ul>
+  <h3>What is not here</h3>
+  <ul>
+    <li>No source we found gives the plant's accidents before 1952, or between 2006 and 2026. We searched Serbian and English press, the government's news archive and Wikipedia for every decade; the Serbian press lists published after the 2026 blasts agree with what is shown.</li>
+    <li>Wars of the 1990s in the former Yugoslavia: no source we found traces Barič's explosives to them, so none are drawn.</li>
+    <li>A report that the Wall Street Journal tied Barič's explosives to shells reaching Ukraine could not be found, and is not used.</li>
+    <li>The cause of the 2026 blasts is not established. Claims of sabotage are listed with who made them; none came with evidence.</li>
+  </ul>
+  <h3>Every step and its sources</h3>
+  <table id="srcTable"></table>
+  <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Built on CesiumJS.</p>
+  <p><button id="closeAbout" type="button">Close</button></p>
+</div></div>
+
+<script>
+// The story of the Prva Iskra plant at Barič, step by step.
+//
+//   s (seconds of playback) --> step i --> its place, lines and text
+//                                      \-> totals and chart, to step i
+//
+// Everything a step draws stays on the map to the end; earlier steps turn gray.
+(function(){
+var C = Cesium, D = window.DATA;
+var FIRST = 1938, LAST = 2026;                     // the chart's years
+var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
+var QUIET = {history:true};                        // these steps run at double speed
+var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
+var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
+var ARC_PX = 3.5, OLD_PX = 2, ARROW_PX = 18, DASH_PX = 16, DOT_PX = 5;
+var TOLL_MIN = 8, TOLL_K = 3.5;                     // the plant's circle: radius TOLL_MIN + TOLL_K * sqrt(dead) px
+var FOOT_KM = 25, FOOT_H = 8;                      // footprints show below this camera range; height where Overture has none
+var CLIMB = 0.6;                                   // a camera move climbs to this share of its distance mid-flight
+var HL_PULSES = 5, HL_MS = 1100;
+var NAMES_KM = 40;                                 // the place-name layer hides below this camera height
+var TOLL_SCALE_M = 2.5e5;                          // the plant's circle shrinks when the camera is higher than this
+var GUESS = {b1952:true, b1978:true, b1988:true};  // blasts whose toll is a guess or not reported
+var PHONE_PX = 700, SNAPS = [0.3, 0.52, 0.8], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
+var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
+var NEAR_KM = 150;                                 // a step whose lines all stay this close is shown close up
+var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
+// One color per meaning. Wars and local flows, as lines.
+var WAR = {
+  industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#c9b27c'], syria:['Syria', '#c04dff'],
+  yemen:['Yemen', '#ff9e6b'], myanmar:['Myanmar', '#f72585'], ukraine:['Ukraine', '#4cc9f0'], gaza:['Gaza', '#00f5a0'],
+  sudan:['Sudan', '#d4ff3a'], injured:['Injured, to hospital', '#ff8fa3'], evacuated:['Evacuated', '#80ed99'], heard:['Blasts heard or recorded', '#e9d8a6']};
+var TIER = {record:['On the record (solid)', 'solid'], reported:['Investigative reporting (dashed)', 'dash'], unverified:['Alleged, inferred or unsourced (dotted)', 'dot']};
+var KIND = {blast:['Explosion', RED], attack:['NATO strike', '#ffffff'], warning:['Warning', WARN], history:['History', '#cfd2d6'],
+  flow:['Munitions', '#8fc1ff'], response:['Aftermath', '#ff8fa3'], claim:['Claims', '#cfd2d6']};
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function num(n){ return n.toLocaleString('en-US'); }
+function day(d){ return Date.parse(d + 'T12:00:00Z'); }
+function year(e){ return +e.date.slice(0, 4); }
+var DAYF = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
+// Where a source gives only a year or a span, the table says so in its own words.
+function when(e){ return e.shown || DAYF.format(day(e.date)); }
+
+// --- The story: one step per event -----------------------------------------------
+
+var P = D.places, E = D.events;
+E.forEach(function(e, i){ e.i = i; e.t = day(e.date); e.flows = []; });
+var byId = {};
+E.forEach(function(e){ byId[e.id] = e; });
+var spans = [], total = 0;
+// A flow is "late" when it leaves the step's own region: near lines draw close up first,
+// then the camera pulls back and the far ones draw.
+function farKm(e, k){ return new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(P[e.place].lon, P[e.place].lat), C.Cartographic.fromDegrees(P[k].lon, P[k].lat)).surfaceDistance / 1000; }
+function splits(e){ var f = D.flows.filter(function(x){ return x.event === e.id; }); return f.some(function(x){ return far(e, x); }) && f.some(function(x){ return !far(e, x); }); }
+function far(e, f){ return f.legs.some(function(k){ return farKm(e, k) > NEAR_KM; }); }
+E.forEach(function(e){
+  var d = STEP_S + Math.min(READ_MAX_S, e.text.length / READ_CHARS_S);
+  e.split = splits(e);
+  if(e.split){ d += GLIDE_S + DRAW_S; }
+  if(QUIET[e.kind]){ d /= 2; }
+  spans.push({s:total, d:d}); total += d;
+});
+function stepAt(s){ for(var i = 0; i < spans.length; i++){ if(spans[i].s + spans[i].d > s){ return i; } } return E.length - 1; }
+var s = 0, cur = E.length - 1, playing = false;
+var off = {};                                      // layers and categories switched off
+function lastStep(){ return cur === E.length - 1; }
+
+// --- Globe ---------------------------------------------------------------------
+
+C.Ion.defaultAccessToken = undefined;
+var viewer = new C.Viewer('map', {
+  baseLayer:new C.ImageryLayer(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', maximumLevel:19,
+    credit:new C.Credit('Imagery: Esri, Maxar, Earthstar Geographics', true)})),
+  animation:false, timeline:false, baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false,
+  navigationHelpButton:false, fullscreenButton:false, infoBox:false, selectionIndicator:false});
+var scene = viewer.scene;
+scene.globe.showGroundAtmosphere = false;
+scene.fog.enabled = false;
+scene.globe.baseColor = C.Color.fromCssColorString('#1a2430');
+var hand = scene.screenSpaceCameraController;
+hand.minimumZoomDistance = 150;
+hand.zoomFactor = ZOOM_FACTOR;
+hand.maximumMovementRatio = MOVE_RATIO;
+hand.minimumTrackBallHeight = Infinity;            // dragging pans the ground at every height
+hand.tiltEventTypes = [C.CameraEventType.RIGHT_DRAG].concat(hand.tiltEventTypes);
+// Place names; hidden when the camera is low, where their tiles would blow up into a blur.
+var names = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', maximumLevel:13}));
+names.alpha = 0.85;
+
+var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
+var VIEWS = {
+  plant:{lon:PLANT.lon, lat:PLANT.lat, km:4.5, pitch:-48},
+  serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
+  world:{lon:25, lat:35, km:15000, pitch:-90}};
+var follow = true;
+function setFollow(on){ follow = on; $('follow').setAttribute('aria-pressed', on); }
+$('follow').onclick = function(){ setFollow(!follow); if(follow){ glideTo(viewOf(E[cur])); } };
+function fly(v, dur){
+  viewer.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(v.lon, v.lat), 0), {offset:new C.HeadingPitchRange(0, C.Math.toRadians(v.pitch), v.km * 1000), duration:dur == null ? 2 : dur});
+}
+
+// --- Buildings: Overture footprints, extruded, close up only --------------------
+
+var feet = null;
+if(D.buildings.length){
+  feet = scene.primitives.add(new C.Primitive({
+    geometryInstances:D.buildings.map(function(b){
+      return new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
+        extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#f0dfb8'))}});
+    }),
+    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:true})}));
+}
+
+// --- Lines: each flow, leg by leg ------------------------------------------------
+//
+// A leg rises in proportion to its own length, so a hop within Serbia stays low. Legs
+// shared within one step sit side by side. The current step's lines are in color;
+// earlier steps' turn gray and thin; pointing at one relights its step.
+
+var OLD = C.Color.fromCssColorString(GRAY).withAlpha(0.5), BLACK_GAP = C.Color.BLACK.withAlpha(0.6);
+var hotEvent = null, pinned = null;                // the step pointed at, the thing pinned
+function lit(ev){ return ev.i === cur || lastStep() || hotEvent === ev.i; }
+function legPts(a, b, side){
+  var ca = C.Cartographic.fromDegrees(a.lon, a.lat), cb = C.Cartographic.fromDegrees(b.lon, b.lat);
+  var g = new C.EllipsoidGeodesic(ca, cb), len = g.surfaceDistance, pts = [];
+  for(var n = 0; n <= STEPS; n++){
+    var f = n / STEPS, c = g.interpolateUsingFraction(f), lift = Math.sin(Math.PI * f);
+    var p = C.Cartesian3.fromRadians(c.longitude, c.latitude, ARC_RISE * len * lift);
+    if(side){
+      // Push sideways, square to the leg, most at the middle.
+      var c1 = g.interpolateUsingFraction(Math.max(0, f - 0.01)), c2 = g.interpolateUsingFraction(Math.min(1, f + 0.01));
+      var dir = C.Cartesian3.subtract(C.Cartesian3.fromRadians(c2.longitude, c2.latitude), C.Cartesian3.fromRadians(c1.longitude, c1.latitude), new C.Cartesian3());
+      var out = C.Cartesian3.normalize(C.Cartesian3.cross(C.Cartesian3.normalize(p, new C.Cartesian3()), dir, new C.Cartesian3()), new C.Cartesian3());
+      C.Cartesian3.add(p, C.Cartesian3.multiplyByScalar(out, side * len * lift, out), p);
+    }
+    pts.push(p);
+  }
+  return {pts:pts, len:len};
+}
+function material(tier, col){
+  if(tier === 'record'){ return new C.PolylineOutlineMaterialProperty({color:col, outlineColor:C.Color.BLACK, outlineWidth:1}); }
+  if(tier === 'reported'){ return new C.PolylineDashMaterialProperty({color:col, gapColor:BLACK_GAP, dashLength:DASH_PX}); }
+  return new C.PolylineDashMaterialProperty({color:col, gapColor:C.Color.TRANSPARENT, dashLength:DOT_PX});
+}
+function arrowImage(hue){
+  var c = document.createElement('canvas'); c.width = c.height = 64;
+  var x = c.getContext('2d');
+  x.beginPath(); x.moveTo(60, 32); x.lineTo(10, 8); x.lineTo(22, 32); x.lineTo(10, 56); x.closePath();
+  x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#000'; x.stroke(); x.fillStyle = hue; x.fill();
+  return c.toDataURL();
+}
+var occNow = null;
+scene.preRender.addEventListener(function(){ occNow = new C.EllipsoidalOccluder(C.Ellipsoid.WGS84, viewer.camera.positionWC); });
+function seen(p){ return !occNow || occNow.isPointVisible(p); }
+var flows = D.flows.map(function(f, k){
+  var ev = byId[f.event], hue = WAR[f.war][1], col = C.Color.fromCssColorString(hue);
+  var fl = {k:k, f:f, ev:ev, hue:hue, legs:[], done:0, late:ev.split && far(ev, f)};
+  ev.flows.push(fl);
+  // Lanes: legs repeated within this step's flows sit side by side.
+  f.legs.slice(1).forEach(function(to, n){
+    var from = f.legs[n], key = from + '>' + to, same = D.flows.filter(function(o){ return o.event === f.event && o.legs.join('>').indexOf(key) >= 0; });
+    var at = same.indexOf(f), side = same.length > 1 ? (at - (same.length - 1) / 2) * LANE : 0;
+    fl.legs.push(legPts(P[from], P[to], side));
+  });
+  var lens = fl.legs.map(function(l){ return l.len; }), sum = lens.reduce(function(a, b){ return a + b; }, 0);
+  fl.on = function(){ return !off.flows && !off['war-' + f.war] && !off['tier-' + f.tier] && ev.i <= cur; };
+  var tint = new C.CallbackProperty(function(){ return lit(ev) ? col : OLD; }, false);
+  var width = new C.CallbackProperty(function(){ return lit(ev) ? ARC_PX : OLD_PX; }, false);
+  // fl.done: share of the whole route drawn, 0 to 1; each leg takes its share by length.
+  var before = 0;
+  fl.legs.forEach(function(leg){
+    var a = before / sum, b = (before + leg.len) / sum;
+    before += leg.len;
+    leg.shown = function(){ return Math.max(0, Math.min(1, (fl.done - a) / (b - a || 1))); };
+    viewer.entities.add({polyline:{positions:new C.CallbackProperty(function(){
+        var n = Math.max(2, Math.round(leg.shown() * STEPS) + 1);
+        return leg.shown() <= 0 ? [] : leg.pts.slice(0, n);
+      }, false), width:width, arcType:C.ArcType.NONE, material:material(f.tier, tint),
+      show:new C.CallbackProperty(function(){ return fl.on() && leg.shown() > 0; }, false)}}).flow = k;
+  });
+  // The arrowhead rides the tip of the last leg drawn.
+  function tipAt(){
+    for(var n = fl.legs.length - 1; n >= 0; n--){ var sh = fl.legs[n].shown(); if(sh > 0){ return {leg:fl.legs[n], i:Math.max(1, Math.round(sh * STEPS))}; } }
+    return null;
+  }
+  viewer.entities.add({position:new C.CallbackProperty(function(){ var t = tipAt(); return t ? t.leg.pts[t.i] : plantAt; }, false),
+    billboard:{image:arrowImage(hue), width:ARROW_PX, height:ARROW_PX, disableDepthTestDistance:Infinity,
+      color:new C.CallbackProperty(function(){ return lit(ev) ? C.Color.WHITE : C.Color.WHITE.withAlpha(0.35); }, false),
+      rotation:new C.CallbackProperty(function(){
+        var t = tipAt();
+        if(!t){ return 0; }
+        var w1 = C.SceneTransforms.worldToWindowCoordinates(scene, t.leg.pts[t.i]), w0 = C.SceneTransforms.worldToWindowCoordinates(scene, t.leg.pts[Math.max(0, t.i - 2)]);
+        return w0 && w1 ? Math.atan2(-(w1.y - w0.y), w1.x - w0.x) : 0;
+      }, false),
+      show:new C.CallbackProperty(function(){ var t = tipAt(); return fl.on() && !!t && seen(t.leg.pts[t.i]); }, false)}}).flow = k;
+  return fl;
+});
+
+// --- Markers: makers, countries passed through, war zones -----------------------
+
+var NODE = {maker:{px:11, fill:'#ffffff', ring:'#000000'}, hub:{px:9, fill:'#ffffff', ring:'#000000'}, via:{px:11, fill:'rgba(0,0,0,.55)', ring:'#ffffff'},
+  war:{px:13, fill:'#000000', ring:RED}, hospital:{px:9, fill:'#ff8fa3', ring:'#000000'}, shelter:{px:9, fill:'#80ed99', ring:'#000000'}, heard:{px:8, fill:'#e9d8a6', ring:'#000000'}};
+var nodeFirst = {};                                // place -> first step that reaches it
+E.forEach(function(e){ e.flows.forEach(function(fl){ fl.f.legs.forEach(function(k){ if(nodeFirst[k] == null){ nodeFirst[k] = e.i; } }); }); });
+Object.keys(nodeFirst).forEach(function(k){
+  var p = P[k], st = NODE[p.kind];
+  if(!st){ return; }
+  var at = C.Cartesian3.fromDegrees(p.lon, p.lat, 50);
+  // In this step's colors when one of its lit flows touches it; dimmed otherwise.
+  var fill = C.Color.fromCssColorString(st.fill), ring = C.Color.fromCssColorString(st.ring);
+  function bright(){ return flows.some(function(fl){ return fl.on() && lit(fl.ev) && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }); }
+  viewer.entities.add({position:at, point:{pixelSize:st.px, outlineWidth:2.5, disableDepthTestDistance:Infinity,
+    color:new C.CallbackProperty(function(){ return bright() ? fill : fill.withAlpha(0.35); }, false),
+    outlineColor:new C.CallbackProperty(function(){ return bright() ? ring : ring.withAlpha(0.35); }, false),
+    show:new C.CallbackProperty(function(){ return reached(k) && seen(at); }, false)}}).place = k;
+});
+// A place is on the map once a flow the filters show has reached it.
+function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
+
+// --- HTML over the globe: the plant's toll, labels, the crosshair ----------------
+
+var over = document.createElement('div');
+over.id = 'over';
+$('map').appendChild(over);
+var toll = document.createElement('div');
+toll.className = 'toll';
+toll.innerHTML = '<i></i><b></b>';
+over.appendChild(toll);
+toll.onmouseenter = toll.onmousemove = function(ev){ tip('<b>Prva Iskra – Namenska, Barič</b><br>' + num(deadTo(cur)) + ' killed in explosions to ' + year(E[cur]) + ', at least', ev.clientX, ev.clientY); if(!pinned){ det('p:baric' + cur, function(){ return placeHtml('baric'); }); } };
+toll.onmouseleave = function(){ $('tip').hidden = true; };
+toll.onclick = function(){ pinPlace('baric'); };
+var labels = {};
+function label(k){
+  if(!labels[k]){
+    var el = document.createElement('div');
+    el.className = 'lab';
+    over.appendChild(el);
+    labels[k] = el;
+  }
+  return labels[k];
+}
+// Which places are labelled: the plant always; others while their step is current or pointed at.
+function labelled(){
+  var on = {baric:true};
+  var focus = hotEvent != null ? hotEvent : cur;
+  // At the end: the plant and every war zone, the story's two ends.
+  if(lastStep() && hotEvent == null){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'war' && reached(k)){ on[k] = true; } }); return on; }
+  var ev = E[focus];
+  on[ev.place] = true;
+  ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
+  return on;
+}
+function placeOver(){
+  var boxes = [], on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
+  // The plant's circle: area grows with the dead so far.
+  var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
+  var r = (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink;
+  if(w && seen(plantAt) && !off.blasts && blasts(cur).length){
+    toll.style.display = 'block';
+    toll.style.width = toll.style.height = 2 * r + 'px';
+    toll.style.transform = 'translate(' + Math.round(w.x - r) + 'px,' + Math.round(w.y - r) + 'px)';
+    toll.lastChild.textContent = dead;
+    boxes.push([w.x - r, w.y - r, w.x + r, w.y + r]);
+  } else {
+    toll.style.display = 'none';
+  }
+  Object.keys(P).forEach(function(k){
+    var el = labels[k];
+    // While the crosshair pulses, its own name stands in for the label.
+    var hide = k !== 'baric' && pulsing() && hlKey === k;
+    if(hide || !on[k] || (k !== 'baric' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
+    el = label(k);
+    var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
+    if(!ws){ el.style.display = 'none'; return; }
+    var txt = k === 'baric' ? 'Prva Iskra – Namenska<small>explosives plant, Barič</small>' : esc(p.name);
+    if(el.dataset.t !== txt){ el.innerHTML = txt; el.dataset.t = txt; el.size = null; }
+    el.style.display = 'block';
+    if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
+    var gap = k === 'baric' ? r + 6 : 10, bw = el.size[0], bh = el.size[1];
+    // Beside the place, then the other side, above, below: the first spot clear of the others.
+    var tries = [[gap, -bh / 2], [-gap - bw, -bh / 2], [-bw / 2, -gap - bh], [-bw / 2, gap]], spot = null;
+    for(var n = 0; n < tries.length && !spot; n++){
+      var b = [ws.x + tries[n][0], ws.y + tries[n][1], ws.x + tries[n][0] + bw, ws.y + tries[n][1] + bh];
+      if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; }
+    }
+    if(!spot){ el.style.display = 'none'; return; }
+    boxes.push(spot);
+    el.classList.toggle('now', k === E[cur].place);
+    el.style.transform = 'translate(' + Math.round(spot[0]) + 'px,' + Math.round(spot[1]) + 'px)';
+  });
+  crosshair();
+}
+scene.postRender.addEventListener(placeOver);
+scene.postRender.addEventListener(function(){
+  var h = viewer.camera.positionCartographic.height;
+  if(feet){ feet.show = h < FOOT_KM * 1000 && !off.buildings; }
+  names.show = h > NAMES_KM * 1000;
+});
+// The step's key place: a red crosshair, from the moment the camera sets off, five pulses.
+var hl = document.createElement('div'), hlFrom = -1e9, hlAt = null;
+hl.className = 'hl';
+hl.innerHTML = '<i style="background-image:url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#ff3b30" stroke-width="5"><circle cx="48" cy="48" r="30"/><path d="M48 4v24M48 68v24M4 48h24M68 48h24"/></svg>') + '\')"></i><b></b>';
+over.appendChild(hl);
+var hlKey = null;
+function pulse(k){ hlKey = k; hlAt = P[k]; hlFrom = performance.now(); hl.querySelector('b').textContent = P[k].name; hl.querySelector('b').style.display = k === 'baric' ? 'none' : ''; }
+function pulsing(){ return hlAt && performance.now() - hlFrom < HL_PULSES * HL_MS; }
+function crosshair(){
+  var on = pulsing();
+  var w = on ? C.SceneTransforms.worldToWindowCoordinates(scene, C.Cartesian3.fromDegrees(hlAt.lon, hlAt.lat)) : null;
+  hl.style.display = w ? 'block' : 'none';
+  if(w){ hl.style.transform = 'translate(' + w.x + 'px,' + w.y + 'px)'; }
+}
+
+// --- Totals --------------------------------------------------------------------
+
+function blasts(to){ return E.filter(function(e){ return e.kind === 'blast' && e.i <= to; }); }
+function deadTo(to){ return blasts(to).reduce(function(n, e){ return n + (e.dead || 0); }, 0); }
+function hurtTo(to){ return blasts(to).reduce(function(n, e){ return n + (e.injured || 0); }, 0); }
+var shown = {};                                    // the stats last shown, to mark what changed
+function stats(){
+  var b = blasts(cur), deadly = b.filter(function(e){ return e.dead; });
+  var lastDeadly = deadly.length ? year(deadly[deadly.length - 1]) : null;
+  var lines = flows.filter(function(fl){ return fl.ev.i <= cur && WAR[fl.f.war] && ['injured', 'evacuated', 'heard', 'industry'].indexOf(fl.f.war) < 0; });
+  var wars = {};
+  lines.forEach(function(fl){ wars[fl.f.war] = 1; });
+  var vals = [
+    ['red', b.length, 'explosions reported'],
+    ['red', deadTo(cur), 'killed, at least'],
+    ['red', hurtTo(cur), 'injured, at least'],
+    ['', deadly.length, 'deadly explosions'],
+    ['', lastDeadly ? year(E[cur]) - lastDeadly : '–', 'years since the last deadly one'],
+    ['', Object.keys(wars).length, 'wars the lines lead to']];
+  $('stats').innerHTML = vals.map(function(v, n){
+    var ch = shown[n] != null && shown[n] !== v[1];
+    return '<div class="' + v[0] + (ch ? ' ch' : '') + '"><b>' + (typeof v[1] === 'number' ? num(v[1]) : v[1]) + '</b><span>' + v[2] + '</span></div>';
+  }).join('');
+  vals.forEach(function(v, n){ shown[n] = v[1]; });
+  // Deaths by decade, to this step.
+  var dec = {};
+  b.forEach(function(e){ var d = Math.floor(year(e) / 10) * 10; dec[d] = (dec[d] || 0) + (e.dead || 0); });
+  var mx = Math.max(1, Math.max.apply(null, Object.keys(dec).map(function(d){ return dec[d]; }).concat(1)));
+  var h = '<div class="l" style="margin:6px 0 2px">Killed by decade, at least</div>';
+  for(var d = 1950; d <= 2020; d += 10){ h += '<div><span>' + d + 's</span><i style="width:' + Math.round((dec[d] || 0) / mx * 180) + 'px"></i>' + (dec[d] || 0) + '</div>'; }
+  $('decades').innerHTML = h;
+}
+function card(){
+  var e = E[cur], k = KIND[e.kind];
+  $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
+    + '<p>' + esc(e.text) + '</p>'
+    + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'record' ? '━' : fl.f.tier === 'reported' ? '╍' : '┈') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
+    + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
+    + '<p class="lbl">Step ' + (cur + 1) + ' of ' + E.length + '</p>';
+  $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
+}
+
+// --- Chart: deaths each year below the line; warnings, strikes and munitions above -----
+
+var cv = $('chart'), cx = cv.getContext('2d');
+var PAD_L = 30, PAD_R = 34, PAD_T = 6, PAD_B = 16, UP_SHARE = 0.36;
+function xOf(y){ return PAD_L + (y - FIRST) / (LAST - FIRST + 1) * (cv.clientWidth - PAD_L - PAD_R); }
+function drawChart(){
+  var W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if(cv.width !== W * dpr || cv.height !== H * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, W, H);
+  var bw = (W - PAD_L - PAD_R) / (LAST - FIRST + 1), base = H - PAD_B, mid = PAD_T + Math.round((base - PAD_T) * UP_SHARE);
+  var maxDead = 15, totalDead = deadTo(E.length - 1);
+  function down(v){ return mid + v / maxDead * (base - mid - 2); }
+  // Axes: deaths per year on the left, running total on the right.
+  cx.font = '10px sans-serif'; cx.lineWidth = 1;
+  cx.strokeStyle = '#33373d'; cx.fillStyle = '#a3a7ad';
+  [5, 10, 15].forEach(function(g){ cx.beginPath(); cx.moveTo(PAD_L, down(g)); cx.lineTo(W - PAD_R, down(g)); cx.stroke(); cx.fillText(g, 6, down(g) + 3); });
+  cx.strokeStyle = '#6b7078'; cx.beginPath(); cx.moveTo(PAD_L, mid); cx.lineTo(W - PAD_R, mid); cx.stroke();
+  for(var y = 1940; y <= LAST; y += 10){ cx.fillText(y, xOf(y) - 10, H - 3); }
+  cx.fillStyle = '#ff6b60'; cx.fillText('killed each year ▼', PAD_L + 4, base - 3);
+  cx.fillStyle = '#fff'; cx.fillText('running total', W - PAD_R - 66, PAD_T + 10);
+  // Steps above the line, a mark per step by kind; munitions by war color.
+  var stack = {};
+  E.forEach(function(e){
+    var y = year(e), x = xOf(y) + bw / 2, n = stack[y] = (stack[y] || 0) + 1, yy = mid - 6 - (n - 1) * 9;
+    if(yy < PAD_T + 4){ return; }
+    cx.globalAlpha = e.i <= cur ? 1 : 0.25;
+    var col = e.flows.length && e.kind === 'flow' ? e.flows[0].hue : KIND[e.kind][1];
+    cx.fillStyle = col; cx.strokeStyle = '#000';
+    cx.beginPath();
+    if(e.kind === 'warning'){ cx.moveTo(x, yy - 4); cx.lineTo(x + 4, yy + 3); cx.lineTo(x - 4, yy + 3); }
+    else if(e.kind === 'attack'){ cx.moveTo(x, yy - 4); cx.lineTo(x + 4, yy); cx.lineTo(x, yy + 4); cx.lineTo(x - 4, yy); }
+    else { cx.arc(x, yy, 3, 0, 2 * Math.PI); }
+    cx.closePath(); cx.fill(); cx.stroke();
+  });
+  // Deaths: solid red bars; a hollow bar where a blast's toll is a guess or none was reported.
+  E.forEach(function(e){
+    if(e.kind !== 'blast' || off.blasts){ return; }
+    var x = xOf(year(e)) + 1, w = Math.max(2, bw - 2);
+    cx.globalAlpha = e.i <= cur ? 1 : 0.25;
+    if(e.dead){ cx.fillStyle = RED; cx.fillRect(x, mid, w, down(e.dead) - mid); }
+    if(!e.dead || GUESS[e.id]){ cx.strokeStyle = '#ff6b60'; cx.lineWidth = 1.4; cx.strokeRect(x, mid, w, down(1) - mid + 6); }
+    if(e.injured > 100){ cx.fillStyle = '#ff8fa3'; cx.fillText(num(e.injured) + ' hurt', x - 60, down(e.dead) + 12); }
+  });
+  cx.globalAlpha = 1;
+  // Running total of the dead: a white step line, scaled to the right axis.
+  function up(v){ return base - v / totalDead * (base - PAD_T - 14); }
+  cx.strokeStyle = '#fff'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(PAD_L, base);
+  var run = 0;
+  blasts(cur).forEach(function(e){ cx.lineTo(xOf(year(e)), up(run)); run += e.dead || 0; cx.lineTo(xOf(year(e)), up(run)); });
+  cx.lineTo(xOf(year(E[cur])) + bw, up(run)); cx.stroke();
+  cx.fillStyle = '#fff'; cx.fillText(run, xOf(year(E[cur])) + bw + 3, up(run) + 3);
+  cx.fillStyle = '#a3a7ad'; cx.fillText(totalDead, W - PAD_R + 4, up(totalDead) + 3);
+  // The playhead.
+  var px = xOf(year(E[cur])) + bw / 2;
+  cx.strokeStyle = WARN; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, PAD_T); cx.lineTo(px, base); cx.stroke();
+}
+$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> killed &nbsp;<span style="color:#ff6b60">&#9633;</span> toll a guess &nbsp;<span style="color:' + WARN + '">&#9650;</span> warning &nbsp;&#9671; NATO strike &nbsp;<span style="color:#fff">&#9135;</span> running total';
+function yearAt(ev){ var r = cv.getBoundingClientRect(); return Math.floor(FIRST + (ev.clientX - r.left - PAD_L) / (r.width - PAD_L - PAD_R) * (LAST - FIRST + 1)); }
+// The step nearest a year: the last step in or before it.
+function stepOfYear(y){ var i = 0; E.forEach(function(e){ if(year(e) <= y){ i = e.i; } }); return i; }
+var dragging = false;
+cv.addEventListener('pointerdown', function(ev){ dragging = true; cv.setPointerCapture(ev.pointerId); setPlaying(false); go(stepOfYear(yearAt(ev))); });
+cv.addEventListener('pointermove', function(ev){
+  if(dragging){ go(stepOfYear(yearAt(ev))); return; }
+  var y = yearAt(ev), list = E.filter(function(e){ return year(e) === y; });
+  if(y < FIRST || y > LAST){ $('tip').hidden = true; return; }
+  tip('<b>' + y + '</b><br>' + (list.length ? list.map(function(e){ return esc(e.title) + (e.dead ? ': <b style="color:#ff6b60">' + e.dead + ' killed</b>' : ''); }).join('<br>') : 'Nothing reported'), ev.clientX, ev.clientY);
+});
+cv.addEventListener('pointerup', function(){ dragging = false; });
+cv.addEventListener('pointerleave', function(){ $('tip').hidden = true; });
+
+// --- Layer list -----------------------------------------------------------------
+
+function swatch(tier, hue){
+  var t = TIER[tier][1];
+  if(t === 'solid'){ return 'background:' + hue + ';box-shadow:0 0 0 1px #000'; }
+  if(t === 'dash'){ return 'background:repeating-linear-gradient(90deg,' + hue + ' 0 8px,rgba(0,0,0,.6) 8px 11px)'; }
+  return 'background:repeating-linear-gradient(90deg,' + hue + ' 0 3px,transparent 3px 6px)';
+}
+function legend(){
+  var nWar = {}, nTier = {};
+  D.flows.forEach(function(f){ nWar[f.war] = (nWar[f.war] || 0) + 1; nTier[f.tier] = (nTier[f.tier] || 0) + 1; });
+  var h = '<label><input type="checkbox" data-layer="blasts"' + (off.blasts ? '' : ' checked') + '> <span class="mk" style="background:' + RED + ';border-radius:50%"></span> Explosions at the plant <span class="lbl">(circle: killed so far)</span></label>'
+    + '<label><input type="checkbox" data-layer="flows"' + (off.flows ? '' : ' checked') + '> Lines: munitions and the aftermath</label><div class="cats">'
+    + '<div class="l">By evidence</div>'
+    + Object.keys(TIER).map(function(t){ return '<button type="button" data-cat="tier-' + t + '" aria-pressed="' + !off['tier-' + t] + '"><span class="sw" style="' + swatch(t, '#fff') + '"></span>' + TIER[t][0] + '<span class="n">' + nTier[t] + '</span></button>'; }).join('')
+    + '<div class="l">By where they lead</div>'
+    + Object.keys(WAR).map(function(w){ return '<button type="button" data-cat="war-' + w + '" aria-pressed="' + !off['war-' + w] + '"><span class="sw" style="background:' + WAR[w][1] + '"></span>' + WAR[w][0] + '<span class="n">' + (nWar[w] || 0) + '</span></button>'; }).join('')
+    + '</div><div class="l" style="margin-top:6px">Markers</div><div class="cats" style="margin-left:0">'
+    + '<div style="font-size:12px"><span class="mk" style="background:#fff;border-radius:50%;box-shadow:0 0 0 2px #000"></span> Serbian ammunition maker or exporter</div>'
+    + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> Country munitions passed through</div>'
+    + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> War zone</div></div>'
+    + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> Buildings (Overture), close up</label>' : '');
+  $('key').innerHTML = h;
+}
+$('key').addEventListener('change', function(ev){ var l = ev.target.dataset.layer; if(l){ off[l] = !ev.target.checked; refresh(); } });
+$('key').addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-cat]');
+  if(!b){ return; }
+  var c = b.dataset.cat;
+  off[c] = !off[c];
+  b.setAttribute('aria-pressed', !off[c]);
+  refresh();
+});
+
+// --- Places, and details ----------------------------------------------------------
+
+// Every step at a place, newest first; a flow's steps count at every place it touches.
+function stepsAt(k){ return E.filter(function(e){ return e.i <= cur && (e.place === k || e.flows.some(function(fl){ return fl.on() && fl.f.legs.indexOf(k) >= 0; })); }).reverse(); }
+function stepHtml(e, mark){
+  var k = KIND[e.kind];
+  return '<div class="it' + (mark ? ' on' : '') + '" style="border-color:' + (e.kind === 'flow' && e.flows[0] ? e.flows[0].hue : k[1]) + '"><b>' + esc(e.title) + '</b> <span class="lbl">' + esc(when(e)) + ' · ' + esc(k[0]) + '</span>'
+    + '<p>' + esc(e.text) + '</p><p class="lbl">' + e.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '</p></div>';
+}
+function placeHtml(k){
+  var list = stepsAt(k), p = P[k];
+  var dead = k === 'baric' ? '<p><b style="color:#ff6b60">' + num(deadTo(cur)) + '</b> killed and <b style="color:#ff6b60">' + num(hurtTo(cur)) + '</b> injured in explosions here to ' + year(E[cur]) + ', at least.</p>' : '';
+  return '<h3>' + esc(p.name) + '</h3>' + (p.note ? '<p class="lbl">' + esc(p.note) + '</p>' : '') + dead
+    + (list.length ? list.map(function(e){ return stepHtml(e); }).join('') : '<p>Nothing here yet.</p>');
+}
+// A line: its own label and evidence, then every step that drew lines to the same war, newest first.
+function flowHtml(fl){
+  var same = E.filter(function(e){ return e.i <= cur && e.flows.some(function(o){ return o.f.war === fl.f.war && o.on(); }); }).reverse();
+  return '<h3 style="color:' + fl.hue + '">' + esc(fl.f.label) + '</h3><p class="lbl">' + esc(TIER[fl.f.tier][0]) + ' · ' + esc(WAR[fl.f.war][0]) + '</p><p>Route: ' + fl.f.legs.map(function(k){ return esc(P[k].name); }).join(' → ') + '</p>'
+    + same.map(function(e){ return stepHtml(e, e === fl.ev); }).join('');
+}
+var detKey = '';
+function det(key, html){ if(key !== detKey){ detKey = key; $('detIn').innerHTML = html(); } }
+var listKey = '';
+function placeList(){
+  var ks = Object.keys(P).filter(function(k){ return stepsAt(k).length; });
+  var key = ks.join() + cur + pinned;
+  if(key === listKey){ return; }
+  listKey = key;
+  var KINDS = [['plant', 'The plant'], ['maker', 'Serbian makers and exporters'], ['hub', ''], ['via', 'Countries munitions passed through'], ['war', 'War zones'], ['heard', 'Where the 2026 blasts were felt'], ['hospital', 'Hospitals'], ['shelter', 'Evacuees']];
+  var h = '';
+  KINDS.forEach(function(kd){
+    var mine = ks.filter(function(k){ return P[k].kind === kd[0] || kd[0] === 'maker' && P[k].kind === 'hub'; });
+    if(!mine.length || !kd[1]){ return; }
+    h += '<li class="sec">' + kd[1] + '</li>' + mine.map(function(k){
+      var fresh = stepsAt(k).some(function(e){ return e.i === cur; });
+      return '<li' + (fresh ? ' class="new"' : '') + '><button type="button" data-place="' + k + '"' + (pinned === 'p:' + k ? ' class="on"' : '') + '><span>' + esc(P[k].name) + '</span><b>' + stepsAt(k).length + '</b></button></li>';
+    }).join('');
+  });
+  $('placeList').innerHTML = h;
+  $('placesN').textContent = '(' + ks.length + ')';
+}
+$('placeList').addEventListener('mouseover', function(ev){
+  var b = ev.target.closest('[data-place]');
+  if(b && !pinned){ detKey = ''; $('detIn').innerHTML = placeHtml(b.dataset.place); }
+});
+$('placeList').addEventListener('click', function(ev){ var b = ev.target.closest('[data-place]'); if(b){ pinPlace(b.dataset.place); } });
+function backBtn(){ return '<p><button type="button" id="unpin">&#9654; Back to story</button></p>'; }
+function wireBack(){ $('unpin').onclick = function(){ unpin(); showTab('tabNow'); setFollow(true); setPlaying(true); }; }
+// A click pins a place: the story pauses, the camera goes there, its list stays until Play.
+function pinPlace(k){
+  pinned = 'p:' + k; listKey = ''; detKey = '';
+  setPlaying(false); setFollow(false);
+  var p = P[k];
+  fly({lon:p.lon, lat:p.lat, km:k === 'baric' ? 4.5 : 600, pitch:k === 'baric' ? -48 : -80});
+  showTab('tabDet');
+  $('detIn').innerHTML = placeHtml(k) + backBtn(); wireBack();
+  placeList();
+}
+function pinFlow(fl){
+  pinned = 'f:' + fl.k; detKey = ''; hotEvent = fl.ev.i;
+  setPlaying(false); setFollow(false);
+  showTab('tabDet');
+  $('detIn').innerHTML = flowHtml(fl) + backBtn(); wireBack();
+}
+function unpin(){ detKey = ''; pinned = null; hotEvent = null; listKey = ''; placeList(); }
+
+// --- Pointing at the map ----------------------------------------------------------
+
+var TIP_DX = 14, TIP_DY = 12, TIP_EDGE = 6;
+function tip(html, x, y){
+  var t = $('tip'); t.innerHTML = html; t.hidden = false;
+  var w = t.offsetWidth, h = t.offsetHeight, left = x + TIP_DX, top = y + TIP_DY;
+  if(top + h > window.innerHeight - TIP_EDGE){ top = y - TIP_DY - h; }
+  if(left + w > window.innerWidth - TIP_EDGE){ left = x - TIP_DX - w; }
+  t.style.left = Math.max(TIP_EDGE, left) + 'px'; t.style.top = Math.max(TIP_EDGE, top) + 'px';
+}
+function showTab(id){
+  var bar = document.querySelector('[data-tab="' + id + '"]').parentNode;
+  bar.querySelectorAll('[data-tab]').forEach(function(b){ var on = b.dataset.tab === id; b.setAttribute('aria-selected', on); $(b.dataset.tab).hidden = !on; });
+}
+document.querySelectorAll('[data-tab]').forEach(function(b){ b.addEventListener('click', function(){ showTab(b.dataset.tab); }); });
+scene.canvas.addEventListener('mouseleave', function(){ if(!pinned){ hotEvent = null; } });
+new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
+  var hit = scene.pick(m.endPosition), r = scene.canvas.getBoundingClientRect(), x = r.left + m.endPosition.x, y = r.top + m.endPosition.y;
+  if(!pinned){ hotEvent = null; }
+  if(!hit || !hit.id){ $('tip').hidden = true; return; }
+  if(hit.id.flow != null){
+    var fl = flows[hit.id.flow];
+    if(!pinned){ hotEvent = fl.ev.i; det('f:' + fl.k + cur, function(){ return flowHtml(fl); }); }
+    tip('<b style="color:' + fl.hue + '">' + esc(fl.f.label) + '</b><br>' + esc(when(fl.ev)) + ' · ' + esc(TIER[fl.f.tier][0]) + '<br><span class="lbl">Click to keep the details</span>', x, y);
+    return;
+  }
+  if(hit.id.place){
+    var k = hit.id.place;
+    tip(esc(P[k].name), x, y);
+    if(!pinned){ det('p:' + k + cur, function(){ return placeHtml(k); }); }
+    return;
+  }
+  $('tip').hidden = true;
+}, C.ScreenSpaceEventType.MOUSE_MOVE);
+new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
+  var hit = scene.pick(m.position);
+  if(!hit || !hit.id){ return; }
+  if(hit.id.flow != null){ pinFlow(flows[hit.id.flow]); return; }
+  if(hit.id.place){ pinPlace(hit.id.place); }
+}, C.ScreenSpaceEventType.LEFT_CLICK);
+
+// --- Camera: where each step looks ---------------------------------------------------
+
+function farKmP(e, p){ return new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(P[e.place].lon, P[e.place].lat), C.Cartographic.fromDegrees(p.lon, p.lat)).surfaceDistance / 1000; }
+function pointsOf(e){
+  var ks = {};
+  ks[e.place] = 1;
+  e.flows.forEach(function(fl){ if(fl.on()){ fl.f.legs.forEach(function(k){ ks[k] = 1; }); } });
+  return Object.keys(ks).map(function(k){ return P[k]; });
+}
+// A view taking in every place of the step; at the plant, close up. Near: only the near lines' places.
+function viewOf(e, near){
+  var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
+  if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
+  var sum = new C.Cartesian3();
+  pts.forEach(function(p){ C.Cartesian3.add(sum, C.Cartesian3.fromDegrees(p.lon, p.lat), sum); });
+  var c = C.Cartographic.fromCartesian(C.Cartesian3.normalize(sum, sum), C.Ellipsoid.UNIT_SPHERE), reach = 0;
+  pts.forEach(function(p){ reach = Math.max(reach, new C.EllipsoidGeodesic(c, C.Cartographic.fromDegrees(p.lon, p.lat)).surfaceDistance); });
+  var km = reach / 1000;
+  // Near: lines that stay in Serbia are seen at a tilt; far ones from above.
+  if(km < NEAR_KM){ return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.max(30, km * 3.2), pitch:-50}; }
+  return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:Math.min(22000, km * 2.6 + 800), pitch:km > 3000 ? -90 : -70};
+}
+var glide = null;
+function lookNow(){
+  var c = viewer.camera, mid = new C.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2);
+  var g = c.pickEllipsoid(mid), at = g ? C.Cartographic.fromCartesian(g) : C.Cartographic.fromCartesian(c.positionWC);
+  return {lon:at.longitude, lat:at.latitude, range:g ? C.Cartesian3.distance(c.positionWC, g) : at.height, pitch:c.pitch};
+}
+// The point below the camera moves along the great circle while the camera climbs over the
+// middle, to at least CLIMB of the distance: the region shows on the way.
+function glideTo(v){
+  var a = lookNow(), path = new C.EllipsoidGeodesic(new C.Cartographic(a.lon, a.lat), C.Cartographic.fromDegrees(v.lon, v.lat));
+  glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), top:path.surfaceDistance * CLIMB, from:performance.now()};
+}
+function stepGlide(t){
+  if(!glide){ return; }
+  if(!follow){ glide = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); return; }
+  var g = glide, x = Math.min(1, (t - g.from) / 1000 / GLIDE_S), f = x * x * (3 - 2 * x);
+  var c = g.path.surfaceDistance > 1 ? g.path.interpolateUsingFraction(f) : g.path.start;
+  var r = g.r0 + (g.r1 - g.r0) * f;
+  r += Math.max(0, g.top - r) * Math.sin(Math.PI * f);
+  viewer.camera.lookAt(C.Cartesian3.fromRadians(c.longitude, c.latitude), new C.HeadingPitchRange(0, g.p0 + (g.p1 - g.p0) * f, r));
+  if(x >= 1){ glide = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); }
+}
+['pointerdown', 'wheel'].forEach(function(n){ scene.canvas.addEventListener(n, function(){ setFollow(false); }, {passive:true}); });
+
+// --- Playback ----------------------------------------------------------------------------
+
+var speed = dock.speed($('play'));
+function setPlaying(on){ playing = on; $('play').innerHTML = on ? '&#10074;&#10074; Pause' : '&#9654; ' + (pinned ? 'Back to story' : 'Play'); }
+$('play').onclick = function(){
+  if(!playing && s >= total - 0.01){ s = 0; cur = -1; }
+  if(!playing && pinned){ unpin(); setFollow(true); }
+  setPlaying(!playing);
+  if(playing){ enter(stepAt(s), true); }
+};
+$('restart').onclick = function(){ unpin(); setFollow(true); s = 0; cur = -1; enter(0, true); setPlaying(true); };
+$('back').onclick = function(){ setPlaying(false); go(Math.max(0, cur - 1)); };
+$('next').onclick = function(){ setPlaying(false); go(Math.min(E.length - 1, cur + 1)); };
+function refresh(){ stats(); card(); drawChart(); placeList(); }
+// Lines of steps before i are drawn whole; this step's draw as it plays, or whole when paused.
+function setDone(i, drawing){ flows.forEach(function(fl){ fl.done = fl.ev.i < i ? 1 : fl.ev.i > i ? 0 : drawing ? 0 : 1; }); }
+function enter(i, animate){
+  var was = cur;
+  if(E[i]){ E[i].pulled = false; }
+  cur = i;
+  if(i !== was || animate){
+    setDone(i, animate && playing);
+    if(follow){ glideTo(viewOf(E[i], E[i].split && playing)); }
+    pulse(E[i].place);
+  }
+  refresh();
+}
+// Jump to a step, paused: its lines complete.
+function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ glideTo(viewOf(E[i])); } }
+var last = performance.now();
+scene.preRender.addEventListener(function(){
+  var t = performance.now(), dt = (t - last) / 1000;
+  last = t;
+  stepGlide(t);
+  if(!playing){ return; }
+  s = Math.min(total, s + dt * speed());
+  var i = stepAt(s);
+  if(i !== cur){ enter(i, true); }
+  // This step's lines draw after the camera's turn.
+  var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = GLIDE_S + DRAW_S;
+  E[i].flows.forEach(function(fl){ fl.done = fl.late ? Math.max(0, Math.min(1, (u - back - GLIDE_S) / DRAW_S)) : k; });
+  // Near lines drawn: pull back for the far ones.
+  if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
+  if(s >= total){ setPlaying(false); setDone(E.length, false); refresh(); }
+});
+
+// --- Held buttons and keys: one steady loop per frame ------------------------------------
+
+var NAV_TURN = C.Math.toRadians(20), NAV_TILT = C.Math.toRadians(10), NAV_ZOOM = 0.6, NAV_PAN = 0.25, NAV_S = 0.35;
+function middle(){
+  var c = scene.canvas, ray = viewer.camera.getPickRay(new C.Cartesian2(c.clientWidth / 2, c.clientHeight / 2));
+  return scene.globe.pick(ray, scene) || C.Cartesian3.fromRadians(viewer.camera.positionCartographic.longitude, viewer.camera.positionCartographic.latitude);
+}
+function nudge(what, k, instant){
+  k = k || 1;
+  var cam = viewer.camera, mid = middle(), range = C.Cartesian3.distance(cam.positionWC, mid), h = cam.heading, pitch = cam.pitch;
+  if(what === 'in'){ range *= Math.pow(NAV_ZOOM, k); }
+  if(what === 'out'){ range /= Math.pow(NAV_ZOOM, k); }
+  if(what === 'left'){ h -= NAV_TURN * k; }
+  if(what === 'right'){ h += NAV_TURN * k; }
+  if(what === 'tiltup'){ pitch = Math.min(C.Math.toRadians(-10), pitch + NAV_TILT * k); }
+  if(what === 'tiltdown'){ pitch = Math.max(C.Math.toRadians(-90), pitch - NAV_TILT * k); }
+  if(what === 'north'){ h = 0; pitch = C.Math.toRadians(-90); }
+  var dir = {up:0, east:90, down:180, west:270}[what];
+  if(dir !== undefined){
+    var cg = C.Cartographic.fromCartesian(mid), step = range * NAV_PAN * k / 6371000, a = h + C.Math.toRadians(dir);
+    mid = C.Cartesian3.fromRadians(cg.longitude + step * Math.sin(a) / Math.cos(cg.latitude), cg.latitude + step * Math.cos(a));
+  }
+  setFollow(false);
+  cam.flyToBoundingSphere(new C.BoundingSphere(mid, 0), {offset:new C.HeadingPitchRange(h, pitch, range), duration:instant || k < 1 ? 0 : NAV_S});
+}
+document.addEventListener('keydown', function(ev){
+  var tour = document.getElementById('tour-say');
+  if(tour && tour.style.display !== 'none'){ return; }
+  if(ev.target.closest && ev.target.closest('input,select,textarea') || ev.metaKey || ev.ctrlKey || ev.altKey){ return; }
+  var map = ev.shiftKey ? {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'tiltup', ArrowDown:'tiltdown'} : {ArrowLeft:'west', ArrowRight:'east', ArrowUp:'up', ArrowDown:'down', '+':'in', '=':'in', '-':'out'};
+  var what = map[ev.key];
+  if(!what){ return; }
+  ev.preventDefault();
+  if(ev.repeat){ return; }
+  drive(what);
+});
+document.addEventListener('keyup', letGo);
+window.addEventListener('blur', letGo);
+var DRIVE_STEPS_S = 3, driving = null;
+function drive(what){
+  if(what === 'north'){ driving = null; nudge(what); return; }
+  var t0 = performance.now(), d = driving = {what:what, held:true, got:0};
+  function frame(t){
+    if(driving !== d){ return; }
+    var want = (t - t0) / 1000 * DRIVE_STEPS_S;
+    if(!d.held){ want = Math.min(want, Math.max(1, d.got)); }
+    if(want > d.got){ nudge(what, want - d.got, true); d.got = want; }
+    if(!d.held && d.got >= 1){ driving = null; return; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function letGo(){ if(driving){ driving.held = false; } }
+$('nav').addEventListener('pointerdown', function(ev){ var b = ev.target.closest('[data-nav]'); if(!b){ return; } ev.preventDefault(); drive(b.dataset.nav); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(function(n){ $('nav').addEventListener(n, letGo); });
+$('nav').addEventListener('click', function(ev){ var b = ev.target.closest('[data-nav]'); if(b && ev.detail === 0){ nudge(b.dataset.nav); } });
+
+// --- My location -----------------------------------------------------------------------
+
+function say(t){ $('note').textContent = t; $('note').hidden = false; setTimeout(function(){ $('note').hidden = true; }, 4000); }
+var meEnt = null;
+$('me').onclick = function(){
+  if(!navigator.geolocation){ say('Could not get your location.'); return; }
+  navigator.geolocation.getCurrentPosition(function(p){
+    var pos = C.Cartesian3.fromDegrees(p.coords.longitude, p.coords.latitude);
+    if(meEnt){ viewer.entities.remove(meEnt); }
+    meEnt = viewer.entities.add({position:pos, point:{pixelSize:12, color:C.Color.fromCssColorString('#2f80ed'), outlineColor:C.Color.WHITE, outlineWidth:3, disableDepthTestDistance:Infinity}});
+    setFollow(false);
+    viewer.camera.flyToBoundingSphere(new C.BoundingSphere(pos, 0), {offset:new C.HeadingPitchRange(0, C.Math.toRadians(-90), 4e6), duration:2});
+    say('That is you. Press Follow to go back.');
+  }, function(){ say('Could not get your location.'); });
+};
+
+// --- About, layout, start -------------------------------------------------------------
+
+$('srcTable').innerHTML = '<tr><th>When</th><th>Step</th><th>Sources</th></tr>' + E.map(function(e){
+  return '<tr><td>' + esc(when(e)) + '</td><td>' + esc(e.title) + '</td><td>' + e.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join('<br>') + '</td></tr>';
+}).join('');
+$('aboutBtn').onclick = function(){ $('about').style.display = 'flex'; $('closeAbout').focus(); };
+$('closeAbout').onclick = function(){ $('about').style.display = 'none'; };
+$('about').onclick = function(ev){ if(ev.target === this){ this.style.display = 'none'; } };
+
+dock.panel({id:'side', side:'left', width:290, bottom:'0px'});
+dock.panel({id:'right', side:'right', width:350, bottom:'0px'});
+(function(){
+  var g = $('grab'), from = null, moved = false;
+  function set(f){ document.documentElement.style.setProperty('--mapH', Math.round(Math.max(MAP_MIN, Math.min(MAP_MAX, f)) * window.innerHeight) + 'px'); window.dispatchEvent(new Event('resize')); }
+  g.addEventListener('pointerdown', function(ev){ g.setPointerCapture(ev.pointerId); from = {y:ev.clientY, h:$('map').offsetHeight}; moved = false; });
+  g.addEventListener('pointermove', function(ev){ if(!from){ return; } if(Math.abs(ev.clientY - from.y) > TAP_PX){ moved = true; } if(moved){ set((from.h + ev.clientY - from.y) / window.innerHeight); } });
+  g.addEventListener('pointerup', function(){
+    if(from && !moved){ var f = $('map').offsetHeight / window.innerHeight, n = SNAPS.filter(function(x){ return x > f + 0.02; })[0]; set(n === undefined ? SNAPS[0] : n); }
+    from = null;
+  });
+})();
+window.addEventListener('resize', function(){ viewer.resize(); drawChart(); });
+
+// Open on the whole story, both ends in view: the plant and the farthest lines.
+legend();
+viewer.resize();
+s = total; setDone(E.length, false); cur = E.length - 1; refresh();
+fly(VIEWS.world, 0);
+setTimeout(function(){
+  var h = location.hash.slice(1);
+  if(byId[h]){ go(byId[h].i); return; }
+  $('introN').textContent = deadTo(E.length - 1);
+  $('intro').style.display = 'flex';
+  $('introPlay').focus();
+}, 1200);
+function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true); }
+$('introPlay').onclick = begin;
+$('introClose').onclick = function(){ $('intro').style.display = 'none'; };
+// For the tour (tour-steps.js): set the scene each step explains.
+window.APP = {viewer:viewer, tab:showTab, pinPlace:pinPlace,
+  step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
+  flow:function(id){ var e = byId[id]; setPlaying(false); go(e.i); if(e.flows[0]){ pinFlow(e.flows[0]); } },
+  reset:function(){ setPlaying(false); unpin(); showTab('legendPane'); showTab('tabNow'); go(E.length - 1); fly(VIEWS.world, 1); }};
+})();
+</script>
+</body>
+</html>

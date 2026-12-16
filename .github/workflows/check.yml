@@ -1,0 +1,24 @@
+# On every push: the data builds and matches data.js, the Python compiles,
+# the page's JavaScript parses, and the build refuses bad rows.
+# It does not test the page in a browser.
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Build data.js; it must match the committed file
+        run: python3 tools/build.py && git diff --exit-code data.js
+      - name: Python compiles
+        run: python3 -m py_compile tools/*.py tools/ci/*.py tests/*.py
+      - name: JavaScript parses
+        run: |
+          for f in dock.js tour.js tour-steps.js; do node --check "$f"; done
+          for f in $(python3 tools/ci/check_js.py "$RUNNER_TEMP/js"); do node --check "$f"; done
+      - name: Build test
+        run: python3 tests/test_build.py
