@@ -559,6 +559,9 @@ function labelled(){
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
   return on;
 }
+// Labels set on a clear patch of map instead of beside their place: Plant B's name sits on the Sava,
+// north of the compound, where buildings don't swallow it; a leader runs south to the place.
+var LABEL_AT = {plantb:{lat:44.6635, lon:20.2549}};
 var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90, EDGE_PX = 8;
 var PANEL_IDS = ['tools', 'nav'];                   // on-map panels: labels never go under them
 var leadCv = document.createElement('canvas');
@@ -714,6 +717,21 @@ function placeOver(){
     var gap = k === 'baric' ? r + 6 : 10, bw = el.size[0], bh = el.size[1];
     // Labels never overlap: right of the place, else a row above or below, joined by a leader line.
     // Never sideways. No free row: hidden.
+    var anchor = LABEL_AT[k] && onScreen(C.Cartesian3.fromDegrees(LABEL_AT[k].lon, LABEL_AT[k].lat));
+    if(anchor){
+      var ax = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, anchor.x - bw / 2)), aspot = null;
+      for(var m = 0; m < ROWS.length && !aspot; m++){
+        var ay = anchor.y - bh / 2 + ROWS[m] * (bh + LAB_GAP), ab = [ax - LAB_PAD, ay - LAB_PAD, ax + bw + LAB_PAD, ay + bh + LAB_PAD];
+        if(!boxes.some(function(o){ return ab[0] < o[2] && ab[2] > o[0] && ab[1] < o[3] && ab[3] > o[1]; })){ aspot = ab; }
+      }
+      if(aspot){
+        boxes.push(aspot);
+        var below = ws.y > aspot[3];
+        leaders.push([ws.x, ws.y, Math.max(aspot[0], Math.min(aspot[2], ws.x)), below ? aspot[3] : aspot[1]]);
+        el.style.transform = 'translate(' + Math.round(aspot[0] + LAB_PAD) + 'px,' + Math.round(aspot[1] + LAB_PAD) + 'px)';
+        return;
+      }
+    }
     // Close to the plant its names stand well off it, on the side away from it, joined by leaders.
     var off = close && (k === 'baric' || p.kind === 'site' || p.kind === 'landmark');
     var side = !off || k === 'baric' || !w || ws.x >= w.x ? 1 : -1;
