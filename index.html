@@ -293,13 +293,13 @@ var SITE_M = 6000;
 // The opening, to 1980: one move tied to the timeline. The camera sweeps in from the globe, naming
 // landmarks on the way, then circles the plant once. No step-by-step glides, so no swaying.
 var INTRO_SWEEP = 0.45, INTRO_FROM_M = 15e6, INTRO_TO_M = 1500, INTRO_PITCH0 = -90, INTRO_PITCH1 = -30;
-// The fly-around: one full turn round the point between Plant A and Plant B, so both stay in frame,
+// The fly-around: one full turn round the point between blocks A and B, so both stay in frame,
 // dipping closer and rising again so the buildings show from several angles.
 var FLY_NEAR_M = 1150, FLY_DIP_DEG = 8;
 var LANDMARKS = [
   [L('Europe'), 50, 15, 3.5e6, 2e7], [L('The Balkans'), 43.2, 21, 1.1e6, 5e6], [L('Serbia'), 43.9, 20.9, 2.2e5, 1.6e6],
   [L('Danube'), 44.9, 20.65, 4e4, 4e5], [L('Belgrade'), 44.817, 20.457, 1.2e4, 6e5], [L('Obrenovac'), 44.655, 20.2, 3e3, 6e4],
-  [L('Sava'), 44.663, 20.275, 1500, 4e4]];                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
+  [L('Sava'), 44.663, 20.275, 1500, 4e4]];                 // below this camera height, blocks A and B are named                               // the slow circle round the plant
 // A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
 // below and ahead of it, then dives into the ground soon after the line lands.
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0.6;
@@ -481,9 +481,9 @@ names.alpha = 0.85;
 LANDMARKS.forEach(function(l, n){ P['lm' + n] = {name:l[0], lat:l[1], lon:l[2], kind:'landmark', lo:l[3], hi:l[4]}; });
 var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
 var MID = {lon:(P.planta.lon + P.plantb.lon) / 2, lat:(P.planta.lat + P.plantb.lat) / 2};
-var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between Plant A and B
+var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between blocks A and B
 var VIEWS = {
-  plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},   // close, between Plant A and B: both in frame, footprints extruded
+  plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},   // close, between blocks A and B: both in frame, footprints extruded
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
   world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
 var follow = true;
@@ -501,13 +501,10 @@ var feet = null, FOOT_DROP_KM = 60;
 // The plant's outline (OpenStreetMap, blocks A and B), drawn on the ground when close.
 var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
 (D.plant || []).forEach(function(b){
-  var ring = C.Cartesian3.fromDegreesArray([].concat.apply([], b.r)), cx = 0, cy = 0;
-  b.r.slice(0, -1).forEach(function(q){ cx += q[0]; cy += q[1]; });
+  var ring = C.Cartesian3.fromDegreesArray([].concat.apply([], b.r));
+  b.pts = ring;                                    // for keeping labels out of it
   var near = new C.DistanceDisplayCondition(0, OUTLINE_KM * 1000), shows = new C.CallbackProperty(function(){ return !off.outline; }, false);
   viewer.entities.add({polyline:{positions:ring, clampToGround:true, width:3, material:OUTLINE_COL, distanceDisplayCondition:near, show:shows}});
-  viewer.entities.add({position:C.Cartesian3.fromDegrees(cx / (b.r.length - 1), cy / (b.r.length - 1)),
-    label:{text:L('Block ' + b.block), font:'600 13px sans-serif', fillColor:OUTLINE_COL, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE,
-      heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, distanceDisplayCondition:new C.DistanceDisplayCondition(0, 12000), show:shows}});
 });
 function makeFeet(){
   return scene.primitives.add(new C.Primitive({
@@ -729,17 +726,47 @@ function labelled(){
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
   return on;
 }
-// Labels set on a clear patch of map instead of beside their place: Plant B's name sits on the Sava,
+// Labels set on a clear patch of map instead of beside their place: Block B's name sits on the Sava,
 // north of the compound, where buildings don't swallow it; a leader runs south to the place.
-var LABEL_AT = {plantb:{lat:44.6635, lon:20.2549}};
+var LABEL_AT = {plantb:{lat:44.6635, lon:20.2504}};
 var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90, EDGE_PX = 8;
 // Phones: names sit nearer their places, and a label whose leader would be long is hidden instead.
 var NARROW = matchMedia('(max-width:700px)');
+// The plant's outline on screen, refreshed each frame: no label goes inside it.
+var outlineScreen = [];
+function projectOutline(){
+  outlineScreen = [];
+  if(off.outline || viewer.camera.positionCartographic.height > OUTLINE_KM * 1000){ return; }
+  (D.plant || []).forEach(function(b){
+    var pts = b.pts.map(function(c){ return seen(c) && C.SceneTransforms.worldToWindowCoordinates(scene, c); });
+    if(pts.every(Boolean)){ outlineScreen.push(pts.map(function(q){ return [q.x, q.y]; })); }
+  });
+}
+function inRing(x, y, r){
+  var hit = false;
+  for(var i = 0, j = r.length - 1; i < r.length; j = i++){
+    if((r[i][1] > y) !== (r[j][1] > y) && x < r[i][0] + (y - r[i][1]) * (r[j][0] - r[i][0]) / (r[j][1] - r[i][1])){ hit = !hit; }
+  }
+  return hit;
+}
+function crosses(a, b, c, d){
+  function s(p, q, r){ return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
+  return s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0;
+}
+// Does box b = [x0, y0, x1, y1] touch the ring? A corner inside, a vertex inside, or an edge crossing.
+function boxInRing(b, r){
+  var cs = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+  if(cs.some(function(c){ return inRing(c[0], c[1], r); })){ return true; }
+  if(r.some(function(q){ return q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]; })){ return true; }
+  for(var i = 0; i < r.length - 1; i++){ for(var k = 0; k < 4; k++){ if(crosses(r[i], r[i + 1], cs[k], cs[(k + 1) % 4])){ return true; } } }
+  return false;
+}
 function offPx(){ return NARROW.matches ? 24 : OFF_PX; }
 function maxLead(){ return NARROW.matches ? 70 : 260; }
 // A box (with its leader from x, y) fits: inside the map top to bottom, leader short enough.
 function fits(b, x, y){
   if(b[1] < EDGE_PX - LAB_PAD || b[3] > over.clientHeight - EDGE_PX + LAB_PAD){ return false; }
+  if(outlineScreen.some(function(r){ return boxInRing(b, r); })){ return false; }
   var nx = Math.max(b[0], Math.min(b[2], x)), ny = Math.max(b[1], Math.min(b[3], y));
   return Math.hypot(nx - x, ny - y) <= maxLead();
 }
@@ -868,6 +895,7 @@ function placeTags(boxes){
 }
 function placeOver(){
   leaders = [];
+  projectOutline();
   var boxes = panelBoxes(), on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
   // The plant's circle: area grows with the dead so far.
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
@@ -892,6 +920,8 @@ function placeOver(){
     if(tagged[k]){ hide = true; }               // its line's tag already names it
     // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
+    // The plant and its blocks are named in the opening only, while the view circles them.
+    if((k === 'baric' || P[k].kind === 'site') && cur >= INTRO_END){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
@@ -1539,7 +1569,7 @@ function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(
 $('introPlay').onclick = begin;
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
-window.APP = {viewer:viewer, tab:showTab, pinPlace:pinPlace,
+window.APP = {viewer:viewer, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
   step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
   rate:function(r){ testRate = r; },
   flow:function(id){ var e = byId[id]; setPlaying(false); go(e.i); if(e.flows[0]){ pinFlow(e.flows[0]); } },
