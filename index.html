@@ -273,9 +273,9 @@ var LANDMARKS = [
   ['Europe', 50, 15, 3.5e6, 2e7], ['The Balkans', 43.2, 21, 1.1e6, 5e6], ['Serbia', 43.9, 20.9, 2.2e5, 1.6e6],
   ['Danube', 44.9, 20.65, 4e4, 4e5], ['Belgrade', 44.817, 20.457, 1.2e4, 6e5], ['Obrenovac', 44.655, 20.2, 3e3, 6e4],
   ['Sava', 44.663, 20.275, 1500, 4e4]];                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
-// A short last leg into a war zone is ridden like a missile: the camera follows the tip, nose first,
-// over the arc and into the ground.
-var RIDE_S = 4.5, RIDE_BACK = 0.05, RIDE_AHEAD = 0.04, RIDE_UP_M = 250;
+// A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
+// below and ahead of it, then dives into the ground soon after the line lands.
+var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0.6;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
 // struck Barič, which are unpublished.
@@ -399,7 +399,7 @@ E.forEach(function(e){
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
   if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
   e.ride = !!(e.finish && !e.finish.close && e.dive);
-  if(e.ride){ d += RIDE_S - DRAW_S; }
+  if(e.ride){ d += RIDE_S - DRAW_S + RIDE_LAND_S; }
   if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
   if(STRIKES[e.id]){ d += STRIKES[e.id].length * RUN_S + 1.5; }
   if(QUIET[e.kind]){ d /= 2; }
@@ -1182,17 +1182,12 @@ function backView(keys, from){
   var path = new C.EllipsoidGeodesic(mid, C.Cartographic.fromDegrees(P[from].lon, P[from].lat)), at = path.interpolateUsingFraction(BACK_AHEAD);
   return {lon:C.Math.toDegrees(at.longitude), lat:C.Math.toDegrees(at.latitude), km:path.surfaceDistance / 1000 * BACK_RANGE, pitch:BACK_PITCH, heading:C.Math.toDegrees(path.startHeading)};
 }
-// The camera on the leg at share f of it, a little behind and above the tip, looking ahead along it;
-// at the end, at the ground.
-function ride(leg, f){
-  var n = leg.pts.length - 1, at = function(x){ var t = Math.max(0, Math.min(n, x * n)), j = Math.min(n - 1, Math.floor(t)); return C.Cartesian3.lerp(leg.pts[j], leg.pts[j + 1], t - j, new C.Cartesian3()); };
-  var lag = RIDE_BACK * (1 - f) + 0.004, tip = at(f), back = at(f - lag), ahead = f >= 1 ? leg.pts[n] : at(f + RIDE_AHEAD);
-  var up = C.Ellipsoid.WGS84.geodeticSurfaceNormal(back, new C.Cartesian3());
-  var pos = C.Cartesian3.add(back, C.Cartesian3.multiplyByScalar(up, RIDE_UP_M * (1 - f), new C.Cartesian3()), new C.Cartesian3());
-  var dir = C.Cartesian3.normalize(C.Cartesian3.subtract(C.Cartesian3.equals(ahead, tip) ? tip : ahead, pos, new C.Cartesian3()), new C.Cartesian3());
-  var right = C.Cartesian3.normalize(C.Cartesian3.cross(dir, up, new C.Cartesian3()), new C.Cartesian3());
-  var camUp = C.Cartesian3.cross(right, dir, new C.Cartesian3());
-  viewer.camera.setView({destination:pos, orientation:{direction:dir, up:camUp}});
+// The camera above and behind the tip at share f of the leg, facing along it.
+function ride(leg, heading, f){
+  var n = leg.pts.length - 1, t = Math.max(0, Math.min(n, f * n)), j = Math.min(n - 1, Math.floor(t));
+  var tip = C.Cartesian3.lerp(leg.pts[j], leg.pts[j + 1], t - j, new C.Cartesian3());
+  viewer.camera.lookAt(tip, new C.HeadingPitchRange(heading, C.Math.toRadians(RIDE_PITCH), RIDE_KM * 1000));
+  viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
 }
 function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return P[k]; }), minKm); }
 function viewOf(e, near){
@@ -1295,13 +1290,13 @@ scene.preRender.addEventListener(function(){
   if(E[i].ride){
     var rf = E[i].flows.filter(function(fl){ return fl.cut < 1; })[0], leg = rf && rf.legs[rf.legs.length - 1];
     if(leg && u >= back && !E[i].pulled){
-      E[i].pulled = true; E[i].dove = true;
+      E[i].pulled = true;
       var c0 = C.Cartographic.fromCartesian(leg.pts[0]), c1 = C.Cartographic.fromCartesian(leg.pts[STEPS]);
-      var hd = new C.EllipsoidGeodesic(c0, c1).startHeading;
-      if(follow){ glideTo({lon:C.Math.toDegrees(c0.longitude), lat:C.Math.toDegrees(c0.latitude), km:3, pitch:-20, heading:C.Math.toDegrees(hd)}); }
+      E[i].rideHd = new C.EllipsoidGeodesic(c0, c1).startHeading;
+      if(follow){ glideTo({lon:C.Math.toDegrees(c0.longitude), lat:C.Math.toDegrees(c0.latitude), km:RIDE_KM, pitch:RIDE_PITCH, heading:C.Math.toDegrees(E[i].rideHd)}); }
       pulse(E[i].finish.to);
     }
-    if(leg && follow && u >= back + GLIDE_S){ glide = null; ride(leg, k2); }
+    if(leg && follow && u >= back + GLIDE_S && u < back + GLIDE_S + RIDE_S + RIDE_LAND_S && !E[i].dove){ glide = null; ride(leg, E[i].rideHd, k2); }
   }
   else if(E[i].finish && u >= back && !E[i].pulled){
     E[i].pulled = true;
@@ -1311,8 +1306,8 @@ scene.preRender.addEventListener(function(){
   // Near lines drawn: pull back for the far ones.
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
   // The dive, after the lines (and any close-up) are drawn.
-  var diveAt = back + (E[i].finish || E[i].split ? GLIDE_S + DRAW_S : 0) + 0.4;
-  if(E[i].dive && follow && u >= diveAt && !E[i].dove){ E[i].dove = true; var z = P[E[i].dive]; glideTo({lon:z.lon, lat:z.lat, km:DIVE_KM, pitch:DIVE_PITCH}); }
+  var diveAt = E[i].ride ? back + GLIDE_S + RIDE_S + RIDE_LAND_S : back + (E[i].finish || E[i].split ? GLIDE_S + DRAW_S : 0) + 0.4;
+  if(E[i].dive && follow && u >= diveAt && !E[i].dove){ E[i].dove = true; var z = P[E[i].dive]; glideTo({lon:z.lon, lat:z.lat, km:DIVE_KM, pitch:DIVE_PITCH, heading:E[i].ride ? C.Math.toDegrees(E[i].rideHd) : null}); }
   // Strikes: close on the plant once the lines are drawn, then flash each in turn.
   var hits = STRIKES[E[i].id];
   if(hits){
