@@ -40,3 +40,11 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
 | File | SHA-256 at this writing |
 |---|---|
 | `data.js` | `854dff775c43111037277740d002fdd3a16e10bc3862715d6f22a631c2fcd020` |
+
+## 3D models (models/)
+
+- f16.glb, b52.glb, tomahawk.glb: Savage archive (Naval Postgraduate School), Web3D open-source (BSD-style)
+  license; converted by tools/x3d_to_glb.py. Notice in models/LICENSE-savage.txt.
+- b2.glb: built by tools/b2_glb.py from an outline traced off the public-domain US Army three-view drawing
+  (Wikimedia Commons, File:NORTHROP_B-2.png). Not a scale replica.
+- Types are representative of each base; which aircraft struck Barič is unpublished.

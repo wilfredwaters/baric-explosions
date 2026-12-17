@@ -234,6 +234,7 @@ a{color:#8fc1ff}
   <h3>Every step and its sources</h3>
   <table id="srcTable"></table>
   <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Built on CesiumJS.</p>
+  <p>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished.</p>
   <p><button id="closeAbout" type="button">Close</button></p>
 </div></div>
 
@@ -272,6 +273,12 @@ var LANDMARKS = [
 // A short last leg into a war zone is ridden like a missile: the camera follows the tip, nose first,
 // over the arc and into the ground.
 var RIDE_S = 4.5, RIDE_BACK = 0.05, RIDE_AHEAD = 0.04, RIDE_UP_M = 250;
+// The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
+// real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
+// struck Barič, which are unpublished.
+var CRAFT = {f16:{uri:'models/f16.glb', m:15.1}, tomahawk:{uri:'models/tomahawk.glb', m:6.3, px:120},
+             b52:{uri:'models/b52.glb', m:56.4}, b2:{uri:'models/b2.glb', m:52.4}};
+var CRAFT_PX = 56, CRAFT_BODY = C.Color.fromCssColorString('#eef1f4');   // light bodies, outlined in the line's color
 var DIVE_KM = 0.6, DIVE_PITCH = -24, DIVE_HOLD_S = 2;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
@@ -519,6 +526,33 @@ var flows = D.flows.map(function(f, k){
     for(var n = fl.legs.length - 1; n >= 0; n--){ var sh = fl.legs[n].shown(); if(sh > 0){ return {leg:fl.legs[n], i:Math.max(1, Math.round(sh * STEPS))}; } }
     return null;
   }
+  // The craft flies the tip, nose along the line, while the line draws.
+  var craft = CRAFT[f.craft];
+  function flying(){ return !!craft && fl.done > 0 && fl.done < 1; }
+  function along(){
+    for(var n = fl.legs.length - 1; n >= 0; n--){
+      var sh = fl.legs[n].shown();
+      if(sh > 0){
+        var pts = fl.legs[n].pts, t = Math.min(STEPS - 0.001, sh * STEPS), j = Math.floor(t);
+        return {at:C.Cartesian3.lerp(pts[j], pts[j + 1], t - j, new C.Cartesian3()),
+                dir:C.Cartesian3.subtract(pts[j + 1], pts[j], new C.Cartesian3())};
+      }
+    }
+    return null;
+  }
+  if(craft){
+    viewer.entities.add({
+      position:new C.CallbackProperty(function(){ var a = along(); return a ? a.at : plantAt; }, false),
+      orientation:new C.CallbackProperty(function(){
+        var a = along();
+        if(!a){ return C.Quaternion.IDENTITY; }
+        var q = C.Quaternion.fromRotationMatrix(C.Transforms.rotationMatrixFromPositionVelocity(a.at, C.Cartesian3.normalize(a.dir, a.dir)));
+        return C.Quaternion.normalize(q, q);
+      }, false),
+      model:{uri:craft.uri, scale:craft.m, minimumPixelSize:craft.px || CRAFT_PX, color:CRAFT_BODY,
+        colorBlendMode:C.ColorBlendMode.MIX, colorBlendAmount:0.75, silhouetteColor:col, silhouetteSize:2,
+        show:new C.CallbackProperty(function(){ return shows() && flying(); }, false)}}).flow = k;
+  }
   viewer.entities.add({position:new C.CallbackProperty(function(){ var t = tipAt(); return t ? t.leg.pts[t.i] : plantAt; }, false),
     billboard:{image:arrowImage(hue), width:thin ? ARROW_PX * 0.75 : ARROW_PX, height:thin ? ARROW_PX * 0.75 : ARROW_PX, disableDepthTestDistance:Infinity,
       rotation:new C.CallbackProperty(function(){
@@ -527,7 +561,7 @@ var flows = D.flows.map(function(f, k){
         var w1 = C.SceneTransforms.worldToWindowCoordinates(scene, t.leg.pts[t.i]), w0 = C.SceneTransforms.worldToWindowCoordinates(scene, t.leg.pts[Math.max(0, t.i - 2)]);
         return w0 && w1 ? Math.atan2(-(w1.y - w0.y), w1.x - w0.x) : 0;
       }, false),
-      show:new C.CallbackProperty(function(){ var t = tipAt(); return shows() && !!t && seen(t.leg.pts[t.i]); }, false)}}).flow = k;
+      show:new C.CallbackProperty(function(){ var t = tipAt(); return shows() && !flying() && !!t && seen(t.leg.pts[t.i]); }, false)}}).flow = k;
   return fl;
 });
 
@@ -1184,13 +1218,13 @@ function enter(i, animate){
 // Paused, a step whose ends bunch together is shown close up on its ends.
 function restView(e){ return e.finish && e.finish.close ? backView(e.finish.keys, e.place) : viewOf(e); }
 function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ glideTo(restView(E[i])); } }
-var last = performance.now();
+var last = performance.now(), testRate = 1;       // testRate: APP.rate() slows playback for checking
 scene.preRender.addEventListener(function(){
   var t = performance.now(), dt = (t - last) / 1000;
   last = t;
   stepGlide(t);
   if(!playing){ return; }
-  s = Math.min(total, s + dt * speed());
+  s = Math.min(total, s + dt * speed() * testRate);
   var i = stepAt(s);
   if(i !== cur){ enter(i, true); }
   // This step's lines draw after the camera's turn.
@@ -1372,6 +1406,7 @@ $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
 window.APP = {viewer:viewer, tab:showTab, pinPlace:pinPlace,
   step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
+  rate:function(r){ testRate = r; },
   flow:function(id){ var e = byId[id]; setPlaying(false); go(e.i); if(e.flows[0]){ pinFlow(e.flows[0]); } },
   reset:function(){ setPlaying(false); unpin(); showTab('legendPane'); showTab('tabNow'); go(E.length - 1); ended = true; fly(VIEWS.world, 1); }};
 })();

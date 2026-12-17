@@ -1,0 +1,47 @@
+f16.glb, b52.glb and tomahawk.glb are converted (tools/x3d_to_glb.py) from Savage archive models,
+Naval Postgraduate School. Only geometry and material colors were kept; inlined parts, textures and sounds
+were dropped.
+  F-16 (TUAF):  https://savage.nps.edu/Savage/AircraftFixedWing/F16FightingFalconTurkey/F16.x3d
+                creator: Murat ONDER, LTJG, Turkish Navy (main body coordinates mostly similar to the model of
+                Soji Yamakawa, used with permission, per the file)
+  B-52H:        https://savage.nps.edu/Savage/AircraftFixedWing/B52hStrategicBomberUnitedStates/B52hStatic.x3d
+                creator: LCDR Mike Milliken USN, MOVES
+  Tomahawk:     https://savage.nps.edu/Savage/Weapons/Missiles/TomahawkPrototype.x3d
+                creator: James Harney
+License, as at https://savage.nps.edu/Savage/license.html:
+
+Web3D Consortium Open-Source License for Models and Software
+
+Copyright (c) 1995-2024 held by the author(s).  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+    Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+    Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer
+    in the documentation and/or other materials provided with the
+    distribution.
+
+    Neither the names of the Web3D Consortium nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+b2.glb is built by tools/b2_glb.py from an outline traced off the public-domain (PD-USGov) US Army drawing
+https://commons.wikimedia.org/wiki/File:NORTHROP_B-2.png

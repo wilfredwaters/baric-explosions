@@ -87,7 +87,7 @@ def flows(pl, ev):
             fail(f'{where}: bad legs {r["legs"]}')
         if r['tier'] not in TIERS or r['war'] not in WARS:
             fail(f'{where}: unknown tier or war')
-        out.append({'event': r['event'], 'legs': legs, 'tier': r['tier'], 'war': r['war'], 'label': r['label'], 'tag': r.get('tag', '')})
+        out.append({'event': r['event'], 'legs': legs, 'tier': r['tier'], 'war': r['war'], 'label': r['label'], 'tag': r.get('tag', ''), 'craft': r.get('craft', '')})
     return out
 
 
