@@ -269,6 +269,9 @@ var LANDMARKS = [
   ['Europe', 50, 15, 3.5e6, 2e7], ['The Balkans', 43.2, 21, 1.1e6, 5e6], ['Serbia', 43.9, 20.9, 2.2e5, 1.6e6],
   ['Danube', 44.9, 20.65, 4e4, 4e5], ['Belgrade', 44.817, 20.457, 1.2e4, 6e5], ['Obrenovac', 44.655, 20.2, 3e3, 6e4],
   ['Sava', 44.663, 20.275, 1500, 4e4]];                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
+// A short last leg into a war zone is ridden like a missile: the camera follows the tip, nose first,
+// over the arc and into the ground.
+var RIDE_S = 4.5, RIDE_BACK = 0.05, RIDE_AHEAD = 0.04, RIDE_UP_M = 250;
 var DIVE_KM = 0.6, DIVE_PITCH = -24, DIVE_HOLD_S = 2;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
@@ -278,6 +281,7 @@ var FOOT_KM = 25, FOOT_H = 8;                      // footprints show below this
 var CLIMB = 0.6;                                   // a camera move climbs to this share of its distance mid-flight
 var HL_PULSES = 5, HL_MS = 1100;
 var NAMES_KM = 40;                                 // the place-name layer hides below this camera height
+var NAMES_MAX_KM = 1500;  // above this the map's own labels name the countries; the basemap's white names would compete
 var TOLL_SCALE_M = 2.5e5;                          // the plant's circle shrinks when the camera is higher than this
 var GUESS = {b1952:true, b1978:true, b1988:true};  // blasts whose toll is a guess or not reported
 var PHONE_PX = 700, SNAPS = [0.3, 0.52, 0.8], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
@@ -376,6 +380,8 @@ E.forEach(function(e){
   if(e.stages){ d += (e.stages.length - 1) * (GLIDE_S + DRAW_S); }
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
   if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
+  e.ride = !!(e.finish && !e.finish.close && e.dive);
+  if(e.ride){ d += RIDE_S - DRAW_S; }
   if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
   if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
   if(QUIET[e.kind]){ d /= 2; }
@@ -796,7 +802,7 @@ scene.postRender.addEventListener(function(){
 scene.postRender.addEventListener(function(){
   var h = viewer.camera.positionCartographic.height;
   if(feet){ feet.show = h < FOOT_KM * 1000 && !off.buildings; }
-  names.show = h > NAMES_KM * 1000;
+  names.show = h > NAMES_KM * 1000 && h < NAMES_MAX_KM * 1000;
 });
 // The step's key place: a red crosshair, from the moment the camera sets off, five pulses.
 var hl = document.createElement('div'), hlFrom = -1e9, hlAt = null;
@@ -1090,6 +1096,18 @@ function backView(keys, from){
   var path = new C.EllipsoidGeodesic(mid, C.Cartographic.fromDegrees(P[from].lon, P[from].lat)), at = path.interpolateUsingFraction(BACK_AHEAD);
   return {lon:C.Math.toDegrees(at.longitude), lat:C.Math.toDegrees(at.latitude), km:path.surfaceDistance / 1000 * BACK_RANGE, pitch:BACK_PITCH, heading:C.Math.toDegrees(path.startHeading)};
 }
+// The camera on the leg at share f of it, a little behind and above the tip, looking ahead along it;
+// at the end, at the ground.
+function ride(leg, f){
+  var n = leg.pts.length - 1, at = function(x){ var t = Math.max(0, Math.min(n, x * n)), j = Math.min(n - 1, Math.floor(t)); return C.Cartesian3.lerp(leg.pts[j], leg.pts[j + 1], t - j, new C.Cartesian3()); };
+  var lag = RIDE_BACK * (1 - f) + 0.004, tip = at(f), back = at(f - lag), ahead = f >= 1 ? leg.pts[n] : at(f + RIDE_AHEAD);
+  var up = C.Ellipsoid.WGS84.geodeticSurfaceNormal(back, new C.Cartesian3());
+  var pos = C.Cartesian3.add(back, C.Cartesian3.multiplyByScalar(up, RIDE_UP_M * (1 - f), new C.Cartesian3()), new C.Cartesian3());
+  var dir = C.Cartesian3.normalize(C.Cartesian3.subtract(C.Cartesian3.equals(ahead, tip) ? tip : ahead, pos, new C.Cartesian3()), new C.Cartesian3());
+  var right = C.Cartesian3.normalize(C.Cartesian3.cross(dir, up, new C.Cartesian3()), new C.Cartesian3());
+  var camUp = C.Cartesian3.cross(right, dir, new C.Cartesian3());
+  viewer.camera.setView({destination:pos, orientation:{direction:dir, up:camUp}});
+}
 function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return P[k]; }), minKm); }
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
@@ -1177,7 +1195,7 @@ scene.preRender.addEventListener(function(){
   if(i !== cur){ enter(i, true); }
   // This step's lines draw after the camera's turn.
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = (E[i].stages ? E[i].stages.length : 1) * (GLIDE_S + DRAW_S);
-  var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / DRAW_S));
+  var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? RIDE_S : DRAW_S)));
   if(E[i].stages){
     // Each stage: the camera widens, then its lines draw.
     var st = Math.min(E[i].stages.length - 1, Math.floor(u / (GLIDE_S + DRAW_S)));
@@ -1187,7 +1205,18 @@ scene.preRender.addEventListener(function(){
     E[i].flows.forEach(function(fl){ fl.done = fl.late ? k2 : fl.cut < 1 ? (u < GLIDE_S + DRAW_S ? k * fl.cut : fl.cut + (1 - fl.cut) * k2) : k; });
   }
   // Long part drawn: close in on the short last legs, mark where they end.
-  if(E[i].finish && u >= back && !E[i].pulled){
+  if(E[i].ride){
+    var rf = E[i].flows.filter(function(fl){ return fl.cut < 1; })[0], leg = rf && rf.legs[rf.legs.length - 1];
+    if(leg && u >= back && !E[i].pulled){
+      E[i].pulled = true; E[i].dove = true;
+      var c0 = C.Cartographic.fromCartesian(leg.pts[0]), c1 = C.Cartographic.fromCartesian(leg.pts[STEPS]);
+      var hd = new C.EllipsoidGeodesic(c0, c1).startHeading;
+      if(follow){ glideTo({lon:C.Math.toDegrees(c0.longitude), lat:C.Math.toDegrees(c0.latitude), km:3, pitch:-20, heading:C.Math.toDegrees(hd)}); }
+      pulse(E[i].finish.to);
+    }
+    if(leg && follow && u >= back + GLIDE_S){ glide = null; ride(leg, k2); }
+  }
+  else if(E[i].finish && u >= back && !E[i].pulled){
     E[i].pulled = true;
     if(follow){ glideTo(E[i].finish.close ? backView(E[i].finish.keys, E[i].place) : viewOfKeys(E[i].finish.keys)); }
     if(E[i].finish.to){ pulse(E[i].finish.to); }
