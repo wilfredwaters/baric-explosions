@@ -308,6 +308,7 @@ var STRIKES = {nato:['Night of 18–19 April 1999', '24–25 April 1999', '13–
 // Each strike is an attack run seen from beside the plant: a craft from one of the bases comes in low along its
 // line and the blast goes off as it reaches the plant. Which aircraft struck is unpublished; the types shown are
 // those each base is known for, and the caption says so.
+var STRIKE_CLOSE_M = 20000;                           // in a strike step, below this camera height the plant's labels hide
 var RUN_FROM = ['aviano', 'adriatic', 'whiteman'];   // the base whose craft flies each strike's run, in order
 var RUN_S = 4.2, RUN_HIT = 0.72;                      // each run's length; the share of it at which the craft is over the plant
 var RUN_IN_KM = 6, RUN_OUT_KM = 4;                   // the run starts this far out and ends this far past
@@ -817,13 +818,14 @@ function placeOver(){
   placeHead(boxes, r);
   placeTags(boxes);
   var close = viewer.camera.positionCartographic.height < SITE_M, mb = mapBounds();
+  var striking = run || (E[cur] && STRIKES[E[cur].id] && !ended && viewer.camera.positionCartographic.height < STRIKE_CLOSE_M);
   Object.keys(P).forEach(function(k){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
     var hide = k !== 'baric' && pulsing() && hlKey === k;
     if(tagged[k]){ hide = true; }               // its line's tag already names it
-    // During an attack run the plant's labels would only clutter the blast.
-    if(run && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
+    // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
+    if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
