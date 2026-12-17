@@ -114,7 +114,7 @@ a{color:#8fc1ff}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
 /* Videos and pictures under a step's text. */
 #card .vid{position:relative;width:100%;aspect-ratio:16/9;margin:6px 0 4px;background:#000}
-#card .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#card .vid iframe,#card .vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
 #card .pic{display:block;margin:6px 0 4px}#card .pic img{display:block;max-width:100%;height:auto;margin:0 auto;background:#111}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
@@ -946,6 +946,7 @@ function stats(){
 var YT_EMBED = 'https://www.youtube-nocookie.com/embed/';
 function media(m){
   if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
+  if(m.clip){ return '<div class="vid"><video src="' + esc(m.clip) + '" controls muted playsinline preload="metadata"></video></div><div class="vlab"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + esc(m.label) + '</a></div>'; }
   return '<a class="pic" href="' + esc(m.link) + '" target="_blank" rel="noopener"><img src="' + esc(m.image) + '" alt="' + esc(m.label) + '" loading="lazy"></a><div class="vlab">' + esc(m.label) + '</div>';
 }
 function card(){

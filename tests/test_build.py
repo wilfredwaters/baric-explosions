@@ -14,6 +14,7 @@ def run(edit):
         t = Path(tmp)
         shutil.copytree(ROOT / 'tools', t / 'tools')
         shutil.copytree(ROOT / 'data', t / 'data')
+        shutil.copytree(ROOT / 'media', t / 'media')
         edit(t / 'data')
         return subprocess.run([sys.executable, str(t / 'tools' / 'build.py')], capture_output=True, text=True)
 

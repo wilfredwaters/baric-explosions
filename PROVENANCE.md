@@ -48,3 +48,10 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
 - b2.glb: built by tools/b2_glb.py from an outline traced off the public-domain US Army three-view drawing
   (Wikimedia Commons, File:NORTHROP_B-2.png). Not a scale replica.
 - Types are representative of each base; which aircraft struck Barič is unpublished.
+
+## Video (media/)
+
+- nato-1999-04-25-guncamera.mp4: US Department of Defense gun-camera video "Baric Explosives Plant,
+  25 April 1999" (public domain, US government work), from FAS https://irp.fas.org/imint/990425d.mpeg
+  (listed at https://irp.fas.org/imint/kosovo-01-04.htm). Converted from MPEG-1 to MP4 with macOS avconvert;
+  nothing else changed. 18.5 s, 290 x 240.
