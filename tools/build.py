@@ -2,7 +2,7 @@
 
   python3 tools/build.py
 
-Reads places.csv, events.csv, flows.csv, overture_plant.csv and plant_boundary.geojson; checks that every
+Reads places.csv, events.csv, incidents.csv, flows.csv, overture_plant.csv and plant_boundary.geojson; checks that every
 reference resolves, every date parses and every source has a link; writes data.js.
 Exits with a message on the first problem, so a bad row never reaches the page.
 """
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
 
 KINDS = {'history', 'blast', 'attack', 'flow', 'warning', 'response', 'claim', 'fire'}
-PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter', 'base', 'site'}
+PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter', 'base', 'site', 'industry'}
 TIERS = {'record', 'reported', 'unverified'}
 WARS = {'industry', 'iraniraq', 'syria', 'yemen', 'myanmar', 'ukraine', 'gaza', 'sudan', 'heard', 'injured', 'evacuated', 'nato'}
 COORD_DP = 6                 # footprint coordinates: about 10 cm
@@ -101,11 +101,35 @@ def events(pl):
         e['sources'] = sources(r['sources'], where)
         e['media'] = media(r.get('media', ''), where)
         e['sr'] = serbian(r, ('shown', 'title', 'text'), where, {'media': e['media'], 'sources': e['sources']})
+        # Other places the step frames and names, besides its own.
+        e['also'] = (r.get('also') or '').split()
+        bad = [k for k in e['also'] if k not in pl]
+        if bad:
+            fail(f'{where}: unknown also places {bad}')
         out.append(e)
     ids = [e['id'] for e in out]
     if len(set(ids)) != len(ids):
         fail('event ids repeat')
     return out
+
+
+def incidents(pl):
+    """Explosions and fires at other Serbian arms plants (incidents.csv): a date to the day or month."""
+    out = []
+    for n, r in enumerate(rows('incidents.csv'), 2):
+        where = f'incidents.csv line {n}'
+        if not re.fullmatch(r'\d{4}-\d{2}(-\d{2})?', r['date']):
+            fail(f"{where}: bad date {r['date']}")
+        if r['place'] not in pl:
+            fail(f"{where}: unknown place {r['place']}")
+        if r['what'] not in ('explosion', 'fire'):
+            fail(f"{where}: what must be explosion or fire")
+        i = {'date': r['date'], 'place': r['place'], 'what': r['what'], 'text': r['text'],
+             'dead': int(r['dead']) if r['dead'] else None, 'injured': int(r['injured']) if r['injured'] else None,
+             'sources': sources(r['sources'], where)}
+        i['sr'] = serbian(r, ('text',), where, {'sources': i['sources']})
+        out.append(i)
+    return sorted(out, key=lambda i: i['date'])
 
 
 def flows(pl, ev):
@@ -167,7 +191,7 @@ def main():
     fl = flows(pl, ev)
     plant = boundary()
     fp = footprints(plant)
-    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'buildings': fp, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
+    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
     print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least')

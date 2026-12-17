@@ -273,6 +273,7 @@ if(LANG === 'sr'){
     if(e.sr.sources){ e.sources.forEach(function(x, n){ x[0] = e.sr.sources[n]; }); }
   });
   D.flows.forEach(function(f){ f.label_en = f.label; f.label = f.sr.label || f.label; f.tag = f.sr.tag || f.tag; });
+  (D.incidents || []).forEach(function(x){ x.text = x.sr.text || x.text; if(x.sr.sources){ x.sources.forEach(function(y, n){ y[0] = x.sr.sources[n]; }); } });
 }
 translatePage(document.body);
 document.title = L(document.title);
@@ -531,7 +532,7 @@ function makeFeet(){
 // earlier steps' turn gray and thin; pointing at one relights its step.
 
 var hotEvent = null, pinned = null;                // the step pointed at, the thing pinned
-function lit(ev){ return ev.i === cur || lastStep() || hotEvent === ev.i; }
+function lit(ev){ return ev.i === cur || ended && lastStep() || hotEvent === ev.i; }
 function legPts(a, b, side){
   var ca = C.Cartographic.fromDegrees(a.lon, a.lat), cb = C.Cartographic.fromDegrees(b.lon, b.lat);
   var g = new C.EllipsoidGeodesic(ca, cb), len = g.surfaceDistance, pts = [];
@@ -657,6 +658,21 @@ Object.keys(nodeFirst).forEach(function(k){
     outlineColor:new C.CallbackProperty(function(){ return bright() ? ring : ring.withAlpha(0.35); }, false),
     show:new C.CallbackProperty(function(){ return reached(k) && seen(at); }, false)}}).place = k;
 });
+// --- Other plants: explosions and fires since 2018 (incidents.csv) ------------------------
+// An orange ring around each plant with one by the step's date, wider with more; Barič is the story itself.
+var INC = D.incidents || [], INC_COL = '#ffb000';
+var MONF = new Intl.DateTimeFormat(LANG === 'sr' ? 'sr-Latn-RS' : 'en-GB', {month:'long', year:'numeric', timeZone:'UTC'});
+INC.forEach(function(x){ x.t = Date.UTC(+x.date.slice(0, 4), +x.date.slice(5, 7) - 1, x.date.length > 7 ? +x.date.slice(8, 10) : 1, 12); x.y = +x.date.slice(0, 4); });
+function incNow(){ var t = ended ? Infinity : E[cur].t; return INC.filter(function(x){ return x.t <= t; }); }
+function incAt(k){ return incNow().filter(function(x){ return x.place === k; }).reverse(); }
+var incKeys = {};
+INC.forEach(function(x){ if(x.place !== 'baric'){ incKeys[x.place] = 1; } });
+Object.keys(incKeys).forEach(function(k){
+  var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat, 60);
+  viewer.entities.add({position:at, point:{pixelSize:new C.CallbackProperty(function(){ return 16 + 4 * Math.sqrt(incAt(k).length); }, false),
+    color:C.Color.BLACK.withAlpha(0.35), outlineColor:C.Color.fromCssColorString(INC_COL), outlineWidth:3, disableDepthTestDistance:Infinity,
+    show:new C.CallbackProperty(function(){ return !off.incidents && incAt(k).length > 0 && seen(at); }, false)}}).place = k;
+});
 // A place is on the map once a flow the filters show has reached it.
 // --- Attack runs on the plant (NATO, 1999) -------------------------------------------------------
 var run = null;                                       // {n: which strike, f: share of its run}, while one plays
@@ -732,6 +748,7 @@ function labelled(){
   if(viewer.camera.positionCartographic.height < SITE_M){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'site'){ on[k] = true; } }); }
   var ev = E[focus];
   on[ev.place] = true;
+  (ev.also || []).forEach(function(k){ on[k] = true; });
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
   return on;
 }
@@ -931,7 +948,7 @@ function placeOver(){
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
     // The plant and its blocks are named in the opening only, while the view circles them.
     if((k === 'baric' && cur >= INTRO_END) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
-    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
+    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k && (E[cur].also || []).indexOf(k) < 0)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
@@ -1127,6 +1144,11 @@ function drawChart(){
     if(!e.dead || GUESS[e.id]){ cx.strokeStyle = '#ff6b60'; cx.lineWidth = 1.4; cx.strokeRect(x, mid, w, down(1) - mid + 6); }
     if(e.injured > 100){ cx.fillStyle = '#ff8fa3'; cx.fillText(num(e.injured) + ' hurt', x - 60, down(e.dead) + 12); }
   });
+  // Explosions and fires at other plants: an orange tick at the bottom, at its date.
+  if(!off.incidents){
+    cx.fillStyle = INC_COL;
+    INC.forEach(function(x){ if(x.place === 'baric'){ return; } cx.globalAlpha = x.t <= (ended ? Infinity : E[cur].t) ? 1 : 0.25; cx.fillRect(xOf(x.y + (x.t - Date.UTC(x.y, 0, 1)) / 31557600000) - 1, base - 8, 2, 7); });
+  }
   cx.globalAlpha = 1;
   // Running total of the dead: a white step line, scaled to the right axis.
   function up(v){ return base - v / totalDead * (base - PAD_T - 14); }
@@ -1140,7 +1162,7 @@ function drawChart(){
   var px = xOf(year(E[cur])) + bw / 2;
   cx.strokeStyle = WARN; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, PAD_T); cx.lineTo(px, base); cx.stroke();
 }
-$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> ' + L('killed') + ' &nbsp;<span style="color:#ff6b60">&#9633;</span> ' + L('toll a guess') + ' &nbsp;<span style="color:' + WARN + '">&#9650;</span> ' + L('warning') + ' &nbsp;&#9671; ' + L('NATO strike').toLowerCase() + ' &nbsp;<span style="color:#fff">&#9135;</span> ' + L('running total');
+$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> ' + L('killed') + ' &nbsp;<span style="color:#ff6b60">&#9633;</span> ' + L('toll a guess') + ' &nbsp;<span style="color:' + WARN + '">&#9650;</span> ' + L('warning') + ' &nbsp;&#9671; ' + L('NATO strike').toLowerCase() + ' &nbsp;<span style="color:#fff">&#9135;</span> ' + L('running total') + ' &nbsp;<span style="color:' + INC_COL + '">&#10073;</span> ' + L('other plants');
 function yearAt(ev){ var r = cv.getBoundingClientRect(); return Math.floor(FIRST + (ev.clientX - r.left - PAD_L) / (r.width - PAD_L - PAD_R) * (LAST - FIRST + 1)); }
 // The step nearest a year: the last step in or before it.
 function stepOfYear(y){ var i = 0; E.forEach(function(e){ if(year(e) <= y){ i = e.i; } }); return i; }
@@ -1148,9 +1170,10 @@ var dragging = false;
 cv.addEventListener('pointerdown', function(ev){ dragging = true; cv.setPointerCapture(ev.pointerId); setPlaying(false); go(stepOfYear(yearAt(ev))); });
 cv.addEventListener('pointermove', function(ev){
   if(dragging){ go(stepOfYear(yearAt(ev))); return; }
-  var y = yearAt(ev), list = E.filter(function(e){ return year(e) === y; });
+  var y = yearAt(ev), list = E.filter(function(e){ return year(e) === y; }), other = off.incidents ? [] : INC.filter(function(x){ return x.y === y && x.place !== 'baric'; });
   if(y < FIRST || y > LAST){ $('tip').hidden = true; return; }
-  tip('<b>' + y + '</b><br>' + (list.length ? list.map(function(e){ return esc(e.title) + (e.dead ? ': <b style="color:#ff6b60">' + L('{n} killed', {n:e.dead}) + '</b>' : ''); }).join('<br>') : L('Nothing reported')), ev.clientX, ev.clientY);
+  tip('<b>' + y + '</b><br>' + (list.length ? list.map(function(e){ return esc(e.title) + (e.dead ? ': <b style="color:#ff6b60">' + L('{n} killed', {n:e.dead}) + '</b>' : ''); }).join('<br>') : L('Nothing reported'))
+    + other.map(function(x){ return '<br><span style="color:' + INC_COL + '">' + esc(P[x.place].name.replace(/ \(.*/, '')) + ': ' + L(x.what) + (x.dead ? ', ' + L('{n} killed', {n:x.dead}) : '') + '</span>'; }).join(''), ev.clientX, ev.clientY);
 });
 cv.addEventListener('pointerup', function(){ dragging = false; });
 cv.addEventListener('pointerleave', function(){ $('tip').hidden = true; });
@@ -1176,6 +1199,7 @@ function legend(){
     + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> ' + L('Country munitions passed through') + '</div>'
     + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> ' + L('War zone') + '</div>'
     + '<div style="font-size:12px"><span class="mk" style="background:#4da6ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> ' + L('NATO base, 1999') + '</div></div>'
+    + '<label><input type="checkbox" data-layer="incidents"' + (off.incidents ? '' : ' checked') + '> <span class="mk" style="border:3px solid ' + INC_COL + ';border-radius:50%;box-sizing:border-box"></span> ' + L('Explosions and fires at other Serbian arms plants, 2018–2026') + '</label>'
     + ((D.plant || []).length ? '<label><input type="checkbox" data-layer="outline"' + (off.outline ? '' : ' checked') + '> <span class="mk" style="border:2px solid #ffd166;box-sizing:border-box"></span> ' + L('Plant outline (OpenStreetMap)') + '</label>' : '')
     + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> ' + L('Buildings (Overture), close up') + '</label>' : '');
   $('key').innerHTML = h;
@@ -1199,11 +1223,17 @@ function stepHtml(e, mark){
   return '<div class="it' + (mark ? ' on' : '') + '" style="border-color:' + (e.kind === 'flow' && e.flows[0] ? e.flows[0].hue : k[1]) + '"><b>' + esc(e.title) + '</b> <span class="lbl">' + esc(when(e)) + ' · ' + esc(k[0]) + '</span>'
     + '<p>' + esc(e.text) + '</p><p class="lbl">' + e.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '</p></div>';
 }
+function incHtml(x){
+  var toll = [x.dead ? L('{n} killed', {n:x.dead}) : '', x.injured ? L('{n} hurt', {n:num(x.injured)}) : ''].filter(Boolean).join(', ');
+  return '<div class="it" style="border-color:' + INC_COL + '"><b>' + esc(x.date.length > 7 ? DAYF.format(x.t) : MONF.format(x.t)) + '</b> <span class="lbl">' + esc(L(x.what)) + (toll ? ' · ' + esc(toll) : '') + '</span>'
+    + '<p>' + esc(x.text) + '</p><p class="lbl">' + x.sources.map(function(s){ return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>'; }).join(' · ') + '</p></div>';
+}
 function placeHtml(k){
-  var list = stepsAt(k), p = P[k];
+  var list = stepsAt(k), p = P[k], inc = k === 'baric' || off.incidents ? [] : incAt(k);
   var dead = k === 'baric' ? '<p>' + L('<b style="color:#ff6b60">{d}</b> killed and <b style="color:#ff6b60">{h}</b> injured in explosions here to {y}, at least.', {d:num(deadTo(cur)), h:num(hurtTo(cur)), y:year(E[cur])}) + '</p>' : '';
   return '<h3>' + esc(p.name) + '</h3>' + (p.note ? '<p class="lbl">' + esc(p.note) + '</p>' : '') + dead
-    + (list.length ? list.map(function(e){ return stepHtml(e); }).join('') : '<p>' + L('Nothing here yet.') + '</p>');
+    + (list.length ? list.map(function(e){ return stepHtml(e); }).join('') : inc.length ? '' : '<p>' + L('Nothing here yet.') + '</p>')
+    + (inc.length ? '<div class="l">' + L('Explosions and fires here since 2018') + '</div>' + inc.map(incHtml).join('') : '');
 }
 // A line: its own label and evidence, then every step that drew lines to the same war, newest first.
 function flowHtml(fl){
@@ -1215,18 +1245,19 @@ var detKey = '';
 function det(key, html){ if(key !== detKey){ detKey = key; $('detIn').innerHTML = html(); } }
 var listKey = '';
 function placeList(){
-  var ks = Object.keys(P).filter(function(k){ return stepsAt(k).length; });
+  function nAt(k){ return stepsAt(k).length + (k === 'baric' || off.incidents ? 0 : incAt(k).length); }
+  var ks = Object.keys(P).filter(function(k){ return nAt(k); });
   var key = ks.join() + cur + pinned;
   if(key === listKey){ return; }
   listKey = key;
-  var KINDS = [['plant', L('The plant')], ['maker', L('Serbian makers and exporters')], ['hub', ''], ['via', L('Countries munitions passed through')], ['war', L('War zones')], ['heard', L('Where the 2026 blasts were felt')], ['hospital', L('Hospitals')], ['shelter', L('Evacuees')], ['base', L('NATO bases, 1999')]];
+  var KINDS = [['plant', L('The plant')], ['maker', L('Serbian makers and exporters')], ['hub', ''], ['via', L('Countries munitions passed through')], ['war', L('War zones')], ['heard', L('Where the 2026 blasts were felt')], ['hospital', L('Hospitals')], ['shelter', L('Evacuees')], ['base', L('NATO bases, 1999')], ['industry', L('Other fires')]];
   var h = '';
   KINDS.forEach(function(kd){
     var mine = ks.filter(function(k){ return P[k].kind === kd[0] || kd[0] === 'maker' && P[k].kind === 'hub'; });
     if(!mine.length || !kd[1]){ return; }
     h += '<li class="sec">' + kd[1] + '</li>' + mine.map(function(k){
       var fresh = stepsAt(k).some(function(e){ return e.i === cur; });
-      return '<li' + (fresh ? ' class="new"' : '') + '><button type="button" data-place="' + k + '"' + (pinned === 'p:' + k ? ' class="on"' : '') + '><span>' + esc(P[k].name) + '</span><b>' + stepsAt(k).length + '</b></button></li>';
+      return '<li' + (fresh ? ' class="new"' : '') + '><button type="button" data-place="' + k + '"' + (pinned === 'p:' + k ? ' class="on"' : '') + '><span>' + esc(P[k].name) + '</span><b>' + nAt(k) + '</b></button></li>';
     }).join('');
   });
   $('placeList').innerHTML = h;
@@ -1304,6 +1335,7 @@ function farKmP(e, p){ return new C.EllipsoidGeodesic(C.Cartographic.fromDegrees
 function pointsOf(e){
   var ks = {};
   ks[e.place] = 1;
+  (e.also || []).forEach(function(k){ ks[k] = 1; });
   e.flows.forEach(function(fl){ if(fl.on()){ fl.f.legs.forEach(function(k){ ks[k] = 1; }); } });
   return Object.keys(ks).map(function(k){ return P[k]; });
 }
