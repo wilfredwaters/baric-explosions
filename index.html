@@ -254,7 +254,17 @@ var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry t
 var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;
 // Munitions land: once a step's lines reach a war zone, the camera dives into it, low and tilted,
 // as a shell would. The first time a zone is reached only.
-var ORBIT_DEG_S = 5, SITE_M = 6000;                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
+var SITE_M = 6000;
+// The opening, to 1980: one move tied to the timeline. The camera sweeps in from the globe, naming
+// landmarks on the way, then circles the plant once. No step-by-step glides, so no swaying.
+var INTRO_SWEEP = 0.45, INTRO_FROM_M = 15e6, INTRO_TO_M = 900, INTRO_PITCH0 = -90, INTRO_PITCH1 = -28;
+// The fly-around: low over the site, one full turn, drifting between Plant A and Plant B,
+// dipping closer and rising again so the buildings show from several angles.
+var FLY_NEAR_M = 500, FLY_DIP_DEG = 12;
+var LANDMARKS = [
+  ['Europe', 50, 15, 3.5e6, 2e7], ['The Balkans', 43.2, 21, 1.1e6, 5e6], ['Serbia', 43.9, 20.9, 2.2e5, 1.6e6],
+  ['Danube', 44.9, 20.65, 4e4, 4e5], ['Belgrade', 44.817, 20.457, 1.2e4, 6e5], ['Obrenovac', 44.655, 20.2, 3e3, 6e4],
+  ['Sava', 44.663, 20.275, 1500, 4e4]];                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
 var DIVE_KM = 0.6, DIVE_PITCH = -24, DIVE_HOLD_S = 2;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
@@ -328,6 +338,10 @@ function finishOf(e){
   return {keys:Object.keys(ks), to:ends[0].legs[ends[0].legs.length - 1]};
 }
 var dived = {};
+// The opening runs until the first step from 1980 on.
+var INTRO_END = 0;
+while(E[INTRO_END] && year(E[INTRO_END]) < 1980){ INTRO_END++; }
+function inIntro(i){ return playing && follow && i < INTRO_END; }
 E.forEach(function(e){
   var d = STEP_S + Math.min(READ_MAX_S, e.text.length / READ_CHARS_S);
   e.split = splits(e);
@@ -368,7 +382,9 @@ hand.tiltEventTypes = [C.CameraEventType.RIGHT_DRAG].concat(hand.tiltEventTypes)
 var names = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', maximumLevel:13}));
 names.alpha = 0.85;
 
+LANDMARKS.forEach(function(l, n){ P['lm' + n] = {name:l[0], lat:l[1], lon:l[2], kind:'landmark', lo:l[3], hi:l[4]}; });
 var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
+var siteMid = C.Cartesian3.fromDegrees((P.planta.lon + P.plantb.lon) / 2, (P.planta.lat + P.plantb.lat) / 2);   // between Plant A and B
 var VIEWS = {
   plant:{lon:PLANT.lon, lat:PLANT.lat, km:2, pitch:-35},   // close: footprints extruded; the camera circles while it plays
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
@@ -529,6 +545,8 @@ function labelled(){
   var focus = hotEvent != null ? hotEvent : cur;
   // At the end: the plant and every war zone, the story's two ends.
   if(lastStep() && hotEvent == null){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'war' && reached(k)){ on[k] = true; } }); return on; }
+  // The opening: landmarks named while the camera height suits them.
+  if(inIntro(cur)){ var hgt = viewer.camera.positionCartographic.height; Object.keys(P).forEach(function(k){ if(P[k].kind === 'landmark' && hgt >= P[k].lo && hgt <= P[k].hi){ on[k] = true; } }); }
   // Close to the plant: its two parts, as BIRN describes them.
   if(viewer.camera.positionCartographic.height < SITE_M){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'site'){ on[k] = true; } }); }
   var ev = E[focus];
@@ -536,7 +554,7 @@ function labelled(){
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
   return on;
 }
-var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2;
+var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90;
 var PANEL_IDS = ['tools', 'nav'];                   // on-map panels: labels never go under them
 var leadCv = document.createElement('canvas');
 leadCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
@@ -588,6 +606,8 @@ function placeHead(boxes, r){
   head.style.display = 'block';
   var bw = head.size[0], bh = head.size[1], W = over.clientWidth;
   var x = Math.max(8, Math.min(W - bw - 8, w.x - bw / 2)), y = Math.max(8, w.y - (e.place === 'baric' ? r : 8) - 14 - bh);
+  // Close to the plant the box keeps off it: top of the map.
+  if(viewer.camera.positionCartographic.height < SITE_M){ y = 12; }
   head.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
   boxes.push([x, y, x + bw, y + bh]);
 }
@@ -647,12 +667,13 @@ function placeOver(){
   }
   placeHead(boxes, r);
   placeTags(boxes);
+  var close = viewer.camera.positionCartographic.height < SITE_M;
   Object.keys(P).forEach(function(k){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
     var hide = k !== 'baric' && pulsing() && hlKey === k;
     if(tagged[k]){ hide = true; }               // its line's tag already names it
-    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
+    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
@@ -665,15 +686,19 @@ function placeOver(){
     var gap = k === 'baric' ? r + 6 : 10, bw = el.size[0], bh = el.size[1];
     // Labels never overlap: right of the place, else a row above or below, joined by a leader line.
     // Never sideways. No free row: hidden.
+    // Close to the plant its names stand well off it, on the side away from it, joined by leaders.
+    var off = close && (k === 'baric' || p.kind === 'site' || p.kind === 'landmark');
+    var side = !off || k === 'baric' || !w || ws.x >= w.x ? 1 : -1;
+    var x0 = off ? (side > 0 ? ws.x + gap + OFF_PX : ws.x - gap - OFF_PX - bw) : ws.x + gap;
     var spot = null, row = 0;
     for(var n = 0; n < ROWS.length && !spot; n++){
       var y = ws.y - bh / 2 + ROWS[n] * (bh + LAB_GAP);
-      var b = [ws.x + gap - LAB_PAD, y - LAB_PAD, ws.x + gap + bw + LAB_PAD, y + bh + LAB_PAD];
+      var b = [x0 - LAB_PAD, y - LAB_PAD, x0 + bw + LAB_PAD, y + bh + LAB_PAD];
       if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = ROWS[n]; }
     }
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
-    if(row){ leaders.push([ws.x, ws.y, spot[0] + LAB_PAD, (spot[1] + spot[3]) / 2]); }
+    if(row || off){ leaders.push([ws.x, ws.y, side > 0 ? spot[0] + LAB_PAD : spot[2] - LAB_PAD, (spot[1] + spot[3]) / 2]); }
     el.style.transform = 'translate(' + Math.round(spot[0] + LAB_PAD) + 'px,' + Math.round(spot[1] + LAB_PAD) + 'px)';
   });
   drawLeaders(leaders);
@@ -1022,7 +1047,7 @@ function lookNow(){
 function glideTo(v){
   var a = lookNow(), path = new C.EllipsoidGeodesic(new C.Cartographic(a.lon, a.lat), C.Cartographic.fromDegrees(v.lon, v.lat));
   // Heading turns the short way round; most views face north.
-  var h1 = C.Math.toRadians(v.heading || 0), dh = C.Math.negativePiToPi(h1 - a.heading);
+  var h1 = v.heading != null ? C.Math.toRadians(v.heading) : v === VIEWS.plant ? a.heading : 0, dh = C.Math.negativePiToPi(h1 - a.heading);
   glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), h0:a.heading, dh:dh, top:path.surfaceDistance * CLIMB, from:performance.now()};
 }
 function stepGlide(t){
@@ -1060,7 +1085,7 @@ function enter(i, animate){
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
-    if(follow){ glideTo(viewOf(E[i], E[i].split && playing)); }
+    if(follow && !inIntro(i)){ glideTo(viewOf(E[i], E[i].split && playing)); }
     pulse(E[i].place);
   }
   refresh();
@@ -1101,11 +1126,26 @@ scene.preRender.addEventListener(function(){
     while(E[i].fired < Math.min(due, hits.length)){ strike(hits[E[i].fired]); E[i].fired++; }
   }
   // The end: every line, the globe around the plant, the summary.
-  // At the plant: circle it slowly once the camera has arrived.
-  if(follow && !glide && viewOf(E[i]) === VIEWS.plant && !E[i].dove && !E[i].closed){
-    var cam = viewer.camera, mid = cam.pickEllipsoid(new C.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2));
-    if(mid){ cam.rotate(C.Cartesian3.normalize(mid, new C.Cartesian3()), C.Math.toRadians(ORBIT_DEG_S) * dt * speed()); }
+  if(inIntro(i)){
+    glide = null;
+    var f = Math.min(1, s / spans[INTRO_END].s), g, ease = function(x){ return x * x * (3 - 2 * x); };
+    var range, pitch, head = 0, at = null;
+    if(f < INTRO_SWEEP){
+      g = ease(f / INTRO_SWEEP);
+      range = Math.exp(Math.log(INTRO_FROM_M) + (Math.log(INTRO_TO_M) - Math.log(INTRO_FROM_M)) * g);
+      pitch = INTRO_PITCH0 + (INTRO_PITCH1 - INTRO_PITCH0) * Math.min(1, g * 1.4);
+    } else {
+      g = ease((f - INTRO_SWEEP) / (1 - INTRO_SWEEP));
+      var dip = Math.sin(Math.PI * 2 * g), drift = 0.5 * (1 - Math.cos(2 * Math.PI * g));
+      head = 2 * Math.PI * g;
+      range = INTRO_TO_M - (INTRO_TO_M - FLY_NEAR_M) * Math.abs(dip);
+      pitch = INTRO_PITCH1 + FLY_DIP_DEG * Math.sin(Math.PI * 4 * g);
+      var at = C.Cartesian3.lerp(plantAt, siteMid, drift, new C.Cartesian3());
+    }
+    viewer.camera.lookAt(at || plantAt, new C.HeadingPitchRange(head, C.Math.toRadians(pitch), range));
+    viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
   }
+  // After the opening the plant view holds still: no circling.
   if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; if(follow){ glideTo(VIEWS.world); } refresh(); }
 });
 
