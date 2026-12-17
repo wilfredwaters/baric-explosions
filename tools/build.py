@@ -52,6 +52,20 @@ def places():
     return out
 
 
+def media(text, where):
+    """Videos and pictures under a step's text: 'video|YouTube id|label' or 'image|url|caption|link', joined by ' ;; '."""
+    out = []
+    for item in filter(None, (x.strip() for x in text.split(';;'))):
+        f = [x.strip() for x in item.split('|')]
+        if f[0] == 'video' and len(f) == 3 and re.fullmatch(r'[\w-]{11}', f[1]):
+            out.append({'video': f[1], 'label': f[2]})
+        elif f[0] == 'image' and len(f) == 4 and f[1].startswith('https://') and f[3].startswith('https://'):
+            out.append({'image': f[1], 'label': f[2], 'link': f[3]})
+        else:
+            fail(f'{where}: bad media item {item!r}')
+    return out
+
+
 def events(pl):
     out, last = [], ''
     for r in rows('events.csv'):
@@ -68,6 +82,7 @@ def events(pl):
         for k in ('dead', 'injured'):
             e[k] = int(r[k]) if r[k] else None
         e['sources'] = sources(r['sources'], where)
+        e['media'] = media(r.get('media', ''), where)
         out.append(e)
     ids = [e['id'] for e in out]
     if len(set(ids)) != len(ids):

@@ -112,6 +112,11 @@ a{color:#8fc1ff}
 .hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
 .hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
+/* Videos and pictures under a step's text. */
+#card .vid{position:relative;width:100%;aspect-ratio:16/9;margin:6px 0 4px;background:#000}
+#card .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#card .pic{display:block;margin:6px 0 4px}#card .pic img{display:block;max-width:100%;height:auto;margin:0 auto;background:#111}
+#card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
 .strike{position:absolute;left:0;top:0;pointer-events:none}
 .strike i{position:absolute;left:-80px;top:-80px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd166 22%,rgba(255,90,0,.75) 48%,rgba(255,59,48,0) 70%);animation:boom 1.4s ease-out forwards}
@@ -937,10 +942,17 @@ function stats(){
   for(var d = 1950; d <= 2020; d += 10){ h += '<div><span>' + d + 's</span><i style="width:' + Math.round((dec[d] || 0) / mx * 180) + 'px"></i>' + (dec[d] || 0) + '</div>'; }
   $('decades').innerHTML = h;
 }
+// A step's videos (YouTube, no cookies; they play only when asked) and pictures, each with its credit.
+var YT_EMBED = 'https://www.youtube-nocookie.com/embed/';
+function media(m){
+  if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
+  return '<a class="pic" href="' + esc(m.link) + '" target="_blank" rel="noopener"><img src="' + esc(m.image) + '" alt="' + esc(m.label) + '" loading="lazy"></a><div class="vlab">' + esc(m.label) + '</div>';
+}
 function card(){
   var e = E[cur], k = KIND[e.kind];
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
     + '<p>' + esc(e.text) + '</p>'
+    + e.media.map(media).join('')
     + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
     + '<p class="lbl">Step ' + (cur + 1) + ' of ' + E.length + '</p>';
