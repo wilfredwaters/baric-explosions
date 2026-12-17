@@ -248,7 +248,7 @@ var C = Cesium, D = window.DATA;
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};                        // these steps run at double speed
-var HOLD_MIN_S = 3.5;
+var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry tags: extra time to read them
 // A route whose last leg is this small a share of it ends close up: the long part draws, the camera
 // closes in on the last leg from above, then it draws.
 var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;                              // but every step holds this long after the camera's turn
@@ -330,6 +330,7 @@ E.forEach(function(e){
   if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
   if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
   if(QUIET[e.kind]){ d /= 2; }
+  if(D.flows.some(function(f){ return f.event === e.id && f.tag; })){ d += TAG_HOLD_S; }
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   spans.push({s:total, d:d}); total += d;
 });
@@ -593,7 +594,9 @@ function onScreen(p){
   var w = seen(p) && C.SceneTransforms.worldToWindowCoordinates(scene, p);
   return w && w.x > 0 && w.y > 0 && w.x < over.clientWidth && w.y < over.clientHeight ? w : null;
 }
+var tagged = {};                                   // places named by a tag on screen
 function placeTags(boxes){
+  tagged = {};
   flows.forEach(function(fl, n){
     var el = tags[n];
     var at = fl.f.tag ? TAG_AT : 0.5;
@@ -613,6 +616,7 @@ function placeTags(boxes){
     }
     if(!spot){ el.style.display = 'none'; return; }
     if(row){ leaders.push([w.x, w.y, w.x, row < 0 ? spot[3] : spot[1]]); }
+    if(fl.f.tag){ tagged[fl.f.legs[fl.f.legs.length - 1]] = true; }
     el.style.transform = 'translate(' + Math.round(spot[0]) + 'px,' + Math.round(spot[1]) + 'px)';
     boxes.push(spot);
   });
@@ -638,6 +642,7 @@ function placeOver(){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
     var hide = k !== 'baric' && pulsing() && hlKey === k;
+    if(tagged[k]){ hide = true; }               // its line's tag already names it
     if(hide || !on[k] || (k !== 'baric' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
