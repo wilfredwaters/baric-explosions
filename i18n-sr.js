@@ -33,6 +33,7 @@ window.SR = {
   "History": "Istorija",
   "Munitions": "Municija",
   "Aftermath": "Posledice",
+  "Fire at another site": "Požar na drugom mestu",
   "Claims": "Tvrdnje",
   "Imagery: Esri, Maxar, Earthstar Geographics": "Snimci: Esri, Maxar, Earthstar Geographics",
   "{n} killed in explosions to {y}, at least": "{n} poginulih u eksplozijama do {y}, najmanje",

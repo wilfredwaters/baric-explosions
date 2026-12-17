@@ -348,7 +348,8 @@ var WAR = {
   nato:[L('NATO strikes, 1999: campaign bases'), '#4da6ff']};
 var TIER = {record:[L('On the record (thick line)'), 'solid'], reported:[L('Investigative reporting (thick line)'), 'solid'], unverified:[L('Alleged, inferred or unsourced (thin, paler line)'), 'thin']};
 var KIND = {blast:[L('Explosion'), RED], attack:[L('NATO strike'), '#ffffff'], warning:[L('Warning'), WARN], history:[L('History'), '#cfd2d6'],
-  flow:[L('Munitions'), '#8fc1ff'], response:[L('Aftermath'), '#ff8fa3'], claim:[L('Claims'), '#cfd2d6']};
+  flow:[L('Munitions'), '#8fc1ff'], response:[L('Aftermath'), '#ff8fa3'], claim:[L('Claims'), '#cfd2d6'],
+  fire:[L('Fire at another site'), '#ffb000']};
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -723,8 +724,8 @@ function label(k){
 function labelled(){
   var on = {baric:true};
   var focus = hotEvent != null ? hotEvent : cur;
-  // At the end: the plant and every war zone, the story's two ends.
-  if(lastStep() && hotEvent == null){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'war' && reached(k)){ on[k] = true; } }); return on; }
+  // At the end, once the story is over: the plant and every war zone, the story's two ends.
+  if(ended && lastStep() && hotEvent == null){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'war' && reached(k)){ on[k] = true; } }); return on; }
   // The opening: landmarks named while the camera height suits them.
   if(inIntro(cur)){ var hgt = viewer.camera.positionCartographic.height; Object.keys(P).forEach(function(k){ if(P[k].kind === 'landmark' && hgt >= P[k].lo && hgt <= P[k].hi){ on[k] = true; } }); }
   // Close to the plant: its two parts, as BIRN describes them.
@@ -826,7 +827,7 @@ function summary(){
 }
 function placeHead(boxes, r){
   var fin = ended && lastStep() && hotEvent == null;
-  var e = fin ? {place:'baric', flows:[]} : E[cur], show = fin || (e && !e.flows.length && hotEvent == null && !lastStep());
+  var e = fin ? {place:'baric', flows:[]} : E[cur], show = fin || (e && !e.flows.length && hotEvent == null && !(ended && lastStep()));
   var p = show && P[e.place], at = p && C.Cartesian3.fromDegrees(p.lon, p.lat), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
   // Phones: only the end summary; each step's headline is already under the map.
   if(!w || (NARROW.matches && !fin)){ head.style.display = 'none'; head.dataset.i = ''; return; }
