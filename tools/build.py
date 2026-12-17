@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
 
 KINDS = {'history', 'blast', 'attack', 'flow', 'warning', 'response', 'claim', 'fire'}
-PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter', 'base', 'site', 'industry'}
+PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter', 'base', 'site', 'industry', 'foreign'}
 TIERS = {'record', 'reported', 'unverified'}
 WARS = {'industry', 'iraniraq', 'syria', 'yemen', 'myanmar', 'ukraine', 'gaza', 'sudan', 'heard', 'injured', 'evacuated', 'nato'}
 COORD_DP = 6                 # footprint coordinates: about 10 cm
@@ -114,11 +114,11 @@ def events(pl):
 
 
 def incidents(pl):
-    """Explosions and fires at other Serbian arms plants (incidents.csv): a date to the day or month."""
+    """Explosions and fires at other arms plants in Serbia and nearby (incidents.csv): a date to the day, month or year."""
     out = []
     for n, r in enumerate(rows('incidents.csv'), 2):
         where = f'incidents.csv line {n}'
-        if not re.fullmatch(r'\d{4}-\d{2}(-\d{2})?', r['date']):
+        if not re.fullmatch(r'\d{4}(-\d{2}(-\d{2})?)?', r['date']):
             fail(f"{where}: bad date {r['date']}")
         if r['place'] not in pl:
             fail(f"{where}: unknown place {r['place']}")
