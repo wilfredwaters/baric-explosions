@@ -505,6 +505,12 @@ var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
   b.pts = ring;                                    // for keeping labels out of it
   var near = new C.DistanceDisplayCondition(0, OUTLINE_KM * 1000), shows = new C.CallbackProperty(function(){ return !off.outline; }, false);
   viewer.entities.add({polyline:{positions:ring, clampToGround:true, width:3, material:OUTLINE_COL, distanceDisplayCondition:near, show:shows}});
+  // Its name inside it, at the block's center.
+  var a = 0, cx = 0, cy = 0;
+  b.r.slice(0, -1).forEach(function(q, i, r){ var n = r[(i + 1) % r.length], c = q[0] * n[1] - n[0] * q[1]; a += c; cx += (q[0] + n[0]) * c; cy += (q[1] + n[1]) * c; });
+  viewer.entities.add({position:C.Cartesian3.fromDegrees(cx / (3 * a), cy / (3 * a)),
+    label:{text:L('Block ' + b.block), font:'600 13px sans-serif', fillColor:OUTLINE_COL, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE,
+      heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, distanceDisplayCondition:new C.DistanceDisplayCondition(0, 12000), show:shows}});
 });
 function makeFeet(){
   return scene.primitives.add(new C.Primitive({
@@ -921,7 +927,7 @@ function placeOver(){
     // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
     // The plant and its blocks are named in the opening only, while the view circles them.
-    if((k === 'baric' || P[k].kind === 'site') && cur >= INTRO_END){ if(el){ el.style.display = 'none'; } return; }
+    if((k === 'baric' && cur >= INTRO_END) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
@@ -933,6 +939,18 @@ function placeOver(){
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     var gap = k === 'baric' ? r + 6 : 10, bw = el.size[0], bh = el.size[1];
+    if(k === 'baric' && close && outlineScreen.length){
+      var xs = [], ys = [];
+      outlineScreen.forEach(function(rg){ rg.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
+      var lx = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, (Math.min.apply(null, xs) + Math.max.apply(null, xs) - bw) / 2));
+      var ly = Math.max.apply(null, ys) + 10;
+      if(ly + bh > over.clientHeight - EDGE_PX){ ly = Math.min.apply(null, ys) - 10 - bh; }   // no room below: above it
+      if(ly >= EDGE_PX){
+        boxes.push([lx - LAB_PAD, ly - LAB_PAD, lx + bw + LAB_PAD, ly + bh + LAB_PAD]);
+        el.style.transform = 'translate(' + Math.round(lx) + 'px,' + Math.round(ly) + 'px)';
+        return;
+      }
+    }
     // Labels never overlap: right of the place, else a row above or below, joined by a leader line.
     // Never sideways. No free row: hidden.
     var anchor = LABEL_AT[k] && onScreen(C.Cartesian3.fromDegrees(LABEL_AT[k].lon, LABEL_AT[k].lat));
