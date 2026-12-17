@@ -619,7 +619,7 @@ function runView(n){
 }
 RUNS.forEach(function(r, n){
   if(!r){ return; }
-  var c = CRAFT[r.craft], live = function(){ return run && run.n === n && (!r.missile || run.f < RUN_HIT); };
+  var c = CRAFT[r.craft], live = function(){ return !!(run && run.n === n && (!r.missile || run.f < RUN_HIT)); };
   viewer.entities.add({
     position:new C.CallbackProperty(function(){ return run && run.n === n ? runAt(r, run.f) : plantAt; }, false),
     orientation:new C.CallbackProperty(function(){
