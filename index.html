@@ -251,7 +251,11 @@ var QUIET = {history:true};                        // these steps run at double 
 var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry tags: extra time to read them
 // A route whose last leg is this small a share of it ends close up: the long part draws, the camera
 // closes in on the last leg from above, then it draws.
-var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;                              // but every step holds this long after the camera's turn
+var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;
+// Munitions land: once a step's lines reach a war zone, the camera dives into it, low and tilted,
+// as a shell would. The first time a zone is reached only.
+var ORBIT_DEG_S = 5;                               // the slow circle round the plant
+var DIVE_KM = 0.6, DIVE_PITCH = -24, DIVE_HOLD_S = 2;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
 var ARC_PX = 6, THIN_PX = 4, ARROW_PX = 24, THIN_ALPHA = 0.7;
@@ -317,16 +321,19 @@ function finishOf(e){
   var tips = f.map(function(x){ return x.legs[x.legs.length - 1]; }), spread = 0, run = Infinity;
   tips.forEach(function(a){ tips.forEach(function(b){ spread = Math.max(spread, kmBetween(a, b)); }); });
   f.forEach(function(x){ run = Math.min(run, kmBetween(x.legs[0], x.legs[x.legs.length - 1])); });
-  if(!ends.length && tips.length > 1 && spread < CLUSTER_SHARE * run){ return {keys:tips, to:null, close:true}; }
+  if(!ends.length && spread > 0 && spread < CLUSTER_SHARE * run){ return {keys:tips, to:null, close:true}; }
   if(!ends.length){ return null; }
   var ks = {};
   ends.forEach(function(x){ ks[x.legs[x.legs.length - 2]] = 1; ks[x.legs[x.legs.length - 1]] = 1; });
   return {keys:Object.keys(ks), to:ends[0].legs[ends[0].legs.length - 1]};
 }
+var dived = {};
 E.forEach(function(e){
   var d = STEP_S + Math.min(READ_MAX_S, e.text.length / READ_CHARS_S);
   e.split = splits(e);
   e.finish = finishOf(e);
+  e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
+  if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
   if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
   if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
   if(QUIET[e.kind]){ d /= 2; }
@@ -363,7 +370,7 @@ names.alpha = 0.85;
 
 var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
 var VIEWS = {
-  plant:{lon:PLANT.lon, lat:PLANT.lat, km:4.5, pitch:-48},
+  plant:{lon:PLANT.lon, lat:PLANT.lat, km:2, pitch:-35},   // close: footprints extruded; the camera circles while it plays
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
   world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
 var follow = true;
@@ -1046,7 +1053,7 @@ function setDone(i, drawing){ flows.forEach(function(fl){ fl.done = fl.ev.i < i 
 function enter(i, animate){
   var was = cur;
   ended = false;
-  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = false; }
+  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = false; E[i].dove = false; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
@@ -1080,6 +1087,9 @@ scene.preRender.addEventListener(function(){
   }
   // Near lines drawn: pull back for the far ones.
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
+  // The dive, after the lines (and any close-up) are drawn.
+  var diveAt = back + (E[i].finish || E[i].split ? GLIDE_S + DRAW_S : 0) + 0.4;
+  if(E[i].dive && follow && u >= diveAt && !E[i].dove){ E[i].dove = true; var z = P[E[i].dive]; glideTo({lon:z.lon, lat:z.lat, km:DIVE_KM, pitch:DIVE_PITCH}); }
   // Strikes: close on the plant once the lines are drawn, then flash each in turn.
   var hits = STRIKES[E[i].id];
   if(hits){
@@ -1088,6 +1098,11 @@ scene.preRender.addEventListener(function(){
     while(E[i].fired < Math.min(due, hits.length)){ strike(hits[E[i].fired]); E[i].fired++; }
   }
   // The end: every line, the globe around the plant, the summary.
+  // At the plant: circle it slowly once the camera has arrived.
+  if(follow && !glide && viewOf(E[i]) === VIEWS.plant && !E[i].dove && !E[i].closed){
+    var cam = viewer.camera, mid = cam.pickEllipsoid(new C.Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2));
+    if(mid){ cam.rotate(C.Cartesian3.normalize(mid, new C.Cartesian3()), C.Math.toRadians(ORBIT_DEG_S) * dt * speed()); }
+  }
   if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; if(follow){ glideTo(VIEWS.world); } refresh(); }
 });
 
