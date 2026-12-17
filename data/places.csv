@@ -1,5 +1,5 @@
 key,name,lat,lon,kind,note,name_sr,note_sr
-baric,"Prva Iskra – Namenska, Barič",44.65694,20.26194,plant,Placed at the coordinates Wikipedia gives for the 2026 explosions; the plant's own buildings are not confirmed on imagery,"Prva iskra – Namenska, Barič",Postavljeno na koordinate koje Vikipedija daje za eksplozije 2026; same zgrade fabrike nisu potvrđene na snimcima
+baric,"Prva Iskra – Namenska, Barič",44.65733,20.25182,plant,"The outline is the plant as mapped in OpenStreetMap (blocks A and B); the point is a marker inside it, not a blast site","Prva iskra – Namenska, Barič","Obris je fabrika kako je ucrtana u OpenStreetMap-u (blokovi A i B); tačka je oznaka unutar nje, a ne mesto eksplozije"
 krusik,"Krušik, Valjevo (ammunition maker)",44.2735,19.8920,maker,Town center; plant position approximate,"Krušik, Valjevo (proizvođač municije)",Centar grada; položaj fabrike približan
 sloboda,"Sloboda, Čačak (ammunition maker)",43.8914,20.3497,maker,Town center; plant position approximate,"Sloboda, Čačak (proizvođač municije)",Centar grada; položaj fabrike približan
 belgrade,"Belgrade (exporters, airport)",44.8186,20.3091,hub,"Nikola Tesla airport, where cargo flights loaded","Beograd (izvoznici, aerodrom)","Aerodrom Nikola Tesla, gde su se tovarili teretni letovi"

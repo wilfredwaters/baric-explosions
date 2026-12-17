@@ -118,7 +118,9 @@ a{color:#8fc1ff}
 #card .vid{position:relative;width:100%;aspect-ratio:16/9;margin:6px 0 4px;background:#000}
 #card .vid iframe,#card .vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
 #card .pic{display:block;margin:6px 0 4px}#card .pic img{display:block;max-width:100%;height:auto;margin:0 auto;background:#111}
-#langBtn{float:right;margin:2px 0 0 8px;padding:2px 8px;font-size:12px}
+#langBtn{float:right;width:max-content;justify-self:end;margin:0 0 6px 10px;padding:6px 14px 6px 11px;min-height:36px;font:700 15px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:#1a73e8;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 3px rgba(26,115,232,.45),0 2px 8px rgba(0,0,0,.4);cursor:pointer;opacity:1}
+#langBtn::before{content:'\1F310\00A0'}
+#langBtn:hover{background:#1557b0}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
 .strike{position:absolute;left:0;top:0;pointer-events:none}
@@ -245,7 +247,7 @@ a{color:#8fc1ff}
   </ul>
   <h3>Every step and its sources</h3>
   <table id="srcTable"></table>
-  <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Built on CesiumJS.</p>
+  <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Plant outline: © OpenStreetMap contributors. Built on CesiumJS.</p>
   <p data-l>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished.</p>
   <p><button id="closeAbout" type="button">Close</button></p>
 </div></div>
@@ -440,11 +442,20 @@ function lastStep(){ return cur === E.length - 1; }
 // --- Globe ---------------------------------------------------------------------
 
 C.Ion.defaultAccessToken = undefined;
+// Phones and tablets: iOS Safari closes a page that uses too much memory, so
+// draw lighter there.
+var PHONE = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) <= 820;
+function scene0Phone(v){
+  v.scene.globe.maximumScreenSpaceError = 3;     // fewer, coarser imagery tiles
+  v.scene.globe.tileCacheSize = 40;
+}
 var viewer = new C.Viewer('map', {
   baseLayer:new C.ImageryLayer(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', maximumLevel:19,
     credit:new C.Credit(L('Imagery: Esri, Maxar, Earthstar Geographics'), true)})),
   animation:false, timeline:false, baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false,
-  navigationHelpButton:false, fullscreenButton:false, infoBox:false, selectionIndicator:false});
+  navigationHelpButton:false, fullscreenButton:false, infoBox:false, selectionIndicator:false,
+  msaaSamples:PHONE ? 1 : 4});   // 4x multisampling costs phones memory they lack
+if(PHONE){ scene0Phone(viewer); }
 // Cesium's own credit wording, in Serbian too.
 if(LANG === 'sr'){
   var credWords = {'.cesium-credit-expand-link':'Data attribution', '.cesium-credit-lightbox-title':'Data provided by:'};
@@ -483,9 +494,22 @@ function fly(v, dur){
 
 // --- Buildings: Overture footprints, extruded, close up only --------------------
 
-var feet = null;
-if(D.buildings.length){
-  feet = scene.primitives.add(new C.Primitive({
+// Built only when the camera comes close and dropped when it leaves, so the
+// globe views (and phones) never hold them in memory.
+var feet = null, FOOT_DROP_KM = 60;
+// The plant's outline (OpenStreetMap, blocks A and B), drawn on the ground when close.
+var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
+(D.plant || []).forEach(function(b){
+  var ring = C.Cartesian3.fromDegreesArray([].concat.apply([], b.r)), cx = 0, cy = 0;
+  b.r.slice(0, -1).forEach(function(q){ cx += q[0]; cy += q[1]; });
+  var near = new C.DistanceDisplayCondition(0, OUTLINE_KM * 1000), shows = new C.CallbackProperty(function(){ return !off.outline; }, false);
+  viewer.entities.add({polyline:{positions:ring, clampToGround:true, width:3, material:OUTLINE_COL, distanceDisplayCondition:near, show:shows}});
+  viewer.entities.add({position:C.Cartesian3.fromDegrees(cx / (b.r.length - 1), cy / (b.r.length - 1)),
+    label:{text:L('Block ' + b.block), font:'600 13px sans-serif', fillColor:OUTLINE_COL, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE,
+      heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, distanceDisplayCondition:new C.DistanceDisplayCondition(0, 12000), show:shows}});
+});
+function makeFeet(){
+  return scene.primitives.add(new C.Primitive({
     geometryInstances:D.buildings.map(function(b){
       return new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
         extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#f0dfb8'))}});
@@ -728,7 +752,7 @@ function panelBoxes(){
   });
 }
 function drawLeaders(lines){
-  var W = over.clientWidth, H = over.clientHeight, dpr = window.devicePixelRatio || 1;
+  var W = over.clientWidth, H = over.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   if(leadCv.width !== W * dpr || leadCv.height !== H * dpr){ leadCv.width = W * dpr; leadCv.height = H * dpr; leadCv.style.width = W + 'px'; leadCv.style.height = H + 'px'; }
   var cx = leadCv.getContext('2d');
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -920,7 +944,10 @@ scene.postRender.addEventListener(function(){
 });
 scene.postRender.addEventListener(function(){
   var h = viewer.camera.positionCartographic.height;
-  if(feet){ feet.show = h < FOOT_KM * 1000 && !off.buildings; }
+  var near = h < FOOT_KM * 1000 && !off.buildings;
+  if(near && !feet && D.buildings.length){ feet = makeFeet(); }
+  if(feet){ feet.show = near; }
+  if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && h < NAMES_MAX_KM * 1000;
 });
 // The step's key place: a red crosshair, from the moment the camera sets off, five pulses.
@@ -1081,6 +1108,7 @@ function legend(){
     + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> ' + L('Country munitions passed through') + '</div>'
     + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> ' + L('War zone') + '</div>'
     + '<div style="font-size:12px"><span class="mk" style="background:#4da6ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> ' + L('NATO base, 1999') + '</div></div>'
+    + ((D.plant || []).length ? '<label><input type="checkbox" data-layer="outline"' + (off.outline ? '' : ' checked') + '> <span class="mk" style="border:2px solid #ffd166;box-sizing:border-box"></span> ' + L('Plant outline (OpenStreetMap)') + '</label>' : '')
     + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> ' + L('Buildings (Overture), close up') + '</label>' : '');
   $('key').innerHTML = h;
 }

@@ -2,7 +2,7 @@
 
   python3 tools/build.py
 
-Reads places.csv, events.csv, flows.csv and overture_plant.csv; checks that every
+Reads places.csv, events.csv, flows.csv, overture_plant.csv and plant_boundary.geojson; checks that every
 reference resolves, every date parses and every source has a link; writes data.js.
 Exits with a message on the first problem, so a bad row never reaches the page.
 """
@@ -125,8 +125,26 @@ def flows(pl, ev):
     return out
 
 
-def footprints():
-    # Overture footprints: outer rings only, rounded; height where Overture has one.
+def boundary():
+    # The plant's outline from OpenStreetMap: one ring per block.
+    f = DATA / 'plant_boundary.geojson'
+    if not f.exists():
+        return []
+    return [{'block': ft['properties']['block'], 'r': ft['geometry']['coordinates'][0]} for ft in json.loads(f.read_text(encoding='utf-8'))['features']]
+
+
+def inside(x, y, ring):
+    # Ray casting: is the point inside the ring?
+    hit = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def footprints(plant):
+    # Overture footprints inside the plant's outline only (the village around it
+    # is left out): outer rings, rounded; height where Overture has one.
     f = DATA / 'overture_plant.csv'
     if not f.exists():
         return []
@@ -136,6 +154,9 @@ def footprints():
         polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
         for p in polys:
             ring = [[round(x, COORD_DP), round(y, COORD_DP)] for x, y in p[0]]
+            cx, cy = sum(q[0] for q in ring[:-1]) / (len(ring) - 1), sum(q[1] for q in ring[:-1]) / (len(ring) - 1)
+            if plant and not any(inside(cx, cy, b['r']) for b in plant):
+                continue
             out.append({'r': ring, 'h': float(r['height']) if r['height'] else None})
     return out
 
@@ -144,8 +165,9 @@ def main():
     pl = places()
     ev = events(pl)
     fl = flows(pl, ev)
-    fp = footprints()
-    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'buildings': fp}, ensure_ascii=False, separators=(',', ':'))
+    plant = boundary()
+    fp = footprints(plant)
+    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'buildings': fp, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
     print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least')

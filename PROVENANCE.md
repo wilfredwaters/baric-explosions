@@ -8,12 +8,15 @@ Where every input came from, how the output was made, and how to check it. Writt
 |---|---|---|---|
 | `data/events.csv` | 33 steps, 1938–2026, each with its sources (title and link). Written by hand from the articles linked in it, read 16 Dec 2026 | 16 Dec 2026 | `d12a6b439a5036ab3cf731773c3e728fbbd610058f5c33ef7843ac3f1a64f22e` |
 | `data/flows.csv` | 38 lines: route, evidence tier, war | 16 Dec 2026 | `e48a0b804504a248edec70632aad23923491f7c27c528b4f419832f38c6e97d3` |
-| `data/places.csv` | 41 places. Countries marked by their capitals; fronts and provinces approximate (see the note column) | 16 Dec 2026 | `1721a48404adf14b449f857a4146b416ddfd4400581bc494fd57f665fba8c817` |
+| `data/places.csv` | 41 places. Countries marked by their capitals; fronts and provinces approximate (see the note column) | 16 Dec 2026 | `f2f3daad6d979ed1cbfa641051ab8845dec0e7406e8428c8a3fc438218785585` |
 | `data/overture_plant.csv` | Overture Maps buildings, release `2026-11-18.0`, a 3 x 3 km box around the plant | 16 Dec 2026 | `fc786831ff2a2977377d0f1bcbcdc316e402ddfaa900cd836dd97ae4f9421442` |
+| `data/plant_boundary.geojson` | Plant outline, OpenStreetMap relation 23093542 (API `relation/23093542/full`) | 17 Dec 2026 | `ec7c30bc7e2d7858e191ded2fcd63b669155f6ada0a17ed4de3d8b55883e49d8` |
 
-The plant is placed at the coordinates the English Wikipedia article on the 2026 explosions gives
-(44.65694 N, 20.26194 E). OpenStreetMap marks the old Prva Iskra holding as a brownfield just west of it
-(44.6573 N, 20.2593 E). The explosives plant's own buildings were not identified on imagery.
+The plant's outline is OpenStreetMap relation 23093542, "Прва Искра" (two blocks, 16 and 41 ha; tagged
+damaged by explosion, 12 Dec 2026), © OpenStreetMap contributors, ODbL. Block names A and B follow
+Wikimedia Commons File:Map_of_Prva_iskra.svg (ImStevan, CC BY-SA 4.0). The plant's marker is at
+44.65733 N, 20.25182 E, inside block B. Only Overture buildings whose center lies inside the outline
+are drawn (227 of 3,526); the rest of the 3 x 3 km box is the village.
 
 ## Sources that could not be read or confirmed
 
