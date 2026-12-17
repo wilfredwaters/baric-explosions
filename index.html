@@ -102,10 +102,10 @@ a{color:#8fc1ff}
 #intro .go{font-size:17px;padding:8px 18px;background:var(--gold);color:#111;border:0;border-radius:6px;font-weight:700}
 /* HTML over the globe: place labels, the plant's toll, the crosshair. */
 #over{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-.lab{position:absolute;left:0;top:0;font:700 13px/1.15 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;color:#fff;
+.lab{position:absolute;left:0;top:0;font:700 16px/1.15 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;color:#fff;
   text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
-.lab.now{font-size:15px}
-.lab small{display:block;font:600 11px sans-serif;color:#d0d3d8}
+.lab.now{font-size:18px}
+.lab small{display:block;white-space:normal;max-width:220px;font:600 13px sans-serif;color:#d0d3d8}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
@@ -120,8 +120,9 @@ a{color:#8fc1ff}
 @keyframes strikeText{0%,75%{opacity:1}100%{opacity:0}}
 .shake{animation:shake .55s}
 /* Distance tags on the lines to where the blasts were heard. */
-.dist{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:700 14px/1.1 -apple-system,'Segoe UI',Arial,sans-serif;
+.dist{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:700 16px/1.1 -apple-system,'Segoe UI',Arial,sans-serif;
   color:#000;background:#ff7b00;padding:3px 7px;border-radius:3px;box-shadow:0 0 0 1.5px #000}
+.dist small{display:block;font:600 13px sans-serif}
 /* A step with no lines says its point on the map: date and headline over its place. */
 .head{position:absolute;left:0;top:0;pointer-events:none;max-width:340px;white-space:normal;text-align:center;
   font:700 19px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:rgba(10,12,15,.82);border-left:4px solid var(--red);padding:7px 11px;border-radius:4px;animation:headIn .5s ease-out}
@@ -257,10 +258,10 @@ var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;
 var SITE_M = 6000;
 // The opening, to 1980: one move tied to the timeline. The camera sweeps in from the globe, naming
 // landmarks on the way, then circles the plant once. No step-by-step glides, so no swaying.
-var INTRO_SWEEP = 0.45, INTRO_FROM_M = 15e6, INTRO_TO_M = 900, INTRO_PITCH0 = -90, INTRO_PITCH1 = -28;
-// The fly-around: low over the site, one full turn, drifting between Plant A and Plant B,
+var INTRO_SWEEP = 0.45, INTRO_FROM_M = 15e6, INTRO_TO_M = 1500, INTRO_PITCH0 = -90, INTRO_PITCH1 = -30;
+// The fly-around: one full turn round the point between Plant A and Plant B, so both stay in frame,
 // dipping closer and rising again so the buildings show from several angles.
-var FLY_NEAR_M = 500, FLY_DIP_DEG = 12;
+var FLY_NEAR_M = 1150, FLY_DIP_DEG = 8;
 var LANDMARKS = [
   ['Europe', 50, 15, 3.5e6, 2e7], ['The Balkans', 43.2, 21, 1.1e6, 5e6], ['Serbia', 43.9, 20.9, 2.2e5, 1.6e6],
   ['Danube', 44.9, 20.65, 4e4, 4e5], ['Belgrade', 44.817, 20.457, 1.2e4, 6e5], ['Obrenovac', 44.655, 20.2, 3e3, 6e4],
@@ -296,6 +297,9 @@ var KIND = {blast:['Explosion', RED], attack:['NATO strike', '#ffffff'], warning
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+// Labels and tags wrap after WRAP_WORDS words: short lines read at a glance.
+var WRAP_WORDS = 3;
+function wrap(t){ var w = String(t).split(/\s+/), out = []; for(var n = 0; n < w.length; n += WRAP_WORDS){ out.push(esc(w.slice(n, n + WRAP_WORDS).join(' '))); } return out.join('<br>'); }
 function num(n){ return n.toLocaleString('en-US'); }
 function day(d){ return Date.parse(d + 'T12:00:00Z'); }
 function year(e){ return +e.date.slice(0, 4); }
@@ -384,9 +388,10 @@ names.alpha = 0.85;
 
 LANDMARKS.forEach(function(l, n){ P['lm' + n] = {name:l[0], lat:l[1], lon:l[2], kind:'landmark', lo:l[3], hi:l[4]}; });
 var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
-var siteMid = C.Cartesian3.fromDegrees((P.planta.lon + P.plantb.lon) / 2, (P.planta.lat + P.plantb.lat) / 2);   // between Plant A and B
+var MID = {lon:(P.planta.lon + P.plantb.lon) / 2, lat:(P.planta.lat + P.plantb.lat) / 2};
+var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between Plant A and B
 var VIEWS = {
-  plant:{lon:PLANT.lon, lat:PLANT.lat, km:2, pitch:-35},   // close: footprints extruded; the camera circles while it plays
+  plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},   // close, between Plant A and B: both in frame, footprints extruded
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
   world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
 var follow = true;
@@ -554,11 +559,19 @@ function labelled(){
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
   return on;
 }
-var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90;
+var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90, EDGE_PX = 8;
 var PANEL_IDS = ['tools', 'nav'];                   // on-map panels: labels never go under them
 var leadCv = document.createElement('canvas');
 leadCv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
 over.insertBefore(leadCv, over.firstChild);
+// The part of the map not under a docked panel: labels stay inside it.
+function mapBounds(){
+  var o = over.getBoundingClientRect(), L = 0, R = over.clientWidth;
+  var sd = $('side'), rt = $('right');
+  if(sd && sd.offsetParent){ var b = sd.getBoundingClientRect(); if(b.right > o.left && b.left <= o.left + 1){ L = Math.max(L, b.right - o.left); } }
+  if(rt && rt.offsetParent){ var c = rt.getBoundingClientRect(); if(c.left < o.right && c.right >= o.right - 1){ R = Math.min(R, c.left - o.left); } }
+  return [L, R];
+}
 function panelBoxes(){
   var o = over.getBoundingClientRect();
   return PANEL_IDS.map(function(id){ return $(id); }).filter(function(el){ return el && el.offsetParent; }).map(function(el){
@@ -574,8 +587,8 @@ function drawLeaders(lines){
   cx.clearRect(0, 0, W, H);
   lines.forEach(function(l){
     cx.beginPath(); cx.moveTo(l[0], l[1]); cx.lineTo(l[2], l[3]);
-    cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.stroke();
-    cx.strokeStyle = '#fff'; cx.lineWidth = 1.2; cx.stroke();
+    cx.strokeStyle = '#000'; cx.lineWidth = 5; cx.stroke();
+    cx.strokeStyle = '#fff'; cx.lineWidth = 2.5; cx.stroke();
   });
 }
 var leaders = [];
@@ -624,27 +637,42 @@ function onScreen(p){
   return w && w.x > 0 && w.y > 0 && w.x < over.clientWidth && w.y < over.clientHeight ? w : null;
 }
 var tagged = {};                                   // places named by a tag on screen
+// Count tags stand off the lines: below each line's end, on the outer side of the group, with a leader.
+var TAG_ROWS = [1, 2, 3, 4, 0, -1, -2], TAG_OUT_PX = 14;
 function placeTags(boxes){
   tagged = {};
+  var ends = flows.filter(function(fl){ return fl.f.tag && fl.on() && fl.ev.i === (hotEvent != null ? hotEvent : cur) && fl.done >= TAG_AT; }).map(function(fl){
+    var lg = fl.legs[fl.legs.length - 1], w = onScreen(lg.pts[STEPS]);
+    return w ? w.x : null; }).filter(function(x){ return x != null; }).sort(function(a, b){ return a - b; });
+  var mb = mapBounds();
+  // By rank: the left half of the ends tag to the left, the right half to the right, even when two sit close.
+  var mid = ends.length ? (ends[Math.floor((ends.length - 1) / 2)] + ends[Math.ceil((ends.length - 1) / 2)]) / 2 : 0;
   flows.forEach(function(fl, n){
     var el = tags[n];
     var at = fl.f.tag ? TAG_AT : 0.5;
     var show = (TAGGED[fl.f.war] || fl.f.tag) && fl.on() && fl.ev.i === (hotEvent != null ? hotEvent : cur) && !(ended && lastStep() && hotEvent == null) && fl.done >= at;
     var last = fl.legs[fl.legs.length - 1];
-    var w = show && onScreen(last.pts[Math.round(STEPS * at)]);
+    var w = show && onScreen(last.pts[fl.f.tag ? STEPS : Math.round(STEPS * at)]);
     if(show && !w){ w = onScreen(last.pts[STEPS]); }   // off screen there: by the line's end
     if(!w){ if(el){ el.style.display = 'none'; } return; }
-    if(!el){ el = tags[n] = document.createElement('div'); el.className = 'dist'; el.style.background = fl.hue; el.textContent = tagText(fl); over.appendChild(el); }
+    if(!el){ el = tags[n] = document.createElement('div'); el.className = 'dist'; el.style.background = fl.hue; var tt = tagText(fl).split(': ');
+      el.innerHTML = tt.length > 1 ? '<small>' + wrap(tt[0]) + '</small>' + wrap(tt.slice(1).join(': ')) : wrap(tt[0]);   // place above, figure below
+      over.appendChild(el); }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     // Never over another tag or label: the first free row above or below, with a leader to the line.
-    var bw = el.size[0], bh = el.size[1], spot = null, row = 0;
-    for(var r = 0; r < ROWS.length && !spot; r++){
-      var x = w.x - bw / 2, y = w.y - bh / 2 + ROWS[r] * (bh + LAB_GAP), b = [x, y, x + bw, y + bh];
-      if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = ROWS[r]; }
+    var bw = el.size[0], bh = el.size[1], spot = null, row = 0, side = w.x < mid ? -1 : 1;
+    var rows = fl.f.tag ? TAG_ROWS : ROWS;
+    for(var r = 0; r < rows.length && !spot; r++){
+      var x = fl.f.tag ? (side > 0 ? w.x + TAG_OUT_PX : w.x - TAG_OUT_PX - bw) : w.x - bw / 2;
+      var y = w.y - bh / 2 + rows[r] * (bh + LAB_GAP);
+      x = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, x)); y = Math.max(EDGE_PX, Math.min(over.clientHeight - bh - EDGE_PX, y));
+      var b = [x, y, x + bw, y + bh];
+      if(!boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = rows[r]; }
     }
     if(!spot){ el.style.display = 'none'; return; }
-    if(row){ leaders.push([w.x, w.y, w.x, row < 0 ? spot[3] : spot[1]]); }
+    if(fl.f.tag){ leaders.push([w.x, w.y, side > 0 ? spot[0] : spot[2], (spot[1] + spot[3]) / 2]); }
+    else if(row){ leaders.push([w.x, w.y, w.x, row < 0 ? spot[3] : spot[1]]); }
     if(fl.f.tag){ tagged[fl.f.legs[fl.f.legs.length - 1]] = true; }
     el.style.transform = 'translate(' + Math.round(spot[0]) + 'px,' + Math.round(spot[1]) + 'px)';
     boxes.push(spot);
@@ -667,7 +695,7 @@ function placeOver(){
   }
   placeHead(boxes, r);
   placeTags(boxes);
-  var close = viewer.camera.positionCartographic.height < SITE_M;
+  var close = viewer.camera.positionCartographic.height < SITE_M, mb = mapBounds();
   Object.keys(P).forEach(function(k){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
@@ -677,8 +705,8 @@ function placeOver(){
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
-    var txt = k === 'baric' ? 'Prva Iskra – Namenska<small>explosives plant, Barič</small>'
-      : p.kind === 'site' ? esc(p.name.replace(/ \(.*/, '')) + '<small>' + (k === 'planta' ? 'containers and dryer T3, per BIRN' : 'behind earth berms, per BIRN') + '; position inferred</small>' : esc(p.name);
+    var txt = k === 'baric' ? 'Prva Iskra –<br>Namenska<small>explosives plant,<br>Barič</small>'
+      : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms') + '</small><small>' + wrap('per BIRN; position inferred') + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
     if(el.dataset.t !== txt || el.now !== now){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.now = now; el.size = null; }
     el.style.display = 'block';
@@ -690,6 +718,8 @@ function placeOver(){
     var off = close && (k === 'baric' || p.kind === 'site' || p.kind === 'landmark');
     var side = !off || k === 'baric' || !w || ws.x >= w.x ? 1 : -1;
     var x0 = off ? (side > 0 ? ws.x + gap + OFF_PX : ws.x - gap - OFF_PX - bw) : ws.x + gap;
+    x0 = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, x0));   // never off screen or under a panel
+    if(x0 < ws.x && x0 + bw > ws.x){ side = 1; }
     var spot = null, row = 0;
     for(var n = 0; n < ROWS.length && !spot; n++){
       var y = ws.y - bh / 2 + ROWS[n] * (bh + LAB_GAP);
@@ -1009,7 +1039,7 @@ function pointsOf(e){
 // A view taking in every place of the step; at the plant, close up. Near: only the near lines' places.
 // Ends bunched far from the start (the hospitals): seen from beyond them, looking back at the start,
 // so the ends fill the foreground and the start sits behind them.
-var BACK_PITCH = -24, BACK_RANGE = 0.5, BACK_AHEAD = 0.15;
+var BACK_PITCH = -24, BACK_RANGE = 0.55, BACK_AHEAD = 0.05;
 function backView(keys, from){
   var sum = new C.Cartesian3();
   keys.forEach(function(k){ C.Cartesian3.add(sum, C.Cartesian3.fromDegrees(P[k].lon, P[k].lat), sum); });
@@ -1134,13 +1164,14 @@ scene.preRender.addEventListener(function(){
       g = ease(f / INTRO_SWEEP);
       range = Math.exp(Math.log(INTRO_FROM_M) + (Math.log(INTRO_TO_M) - Math.log(INTRO_FROM_M)) * g);
       pitch = INTRO_PITCH0 + (INTRO_PITCH1 - INTRO_PITCH0) * Math.min(1, g * 1.4);
+      at = C.Cartesian3.lerp(plantAt, siteMid, g, new C.Cartesian3());
     } else {
       g = ease((f - INTRO_SWEEP) / (1 - INTRO_SWEEP));
-      var dip = Math.sin(Math.PI * 2 * g), drift = 0.5 * (1 - Math.cos(2 * Math.PI * g));
+      var dip = Math.sin(Math.PI * 2 * g);
       head = 2 * Math.PI * g;
       range = INTRO_TO_M - (INTRO_TO_M - FLY_NEAR_M) * Math.abs(dip);
       pitch = INTRO_PITCH1 + FLY_DIP_DEG * Math.sin(Math.PI * 4 * g);
-      var at = C.Cartesian3.lerp(plantAt, siteMid, drift, new C.Cartesian3());
+      at = siteMid;
     }
     viewer.camera.lookAt(at || plantAt, new C.HeadingPitchRange(head, C.Math.toRadians(pitch), range));
     viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
