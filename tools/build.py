@@ -40,6 +40,20 @@ def sources(text, where):
     return out
 
 
+def serbian(r, fields, where, lists=None):
+    """The row's Serbian (Latin) text, from its *_sr columns: {} when it has none.
+    lists: name -> the English list it must match item for item (media captions, source names, split on ' ;; ')."""
+    out = {k: r[k + '_sr'].strip() for k in fields if r.get(k + '_sr', '').strip()}
+    for k, en in (lists or {}).items():
+        v = r.get(k + '_sr', '').strip()
+        if v:
+            parts = [x.strip() for x in v.split(';;')]
+            if len(parts) != len(en):
+                fail(f'{where}: {k}_sr has {len(parts)} items, {k} has {len(en)}')
+            out[k] = parts
+    return out
+
+
 def places():
     out = {}
     for r in rows('places.csv'):
@@ -48,7 +62,8 @@ def places():
         lat, lon = float(r['lat']), float(r['lon'])
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             fail(f"place {r['key']}: coordinates out of range")
-        out[r['key']] = {'name': r['name'], 'lat': lat, 'lon': lon, 'kind': r['kind'], 'note': r['note']}
+        out[r['key']] = {'name': r['name'], 'lat': lat, 'lon': lon, 'kind': r['kind'], 'note': r['note'],
+                         'sr': serbian(r, ('name', 'note'), 'place ' + r['key'])}
     return out
 
 
@@ -85,6 +100,7 @@ def events(pl):
             e[k] = int(r[k]) if r[k] else None
         e['sources'] = sources(r['sources'], where)
         e['media'] = media(r.get('media', ''), where)
+        e['sr'] = serbian(r, ('shown', 'title', 'text'), where, {'media': e['media'], 'sources': e['sources']})
         out.append(e)
     ids = [e['id'] for e in out]
     if len(set(ids)) != len(ids):
@@ -104,7 +120,8 @@ def flows(pl, ev):
             fail(f'{where}: bad legs {r["legs"]}')
         if r['tier'] not in TIERS or r['war'] not in WARS:
             fail(f'{where}: unknown tier or war')
-        out.append({'event': r['event'], 'legs': legs, 'tier': r['tier'], 'war': r['war'], 'label': r['label'], 'tag': r.get('tag', ''), 'craft': r.get('craft', '')})
+        out.append({'event': r['event'], 'legs': legs, 'tier': r['tier'], 'war': r['war'], 'label': r['label'], 'tag': r.get('tag', ''), 'craft': r.get('craft', ''),
+                    'sr': serbian(r, ('label', 'tag'), where)})
     return out
 
 

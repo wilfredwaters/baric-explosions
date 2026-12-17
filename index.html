@@ -8,6 +8,8 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
+<script src="i18n-sr.js"></script>
+<script src="i18n.js"></script>
 <script src="dock.js"></script>
 <script src="data.js"></script>
 <script src="tour.js" defer></script>
@@ -116,6 +118,7 @@ a{color:#8fc1ff}
 #card .vid{position:relative;width:100%;aspect-ratio:16/9;margin:6px 0 4px;background:#000}
 #card .vid iframe,#card .vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
 #card .pic{display:block;margin:6px 0 4px}#card .pic img{display:block;max-width:100%;height:auto;margin:0 auto;background:#111}
+#langBtn{float:right;margin:2px 0 0 8px;padding:2px 8px;font-size:12px}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
 .strike{position:absolute;left:0;top:0;pointer-events:none}
@@ -198,6 +201,7 @@ a{color:#8fc1ff}
 </div>
 <div id="side">
   <a class="esj" href="https://wilfredwaters.github.io/gis-for-equity/">&larr; Other ESJ Apps</a>
+  <button id="langBtn" type="button" lang="sr-Latn" title="Srpski / English">Srpski</button>
   <h1>Barič: Eighty-Eight Years of Blasts</h1>
   <p class="sub">Every explosion reported at Serbia's Prva Iskra explosives plant since 1938, from press and government records, and where investigators and officials say Serbian munitions went. Content warning: deaths.</p>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="legendPane" aria-selected="true">Legend</button><button type="button" role="tab" data-tab="tabPlaces" aria-selected="false">Places <span id="placesN"></span></button></div>
@@ -211,12 +215,12 @@ a{color:#8fc1ff}
 
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introH"><div class="box">
   <h2 id="introH">Barič</h2>
-  <p><span class="big" id="introN"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.</p>
+  <p data-l><span class="big" id="introN"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.</p>
   <p>On 12 December 2026 the plant blew up: at least 14 dead, 1,772 hurt, a village emptied. It was not the first time.</p>
   <ul>
-    <li><b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.</li>
-    <li><b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Thick</b>: on the record or investigative reporting. <b>Thin and paler</b>: alleged, inferred or unsourced. Only the current step's lines show.</li>
-    <li>The <b>chart</b> counts the dead each year, and marks warnings and NATO's strikes.</li>
+    <li data-l><b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.</li>
+    <li data-l><b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Thick</b>: on the record or investigative reporting. <b>Thin and paler</b>: alleged, inferred or unsourced. Only the current step's lines show.</li>
+    <li data-l>The <b>chart</b> counts the dead each year, and marks warnings and NATO's strikes.</li>
   </ul>
   <p class="lbl">Every step names its sources. Where they disagree, the lower number is used.</p>
   <p><button id="introPlay" class="go" type="button">&#9654; Play the story</button> <button id="introClose" type="button">Explore the map</button> <button id="introTour" type="button">Take the tour</button></p>
@@ -225,11 +229,11 @@ a{color:#8fc1ff}
   <h2 id="aboutH">About this map</h2>
   <h3>What it shows</h3>
   <ul>
-    <li><b>Explosions at the plant</b>, from 1952 to 2026, as newspapers, the government and Serbian Wikipedia report them. Where a report gives deaths without a number (1978, the late 1980s), the map counts one: these totals are floors. The 2026 toll is 14, as AFP, BIRN and Wikipedia gave it on 14–16 December; some later Serbian reports say 15.</li>
-    <li><b>NATO's strikes</b> on the plant in 1999 are attacks, not accidents: shown on the chart, never added to the explosions.</li>
-    <li><b>Warnings</b>: what officials, inspectors and the director said or found before December 2026 about too much explosive and too little storage.</li>
-    <li><b>Lines</b> follow munitions as sources describe them. The plant makes explosives, not shells: its TNT, RDX and HMX go to Serbia's shell makers Krušik and Sloboda, and abroad. Except for the plant's own export list (thin lines: Serbian Wikipedia, no citation found), <b>no source we found ties a particular shipment to Barič's explosives</b>. The lines from Krušik, Sloboda and Belgrade show where reporting says Serbian munitions went, not that Barič's explosive was in them.</li>
-    <li>Line weight is the evidence: <b>thick</b> on the record (an official, a court or the company) or investigative reporting (BIRN, OCCRP, CINS, Arms Watch, Amnesty, the FT), told apart in each line's details; <b>thin and paler</b> alleged by a party to a war, inferred, or unsourced. Color is the war.</li>
+    <li data-l><b>Explosions at the plant</b>, from 1952 to 2026, as newspapers, the government and Serbian Wikipedia report them. Where a report gives deaths without a number (1978, the late 1980s), the map counts one: these totals are floors. The 2026 toll is 14, as AFP, BIRN and Wikipedia gave it on 14–16 December; some later Serbian reports say 15.</li>
+    <li data-l><b>NATO's strikes</b> on the plant in 1999 are attacks, not accidents: shown on the chart, never added to the explosions.</li>
+    <li data-l><b>Warnings</b>: what officials, inspectors and the director said or found before December 2026 about too much explosive and too little storage.</li>
+    <li data-l><b>Lines</b> follow munitions as sources describe them. The plant makes explosives, not shells: its TNT, RDX and HMX go to Serbia's shell makers Krušik and Sloboda, and abroad. Except for the plant's own export list (thin lines: Serbian Wikipedia, no citation found), <b>no source we found ties a particular shipment to Barič's explosives</b>. The lines from Krušik, Sloboda and Belgrade show where reporting says Serbian munitions went, not that Barič's explosive was in them.</li>
+    <li data-l>Line weight is the evidence: <b>thick</b> on the record (an official, a court or the company) or investigative reporting (BIRN, OCCRP, CINS, Arms Watch, Amnesty, the FT), told apart in each line's details; <b>thin and paler</b> alleged by a party to a war, inferred, or unsourced. Color is the war.</li>
     <li>Countries are marked by their capitals. Where a source names a front or a province, that place is used, approximately.</li>
   </ul>
   <h3>What is not here</h3>
@@ -242,7 +246,7 @@ a{color:#8fc1ff}
   <h3>Every step and its sources</h3>
   <table id="srcTable"></table>
   <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Built on CesiumJS.</p>
-  <p>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished.</p>
+  <p data-l>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished.</p>
   <p><button id="closeAbout" type="button">Close</button></p>
 </div></div>
 
@@ -255,6 +259,21 @@ a{color:#8fc1ff}
 // Everything a step draws stays on the map to the end; earlier steps turn gray.
 (function(){
 var C = Cesium, D = window.DATA;
+// Serbian: the data's Serbian text (the *_sr columns) replaces the English where there is one; the page's
+// fixed text is looked up in i18n-sr.js. The English line label is kept: the distance tags read it.
+if(LANG === 'sr'){
+  Object.keys(D.places).forEach(function(k){ var p = D.places[k]; p.name = p.sr.name || p.name; p.note = p.sr.note || p.note; });
+  D.events.forEach(function(e){
+    ['shown', 'title', 'text'].forEach(function(f){ if(e.sr[f]){ e[f] = e.sr[f]; } });
+    if(e.sr.media){ e.media.forEach(function(m, n){ m.label = e.sr.media[n]; }); }
+    if(e.sr.sources){ e.sources.forEach(function(x, n){ x[0] = e.sr.sources[n]; }); }
+  });
+  D.flows.forEach(function(f){ f.label_en = f.label; f.label = f.sr.label || f.label; f.tag = f.sr.tag || f.tag; });
+}
+translatePage(document.body);
+document.title = L(document.title);
+$('langBtn').textContent = LANG === 'sr' ? 'English' : 'Srpski';
+$('langBtn').onclick = function(){ setLang(LANG === 'sr' ? 'en' : 'sr'); };
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};                        // these steps run at double speed
@@ -275,9 +294,9 @@ var INTRO_SWEEP = 0.45, INTRO_FROM_M = 15e6, INTRO_TO_M = 1500, INTRO_PITCH0 = -
 // dipping closer and rising again so the buildings show from several angles.
 var FLY_NEAR_M = 1150, FLY_DIP_DEG = 8;
 var LANDMARKS = [
-  ['Europe', 50, 15, 3.5e6, 2e7], ['The Balkans', 43.2, 21, 1.1e6, 5e6], ['Serbia', 43.9, 20.9, 2.2e5, 1.6e6],
-  ['Danube', 44.9, 20.65, 4e4, 4e5], ['Belgrade', 44.817, 20.457, 1.2e4, 6e5], ['Obrenovac', 44.655, 20.2, 3e3, 6e4],
-  ['Sava', 44.663, 20.275, 1500, 4e4]];                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
+  [L('Europe'), 50, 15, 3.5e6, 2e7], [L('The Balkans'), 43.2, 21, 1.1e6, 5e6], [L('Serbia'), 43.9, 20.9, 2.2e5, 1.6e6],
+  [L('Danube'), 44.9, 20.65, 4e4, 4e5], [L('Belgrade'), 44.817, 20.457, 1.2e4, 6e5], [L('Obrenovac'), 44.655, 20.2, 3e3, 6e4],
+  [L('Sava'), 44.663, 20.275, 1500, 4e4]];                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
 // A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
 // below and ahead of it, then dives into the ground soon after the line lands.
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0.6;
@@ -304,7 +323,7 @@ var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
 var NEAR_KM = 150, NEAR_FIT = 3.2, NEAR_MIN_KM = 14;  // near steps: from above, every end just in frame
 // NATO's strikes on the plant, as the step's sources date them. After the lines
 // draw, the camera closes on the plant and each strike flashes in turn.
-var STRIKES = {nato:['Night of 18–19 April 1999', '24–25 April 1999', '13–14 May 1999']};
+var STRIKES = {nato:[L('Night of 18–19 April 1999'), L('24–25 April 1999'), L('13–14 May 1999')]};
 // Each strike is an attack run seen from beside the plant: a craft from one of the bases comes in low along its
 // line and the blast goes off as it reaches the plant. Which aircraft struck is unpublished; the types shown are
 // those each base is known for, and the caption says so.
@@ -318,23 +337,23 @@ var RUN_NAMES = {f16:'F-16', tomahawk:'Tomahawk', b52:'B-52', b2:'B-2'};
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
 var WAR = {
-  industry:['Plant and arms industry', '#ffffff'], iraniraq:['Iran–Iraq war', '#ffd400'], syria:['Syria', '#ff2bd6'],
-  yemen:['Yemen', '#ff7b00'], myanmar:['Myanmar', '#a96bff'], ukraine:['Ukraine', '#4da6ff'], gaza:['Gaza', '#00ff6a'],
-  sudan:['Sudan', '#c6ff00'], injured:['Injured, to hospital', '#00e5ff'], evacuated:['Evacuated', '#ffd400'], heard:['Blasts heard or recorded, with distance', '#ff7b00'],
-  nato:['NATO strikes, 1999: campaign bases', '#4da6ff']};
-var TIER = {record:['On the record (thick line)', 'solid'], reported:['Investigative reporting (thick line)', 'solid'], unverified:['Alleged, inferred or unsourced (thin, paler line)', 'thin']};
-var KIND = {blast:['Explosion', RED], attack:['NATO strike', '#ffffff'], warning:['Warning', WARN], history:['History', '#cfd2d6'],
-  flow:['Munitions', '#8fc1ff'], response:['Aftermath', '#ff8fa3'], claim:['Claims', '#cfd2d6']};
+  industry:[L('Plant and arms industry'), '#ffffff'], iraniraq:[L('Iran–Iraq war'), '#ffd400'], syria:[L('Syria'), '#ff2bd6'],
+  yemen:[L('Yemen'), '#ff7b00'], myanmar:[L('Myanmar'), '#a96bff'], ukraine:[L('Ukraine'), '#4da6ff'], gaza:[L('Gaza'), '#00ff6a'],
+  sudan:[L('Sudan'), '#c6ff00'], injured:[L('Injured, to hospital'), '#00e5ff'], evacuated:[L('Evacuated'), '#ffd400'], heard:[L('Blasts heard or recorded, with distance'), '#ff7b00'],
+  nato:[L('NATO strikes, 1999: campaign bases'), '#4da6ff']};
+var TIER = {record:[L('On the record (thick line)'), 'solid'], reported:[L('Investigative reporting (thick line)'), 'solid'], unverified:[L('Alleged, inferred or unsourced (thin, paler line)'), 'thin']};
+var KIND = {blast:[L('Explosion'), RED], attack:[L('NATO strike'), '#ffffff'], warning:[L('Warning'), WARN], history:[L('History'), '#cfd2d6'],
+  flow:[L('Munitions'), '#8fc1ff'], response:[L('Aftermath'), '#ff8fa3'], claim:[L('Claims'), '#cfd2d6']};
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 // Labels and tags wrap after WRAP_WORDS words: short lines read at a glance.
 var WRAP_WORDS = 3;
 function wrap(t){ var w = String(t).split(/\s+/), out = []; for(var n = 0; n < w.length; n += WRAP_WORDS){ out.push(esc(w.slice(n, n + WRAP_WORDS).join(' '))); } return out.join('<br>'); }
-function num(n){ return n.toLocaleString('en-US'); }
+function num(n){ return n.toLocaleString(LOCALE); }
 function day(d){ return Date.parse(d + 'T12:00:00Z'); }
 function year(e){ return +e.date.slice(0, 4); }
-var DAYF = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
+var DAYF = new Intl.DateTimeFormat(LANG === 'sr' ? 'sr-Latn-RS' : 'en-GB', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
 // Where a source gives only a year or a span, the table says so in its own words.
 function when(e){ return e.shown || DAYF.format(day(e.date)); }
 
@@ -423,9 +442,16 @@ function lastStep(){ return cur === E.length - 1; }
 C.Ion.defaultAccessToken = undefined;
 var viewer = new C.Viewer('map', {
   baseLayer:new C.ImageryLayer(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', maximumLevel:19,
-    credit:new C.Credit('Imagery: Esri, Maxar, Earthstar Geographics', true)})),
+    credit:new C.Credit(L('Imagery: Esri, Maxar, Earthstar Geographics'), true)})),
   animation:false, timeline:false, baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false,
   navigationHelpButton:false, fullscreenButton:false, infoBox:false, selectionIndicator:false});
+// Cesium's own credit wording, in Serbian too.
+if(LANG === 'sr'){
+  var credWords = {'.cesium-credit-expand-link':'Data attribution', '.cesium-credit-lightbox-title':'Data provided by:'};
+  viewer.scene.postRender.addEventListener(function(){
+    Object.keys(credWords).forEach(function(sel){ document.querySelectorAll(sel).forEach(function(el){ var t = L(credWords[sel]); if(el.textContent !== t){ el.textContent = t; } }); });
+  });
+}
 var scene = viewer.scene;
 scene.globe.showGroundAtmosphere = false;
 scene.fog.enabled = false;
@@ -650,7 +676,7 @@ var toll = document.createElement('div');
 toll.className = 'toll';
 toll.innerHTML = '<i></i><b></b>';
 over.appendChild(toll);
-toll.onmouseenter = toll.onmousemove = function(ev){ tip('<b>Prva Iskra – Namenska, Barič</b><br>' + num(deadTo(cur)) + ' killed in explosions to ' + year(E[cur]) + ', at least', ev.clientX, ev.clientY); if(!pinned){ det('p:baric' + cur, function(){ return placeHtml('baric'); }); } };
+toll.onmouseenter = toll.onmousemove = function(ev){ tip('<b>' + esc(P.baric.name) + '</b><br>' + L('{n} killed in explosions to {y}, at least', {n:num(deadTo(cur)), y:year(E[cur])}), ev.clientX, ev.clientY); if(!pinned){ det('p:baric' + cur, function(){ return placeHtml('baric'); }); } };
 toll.onmouseleave = function(){ $('tip').hidden = true; };
 toll.onclick = function(){ pinPlace('baric'); };
 var labels = {};
@@ -723,8 +749,8 @@ var ended = true;
 function summary(){
   var wars = {};
   flows.forEach(function(fl){ if(['injured', 'evacuated', 'heard', 'industry', 'nato'].indexOf(fl.f.war) < 0){ wars[fl.f.war] = 1; } });
-  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + blasts(E.length - 1).length + ' explosions, at least ' + num(deadTo(E.length - 1)) + ' dead and '
-    + num(hurtTo(E.length - 1)) + ' hurt. Serbian munitions reached ' + Object.keys(wars).length + ' wars.';
+  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + L('{b} explosions, at least {d} dead and {h} hurt. Serbian munitions reached {w} wars.',
+    {b:blasts(E.length - 1).length, d:num(deadTo(E.length - 1)), h:num(hurtTo(E.length - 1)), w:Object.keys(wars).length});
 }
 function placeHead(boxes, r){
   var fin = ended && lastStep() && hotEvent == null;
@@ -752,7 +778,7 @@ var TAGGED = {heard:true}, tags = {}, TAG_AT = 0.94;
 function tagText(fl){
   if(fl.f.tag){ return fl.f.tag; }
   var km = Math.round(fl.legs.reduce(function(a, l){ return a + l.len; }, 0) / 1000);
-  return (/^Recorded/.test(fl.f.label) ? 'Recorded ' : 'Heard ') + num(km) + ' km away';
+  return L(/^Recorded/.test(fl.f.label_en || fl.f.label) ? 'Recorded {n} km away' : 'Heard {n} km away', {n:num(km)});
 }
 function onScreen(p){
   var w = seen(p) && C.SceneTransforms.worldToWindowCoordinates(scene, p);
@@ -830,8 +856,8 @@ function placeOver(){
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
-    var txt = k === 'baric' ? 'Prva Iskra –<br>Namenska<small>explosives plant,<br>Barič</small>'
-      : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms') + '</small><small>' + wrap('per BIRN; position inferred') + '</small>' : wrap(p.name);
+    var txt = k === 'baric' ? 'Prva Iskra –<br>Namenska<small>' + L('explosives plant,<br>Barič') + '</small>'
+      : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
     if(el.dataset.t !== txt || el.now !== now){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.now = now; el.size = null; }
     el.style.display = 'block';
@@ -880,7 +906,7 @@ var flashes = [];
 function strike(text, kind){
   var el = document.createElement('div');
   el.className = 'strike';
-  el.innerHTML = '<i></i><b>NATO strike: ' + esc(text) + '</b>' + (kind ? '<em>' + esc(kind) + ' shown: type not published</em>' : '');
+  el.innerHTML = '<i></i><b>' + L('NATO strike: {d}', {d:esc(text)}) + '</b>' + (kind ? '<em>' + L('{k} shown: type not published', {k:esc(kind)}) + '</em>' : '');
   var mp = $('map'); mp.classList.remove('quake'); void mp.offsetWidth; mp.classList.add('quake');
   over.appendChild(el);
   flashes.push(el);
@@ -925,12 +951,12 @@ function stats(){
   var wars = {};
   lines.forEach(function(fl){ wars[fl.f.war] = 1; });
   var vals = [
-    ['red', b.length, 'explosions reported'],
-    ['red', deadTo(cur), 'killed, at least'],
-    ['red', hurtTo(cur), 'injured, at least'],
-    ['', deadly.length, 'deadly explosions'],
-    ['', lastDeadly ? year(E[cur]) - lastDeadly : '–', 'years since the last deadly one'],
-    ['', Object.keys(wars).length, 'wars the lines lead to']];
+    ['red', b.length, L('explosions reported')],
+    ['red', deadTo(cur), L('killed, at least')],
+    ['red', hurtTo(cur), L('injured, at least')],
+    ['', deadly.length, L('deadly explosions')],
+    ['', lastDeadly ? year(E[cur]) - lastDeadly : '–', L('years since the last deadly one')],
+    ['', Object.keys(wars).length, L('wars the lines lead to')]];
   $('stats').innerHTML = vals.map(function(v, n){
     var ch = shown[n] != null && shown[n] !== v[1];
     return '<div class="' + v[0] + (ch ? ' ch' : '') + '"><b>' + (typeof v[1] === 'number' ? num(v[1]) : v[1]) + '</b><span>' + v[2] + '</span></div>';
@@ -940,8 +966,8 @@ function stats(){
   var dec = {};
   b.forEach(function(e){ var d = Math.floor(year(e) / 10) * 10; dec[d] = (dec[d] || 0) + (e.dead || 0); });
   var mx = Math.max(1, Math.max.apply(null, Object.keys(dec).map(function(d){ return dec[d]; }).concat(1)));
-  var h = '<div class="l" style="margin:6px 0 2px">Killed by decade, at least</div>';
-  for(var d = 1950; d <= 2020; d += 10){ h += '<div><span>' + d + 's</span><i style="width:' + Math.round((dec[d] || 0) / mx * 180) + 'px"></i>' + (dec[d] || 0) + '</div>'; }
+  var h = '<div class="l" style="margin:6px 0 2px">' + L('Killed by decade, at least') + '</div>';
+  for(var d = 1950; d <= 2020; d += 10){ h += '<div><span>' + L('{d}s', {d:d}) + '</span><i style="width:' + Math.round((dec[d] || 0) / mx * 180) + 'px"></i>' + (dec[d] || 0) + '</div>'; }
   $('decades').innerHTML = h;
 }
 // A step's videos (YouTube, no cookies; they play only when asked) and pictures, each with its credit.
@@ -958,7 +984,7 @@ function card(){
     + e.media.map(media).join('')
     + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
-    + '<p class="lbl">Step ' + (cur + 1) + ' of ' + E.length + '</p>';
+    + '<p class="lbl">' + L('Step {n} of {all}', {n:cur + 1, all:E.length}) + '</p>';
   $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
 }
 
@@ -981,8 +1007,8 @@ function drawChart(){
   [5, 10, 15].forEach(function(g){ cx.beginPath(); cx.moveTo(PAD_L, down(g)); cx.lineTo(W - PAD_R, down(g)); cx.stroke(); cx.fillText(g, 6, down(g) + 3); });
   cx.strokeStyle = '#6b7078'; cx.beginPath(); cx.moveTo(PAD_L, mid); cx.lineTo(W - PAD_R, mid); cx.stroke();
   for(var y = 1940; y <= LAST; y += 10){ cx.fillText(y, xOf(y) - 10, H - 3); }
-  cx.fillStyle = '#ff6b60'; cx.fillText('killed each year ▼', PAD_L + 4, base - 3);
-  cx.fillStyle = '#fff'; cx.fillText('running total', W - PAD_R - 66, PAD_T + 10);
+  cx.fillStyle = '#ff6b60'; cx.fillText(L('killed each year ▼'), PAD_L + 4, base - 3);
+  cx.fillStyle = '#fff'; var rt = L('running total'); cx.fillText(rt, W - PAD_R - cx.measureText(rt).width - 4, PAD_T + 10);
   // Steps above the line, a mark per step by kind; munitions by war color.
   var stack = {};
   E.forEach(function(e){
@@ -1019,7 +1045,7 @@ function drawChart(){
   var px = xOf(year(E[cur])) + bw / 2;
   cx.strokeStyle = WARN; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, PAD_T); cx.lineTo(px, base); cx.stroke();
 }
-$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> killed &nbsp;<span style="color:#ff6b60">&#9633;</span> toll a guess &nbsp;<span style="color:' + WARN + '">&#9650;</span> warning &nbsp;&#9671; NATO strike &nbsp;<span style="color:#fff">&#9135;</span> running total';
+$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> ' + L('killed') + ' &nbsp;<span style="color:#ff6b60">&#9633;</span> ' + L('toll a guess') + ' &nbsp;<span style="color:' + WARN + '">&#9650;</span> ' + L('warning') + ' &nbsp;&#9671; ' + L('NATO strike').toLowerCase() + ' &nbsp;<span style="color:#fff">&#9135;</span> ' + L('running total');
 function yearAt(ev){ var r = cv.getBoundingClientRect(); return Math.floor(FIRST + (ev.clientX - r.left - PAD_L) / (r.width - PAD_L - PAD_R) * (LAST - FIRST + 1)); }
 // The step nearest a year: the last step in or before it.
 function stepOfYear(y){ var i = 0; E.forEach(function(e){ if(year(e) <= y){ i = e.i; } }); return i; }
@@ -1029,7 +1055,7 @@ cv.addEventListener('pointermove', function(ev){
   if(dragging){ go(stepOfYear(yearAt(ev))); return; }
   var y = yearAt(ev), list = E.filter(function(e){ return year(e) === y; });
   if(y < FIRST || y > LAST){ $('tip').hidden = true; return; }
-  tip('<b>' + y + '</b><br>' + (list.length ? list.map(function(e){ return esc(e.title) + (e.dead ? ': <b style="color:#ff6b60">' + e.dead + ' killed</b>' : ''); }).join('<br>') : 'Nothing reported'), ev.clientX, ev.clientY);
+  tip('<b>' + y + '</b><br>' + (list.length ? list.map(function(e){ return esc(e.title) + (e.dead ? ': <b style="color:#ff6b60">' + L('{n} killed', {n:e.dead}) + '</b>' : ''); }).join('<br>') : L('Nothing reported')), ev.clientX, ev.clientY);
 });
 cv.addEventListener('pointerup', function(){ dragging = false; });
 cv.addEventListener('pointerleave', function(){ $('tip').hidden = true; });
@@ -1044,18 +1070,18 @@ function swatch(tier, hue){
 function legend(){
   var nWar = {}, nTier = {};
   D.flows.forEach(function(f){ nWar[f.war] = (nWar[f.war] || 0) + 1; nTier[f.tier] = (nTier[f.tier] || 0) + 1; });
-  var h = '<label><input type="checkbox" data-layer="blasts"' + (off.blasts ? '' : ' checked') + '> <span class="mk" style="background:' + RED + ';border-radius:50%"></span> Explosions at the plant <span class="lbl">(circle: killed so far)</span></label>'
-    + '<label><input type="checkbox" data-layer="flows"' + (off.flows ? '' : ' checked') + '> Lines: munitions and the aftermath</label><div class="cats">'
-    + '<div class="l">By evidence</div>'
+  var h = '<label><input type="checkbox" data-layer="blasts"' + (off.blasts ? '' : ' checked') + '> <span class="mk" style="background:' + RED + ';border-radius:50%"></span> ' + L('Explosions at the plant') + ' <span class="lbl">' + L('(circle: killed so far)') + '</span></label>'
+    + '<label><input type="checkbox" data-layer="flows"' + (off.flows ? '' : ' checked') + '> ' + L('Lines: munitions and the aftermath') + '</label><div class="cats">'
+    + '<div class="l">' + L('By evidence') + '</div>'
     + Object.keys(TIER).map(function(t){ return '<button type="button" data-cat="tier-' + t + '" aria-pressed="' + !off['tier-' + t] + '"><span class="sw" style="' + swatch(t, '#fff') + '"></span>' + TIER[t][0] + '<span class="n">' + nTier[t] + '</span></button>'; }).join('')
-    + '<div class="l">By where they lead</div>'
+    + '<div class="l">' + L('By where they lead') + '</div>'
     + Object.keys(WAR).map(function(w){ return '<button type="button" data-cat="war-' + w + '" aria-pressed="' + !off['war-' + w] + '"><span class="sw" style="background:' + WAR[w][1] + '"></span>' + WAR[w][0] + '<span class="n">' + (nWar[w] || 0) + '</span></button>'; }).join('')
-    + '</div><div class="l" style="margin-top:6px">Markers</div><div class="cats" style="margin-left:0">'
-    + '<div style="font-size:12px"><span class="mk" style="background:#fff;border-radius:50%;box-shadow:0 0 0 2px #000"></span> Serbian ammunition maker or exporter</div>'
-    + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> Country munitions passed through</div>'
-    + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> War zone</div>'
-    + '<div style="font-size:12px"><span class="mk" style="background:#4da6ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> NATO base, 1999</div></div>'
-    + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> Buildings (Overture), close up</label>' : '');
+    + '</div><div class="l" style="margin-top:6px">' + L('Markers') + '</div><div class="cats" style="margin-left:0">'
+    + '<div style="font-size:12px"><span class="mk" style="background:#fff;border-radius:50%;box-shadow:0 0 0 2px #000"></span> ' + L('Serbian ammunition maker or exporter') + '</div>'
+    + '<div style="font-size:12px"><span class="mk" style="border:2px solid #fff;border-radius:50%;box-sizing:border-box"></span> ' + L('Country munitions passed through') + '</div>'
+    + '<div style="font-size:12px"><span class="mk" style="background:#000;border:2px solid ' + RED + ';border-radius:50%;box-sizing:border-box"></span> ' + L('War zone') + '</div>'
+    + '<div style="font-size:12px"><span class="mk" style="background:#4da6ff;border:2px solid #000;border-radius:50%;box-sizing:border-box"></span> ' + L('NATO base, 1999') + '</div></div>'
+    + (D.buildings.length ? '<label><input type="checkbox" data-layer="buildings"' + (off.buildings ? '' : ' checked') + '> ' + L('Buildings (Overture), close up') + '</label>' : '');
   $('key').innerHTML = h;
 }
 $('key').addEventListener('change', function(ev){ var l = ev.target.dataset.layer; if(l){ off[l] = !ev.target.checked; refresh(); } });
@@ -1079,14 +1105,14 @@ function stepHtml(e, mark){
 }
 function placeHtml(k){
   var list = stepsAt(k), p = P[k];
-  var dead = k === 'baric' ? '<p><b style="color:#ff6b60">' + num(deadTo(cur)) + '</b> killed and <b style="color:#ff6b60">' + num(hurtTo(cur)) + '</b> injured in explosions here to ' + year(E[cur]) + ', at least.</p>' : '';
+  var dead = k === 'baric' ? '<p>' + L('<b style="color:#ff6b60">{d}</b> killed and <b style="color:#ff6b60">{h}</b> injured in explosions here to {y}, at least.', {d:num(deadTo(cur)), h:num(hurtTo(cur)), y:year(E[cur])}) + '</p>' : '';
   return '<h3>' + esc(p.name) + '</h3>' + (p.note ? '<p class="lbl">' + esc(p.note) + '</p>' : '') + dead
-    + (list.length ? list.map(function(e){ return stepHtml(e); }).join('') : '<p>Nothing here yet.</p>');
+    + (list.length ? list.map(function(e){ return stepHtml(e); }).join('') : '<p>' + L('Nothing here yet.') + '</p>');
 }
 // A line: its own label and evidence, then every step that drew lines to the same war, newest first.
 function flowHtml(fl){
   var same = E.filter(function(e){ return e.i <= cur && e.flows.some(function(o){ return o.f.war === fl.f.war && o.on(); }); }).reverse();
-  return '<h3 style="color:' + fl.hue + '">' + esc(fl.f.label) + '</h3><p class="lbl">' + esc(TIER[fl.f.tier][0]) + ' · ' + esc(WAR[fl.f.war][0]) + '</p><p>Route: ' + fl.f.legs.map(function(k){ return esc(P[k].name); }).join(' → ') + '</p>'
+  return '<h3 style="color:' + fl.hue + '">' + esc(fl.f.label) + '</h3><p class="lbl">' + esc(TIER[fl.f.tier][0]) + ' · ' + esc(WAR[fl.f.war][0]) + '</p><p>' + L('Route:') + ' ' + fl.f.legs.map(function(k){ return esc(P[k].name); }).join(' → ') + '</p>'
     + same.map(function(e){ return stepHtml(e, e === fl.ev); }).join('');
 }
 var detKey = '';
@@ -1097,7 +1123,7 @@ function placeList(){
   var key = ks.join() + cur + pinned;
   if(key === listKey){ return; }
   listKey = key;
-  var KINDS = [['plant', 'The plant'], ['maker', 'Serbian makers and exporters'], ['hub', ''], ['via', 'Countries munitions passed through'], ['war', 'War zones'], ['heard', 'Where the 2026 blasts were felt'], ['hospital', 'Hospitals'], ['shelter', 'Evacuees'], ['base', 'NATO bases, 1999']];
+  var KINDS = [['plant', L('The plant')], ['maker', L('Serbian makers and exporters')], ['hub', ''], ['via', L('Countries munitions passed through')], ['war', L('War zones')], ['heard', L('Where the 2026 blasts were felt')], ['hospital', L('Hospitals')], ['shelter', L('Evacuees')], ['base', L('NATO bases, 1999')]];
   var h = '';
   KINDS.forEach(function(kd){
     var mine = ks.filter(function(k){ return P[k].kind === kd[0] || kd[0] === 'maker' && P[k].kind === 'hub'; });
@@ -1115,7 +1141,7 @@ $('placeList').addEventListener('mouseover', function(ev){
   if(b && !pinned){ detKey = ''; $('detIn').innerHTML = placeHtml(b.dataset.place); }
 });
 $('placeList').addEventListener('click', function(ev){ var b = ev.target.closest('[data-place]'); if(b){ pinPlace(b.dataset.place); } });
-function backBtn(){ return '<p><button type="button" id="unpin">&#9654; Back to story</button></p>'; }
+function backBtn(){ return '<p><button type="button" id="unpin">&#9654; ' + L('Back to story') + '</button></p>'; }
 function wireBack(){ $('unpin').onclick = function(){ unpin(); showTab('tabNow'); setFollow(true); setPlaying(true); }; }
 // A click pins a place: the story pauses, the camera goes there, its list stays until Play.
 function pinPlace(k){
@@ -1158,7 +1184,7 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
   if(hit.id.flow != null){
     var fl = flows[hit.id.flow];
     if(!pinned){ hotEvent = fl.ev.i; det('f:' + fl.k + cur, function(){ return flowHtml(fl); }); }
-    tip('<b style="color:' + fl.hue + '">' + esc(fl.f.label) + '</b><br>' + esc(when(fl.ev)) + ' · ' + esc(TIER[fl.f.tier][0]) + '<br><span class="lbl">Click to keep the details</span>', x, y);
+    tip('<b style="color:' + fl.hue + '">' + esc(fl.f.label) + '</b><br>' + esc(when(fl.ev)) + ' · ' + esc(TIER[fl.f.tier][0]) + '<br><span class="lbl">' + L('Click to keep the details') + '</span>', x, y);
     return;
   }
   if(hit.id.place){
@@ -1251,7 +1277,7 @@ function stepGlide(t){
 // --- Playback ----------------------------------------------------------------------------
 
 var speed = dock.speed($('play'));
-function setPlaying(on){ playing = on; $('play').innerHTML = on ? '&#10074;&#10074; Pause' : '&#9654; ' + (pinned ? 'Back to story' : 'Play'); }
+function setPlaying(on){ playing = on; $('play').innerHTML = on ? '&#10074;&#10074; ' + L('Pause') : '&#9654; ' + L(pinned ? 'Back to story' : 'Play'); }
 $('play').onclick = function(){
   if(!playing && s >= total - 0.01){ s = 0; cur = -1; }
   if(!playing && pinned){ unpin(); setFollow(true); }
@@ -1419,20 +1445,20 @@ $('nav').addEventListener('click', function(ev){ var b = ev.target.closest('[dat
 function say(t){ $('note').textContent = t; $('note').hidden = false; setTimeout(function(){ $('note').hidden = true; }, 4000); }
 var meEnt = null;
 $('me').onclick = function(){
-  if(!navigator.geolocation){ say('Could not get your location.'); return; }
+  if(!navigator.geolocation){ say(L('Could not get your location.')); return; }
   navigator.geolocation.getCurrentPosition(function(p){
     var pos = C.Cartesian3.fromDegrees(p.coords.longitude, p.coords.latitude);
     if(meEnt){ viewer.entities.remove(meEnt); }
     meEnt = viewer.entities.add({position:pos, point:{pixelSize:12, color:C.Color.fromCssColorString('#2f80ed'), outlineColor:C.Color.WHITE, outlineWidth:3, disableDepthTestDistance:Infinity}});
     setFollow(false);
     viewer.camera.flyToBoundingSphere(new C.BoundingSphere(pos, 0), {offset:new C.HeadingPitchRange(0, C.Math.toRadians(-90), 4e6), duration:2});
-    say('That is you. Press Follow to go back.');
-  }, function(){ say('Could not get your location.'); });
+    say(L('That is you. Press Follow to go back.'));
+  }, function(){ say(L('Could not get your location.')); });
 };
 
 // --- About, layout, start -------------------------------------------------------------
 
-$('srcTable').innerHTML = '<tr><th>When</th><th>Step</th><th>Sources</th></tr>' + E.map(function(e){
+$('srcTable').innerHTML = '<tr><th>' + L('When') + '</th><th>' + L('Step') + '</th><th>' + L('Sources') + '</th></tr>' + E.map(function(e){
   return '<tr><td>' + esc(when(e)) + '</td><td>' + esc(e.title) + '</td><td>' + e.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join('<br>') + '</td></tr>';
 }).join('');
 $('aboutBtn').onclick = function(){ $('about').style.display = 'flex'; $('closeAbout').focus(); };
