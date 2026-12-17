@@ -254,7 +254,7 @@ var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry t
 var FINISH_SHARE = 0.08, CLUSTER_SHARE = 0.35;
 // Munitions land: once a step's lines reach a war zone, the camera dives into it, low and tilted,
 // as a shell would. The first time a zone is reached only.
-var ORBIT_DEG_S = 5;                               // the slow circle round the plant
+var ORBIT_DEG_S = 5, SITE_M = 6000;                 // below this camera height, Plant A and B are named                               // the slow circle round the plant
 var DIVE_KM = 0.6, DIVE_PITCH = -24, DIVE_HOLD_S = 2;                              // but every step holds this long after the camera's turn
 var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
@@ -529,6 +529,8 @@ function labelled(){
   var focus = hotEvent != null ? hotEvent : cur;
   // At the end: the plant and every war zone, the story's two ends.
   if(lastStep() && hotEvent == null){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'war' && reached(k)){ on[k] = true; } }); return on; }
+  // Close to the plant: its two parts, as BIRN describes them.
+  if(viewer.camera.positionCartographic.height < SITE_M){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'site'){ on[k] = true; } }); }
   var ev = E[focus];
   on[ev.place] = true;
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
@@ -650,11 +652,12 @@ function placeOver(){
     // While the crosshair pulses, its own name stands in for the label.
     var hide = k !== 'baric' && pulsing() && hlKey === k;
     if(tagged[k]){ hide = true; }               // its line's tag already names it
-    if(hide || !on[k] || (k !== 'baric' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
+    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
-    var txt = k === 'baric' ? 'Prva Iskra – Namenska<small>explosives plant, Barič</small>' : esc(p.name);
+    var txt = k === 'baric' ? 'Prva Iskra – Namenska<small>explosives plant, Barič</small>'
+      : p.kind === 'site' ? esc(p.name.replace(/ \(.*/, '')) + '<small>' + (k === 'planta' ? 'containers and dryer T3, per BIRN' : 'behind earth berms, per BIRN') + '; position inferred</small>' : esc(p.name);
     var now = k === E[cur].place;
     if(el.dataset.t !== txt || el.now !== now){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.now = now; el.size = null; }
     el.style.display = 'block';

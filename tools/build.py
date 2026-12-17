@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
 
 KINDS = {'history', 'blast', 'attack', 'flow', 'warning', 'response', 'claim'}
-PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter', 'base'}
+PLACE_KINDS = {'plant', 'maker', 'hub', 'via', 'war', 'heard', 'hospital', 'shelter', 'base', 'site'}
 TIERS = {'record', 'reported', 'unverified'}
 WARS = {'industry', 'iraniraq', 'syria', 'yemen', 'myanmar', 'ukraine', 'gaza', 'sudan', 'heard', 'injured', 'evacuated', 'nato'}
 COORD_DP = 6                 # footprint coordinates: about 10 cm
