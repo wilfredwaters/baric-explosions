@@ -817,6 +817,8 @@ function placeOver(){
     // While the crosshair pulses, its own name stands in for the label.
     var hide = k !== 'baric' && pulsing() && hlKey === k;
     if(tagged[k]){ hide = true; }               // its line's tag already names it
+    // During an attack run the plant's labels would only clutter the blast.
+    if(run && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k)){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
