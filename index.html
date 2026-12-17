@@ -114,11 +114,14 @@ a{color:#8fc1ff}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
 .strike{position:absolute;left:0;top:0;pointer-events:none}
-.strike i{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd166 22%,rgba(255,90,0,.75) 48%,rgba(255,59,48,0) 70%);animation:boom 1.4s ease-out forwards}
-.strike b{position:absolute;left:0;top:-74px;transform:translateX(-50%);font:700 15px sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;animation:strikeText 2.8s forwards}
+.strike i{position:absolute;left:-80px;top:-80px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd166 22%,rgba(255,90,0,.75) 48%,rgba(255,59,48,0) 70%);animation:boom 1.4s ease-out forwards}
+.strike em{position:absolute;left:0;top:-70px;transform:translateX(-50%);font:italic 12px sans-serif;color:#fff;text-shadow:0 0 4px #000;white-space:nowrap;animation:strikeText 2.8s forwards}
+.strike b{position:absolute;left:0;top:-92px;transform:translateX(-50%);font:700 15px sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap;animation:strikeText 2.8s forwards}
 @keyframes boom{0%{transform:scale(.1);opacity:1}60%{opacity:.9}100%{transform:scale(2.6);opacity:0}}
 @keyframes strikeText{0%,75%{opacity:1}100%{opacity:0}}
 .shake{animation:shake .55s}
+#map.quake canvas{animation:quake .6s}
+@keyframes quake{0%,100%{transform:none}15%{transform:translate(-9px,5px)}30%{transform:translate(8px,-6px)}45%{transform:translate(-6px,-4px)}60%{transform:translate(5px,4px)}80%{transform:translate(-2px,2px)}}
 /* Distance tags on the lines to where the blasts were heard. */
 .dist{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:700 16px/1.1 -apple-system,'Segoe UI',Arial,sans-serif;
   color:#000;background:#ff7b00;padding:3px 7px;border-radius:3px;box-shadow:0 0 0 1.5px #000}
@@ -296,8 +299,16 @@ var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
 var NEAR_KM = 150, NEAR_FIT = 3.2, NEAR_MIN_KM = 14;  // near steps: from above, every end just in frame
 // NATO's strikes on the plant, as the step's sources date them. After the lines
 // draw, the camera closes on the plant and each strike flashes in turn.
-var STRIKES = {nato:['Night of 18–19 April 1999', '24–25 April 1999', '13–14 May 1999']}, STRIKE_GAP_S = 2.4;
-var STRIKE_VIEW_KM = 9, STRIKE_PITCH = -60;                                 // a step whose lines all stay this close is shown close up
+var STRIKES = {nato:['Night of 18–19 April 1999', '24–25 April 1999', '13–14 May 1999']};
+// Each strike is an attack run seen from beside the plant: a craft from one of the bases comes in low along its
+// line and the blast goes off as it reaches the plant. Which aircraft struck is unpublished; the types shown are
+// those each base is known for, and the caption says so.
+var RUN_FROM = ['aviano', 'adriatic', 'whiteman'];   // the base whose craft flies each strike's run, in order
+var RUN_S = 4.2, RUN_HIT = 0.72;                      // each run's length; the share of it at which the craft is over the plant
+var RUN_IN_KM = 6, RUN_OUT_KM = 4;                   // the run starts this far out and ends this far past
+var RUN_ALT_M = [900, 250, 800];                    // height in, over the plant, out (a missile ends in the ground)
+var RUN_VIEW = {km:6.5, pitch:-10, turn:-90, aim_km:1.5};   // aim: this far up the run from the plant         // camera: beside the run, looking across it (degrees off its bearing)
+var RUN_NAMES = {f16:'F-16', tomahawk:'Tomahawk', b52:'B-52', b2:'B-2'};
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
 var WAR = {
@@ -390,7 +401,7 @@ E.forEach(function(e){
   e.ride = !!(e.finish && !e.finish.close && e.dive);
   if(e.ride){ d += RIDE_S - DRAW_S; }
   if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
-  if(STRIKES[e.id]){ d += GLIDE_S + STRIKES[e.id].length * STRIKE_GAP_S + 1; }
+  if(STRIKES[e.id]){ d += STRIKES[e.id].length * RUN_S + 1.5; }
   if(QUIET[e.kind]){ d /= 2; }
   if(D.flows.some(function(f){ return f.event === e.id && f.tag; })){ d += TAG_HOLD_S; }
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
@@ -584,6 +595,44 @@ Object.keys(nodeFirst).forEach(function(k){
     show:new C.CallbackProperty(function(){ return reached(k) && seen(at); }, false)}}).place = k;
 });
 // A place is on the map once a flow the filters show has reached it.
+// --- Attack runs on the plant (NATO, 1999) -------------------------------------------------------
+var run = null;                                       // {n: which strike, f: share of its run}, while one plays
+var RUNS = RUN_FROM.map(function(from){
+  var f = D.flows.filter(function(x){ return x.legs[0] === from && x.craft; })[0];
+  if(!f){ return null; }
+  var g = new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(P[from].lon, P[from].lat), C.Cartographic.fromDegrees(PLANT.lon, PLANT.lat));
+  return {craft:f.craft, bearing:g.endHeading, missile:f.craft === 'tomahawk'};
+});
+var plantFrame = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat, 0));
+// Where the craft is at share f of run r: on the run's bearing through the plant, height easing in, over, out.
+function runAt(r, f){
+  var t = f / RUN_HIT, d, h;                          // d: metres before the plant (negative: past it)
+  if(t <= 1){ d = RUN_IN_KM * 1000 * (1 - t); h = r.missile ? RUN_ALT_M[1] * (1 - t) : RUN_ALT_M[1] + (RUN_ALT_M[0] - RUN_ALT_M[1]) * (1 - t) * (1 - t); }
+  else { var o = (f - RUN_HIT) / (1 - RUN_HIT); d = -RUN_OUT_KM * 1000 * o; h = RUN_ALT_M[1] + (RUN_ALT_M[2] - RUN_ALT_M[1]) * o * o; }
+  var e = Math.sin(r.bearing), n = Math.cos(r.bearing);
+  return C.Matrix4.multiplyByPoint(plantFrame, new C.Cartesian3(-e * d, -n * d, h), new C.Cartesian3());
+}
+function runView(n){
+  var r = RUNS[n];
+  var aim = r ? C.Cartographic.fromCartesian(C.Matrix4.multiplyByPoint(plantFrame, new C.Cartesian3(-Math.sin(r.bearing) * RUN_VIEW.aim_km * 1000, -Math.cos(r.bearing) * RUN_VIEW.aim_km * 1000, 0), new C.Cartesian3())) : null;
+  return {lon:aim ? C.Math.toDegrees(aim.longitude) : PLANT.lon, lat:aim ? C.Math.toDegrees(aim.latitude) : PLANT.lat, km:RUN_VIEW.km, pitch:RUN_VIEW.pitch, heading:r ? C.Math.toDegrees(r.bearing) + RUN_VIEW.turn : 0};
+}
+RUNS.forEach(function(r, n){
+  if(!r){ return; }
+  var c = CRAFT[r.craft], live = function(){ return run && run.n === n && (!r.missile || run.f < RUN_HIT); };
+  viewer.entities.add({
+    position:new C.CallbackProperty(function(){ return run && run.n === n ? runAt(r, run.f) : plantAt; }, false),
+    orientation:new C.CallbackProperty(function(){
+      if(!(run && run.n === n)){ return C.Quaternion.IDENTITY; }
+      var a = runAt(r, run.f), b = runAt(r, Math.min(0.999, run.f + 0.01)), v = C.Cartesian3.subtract(b, a, new C.Cartesian3());
+      if(C.Cartesian3.magnitude(v) < 1e-6){ return C.Quaternion.IDENTITY; }
+      var q = C.Quaternion.fromRotationMatrix(C.Transforms.rotationMatrixFromPositionVelocity(a, C.Cartesian3.normalize(v, v)));
+      return C.Quaternion.normalize(q, q);
+    }, false),
+    model:{uri:c.uri, scale:c.m, minimumPixelSize:c.px ? 140 : 110, color:CRAFT_BODY, colorBlendMode:C.ColorBlendMode.MIX,
+      colorBlendAmount:0.75, silhouetteColor:C.Color.fromCssColorString(WAR.nato[1]), silhouetteSize:2,
+      show:new C.CallbackProperty(live, false)}});
+});
 function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
 
 // --- HTML over the globe: the plant's toll, labels, the crosshair ----------------
@@ -819,10 +868,11 @@ function placeOver(){
 scene.postRender.addEventListener(placeOver);
 // A strike: a flash at the plant with its date, and the plant's marks shake.
 var flashes = [];
-function strike(text){
+function strike(text, kind){
   var el = document.createElement('div');
   el.className = 'strike';
-  el.innerHTML = '<i></i><b>NATO strike: ' + esc(text) + '</b>';
+  el.innerHTML = '<i></i><b>NATO strike: ' + esc(text) + '</b>' + (kind ? '<em>' + esc(kind) + ' shown: type not published</em>' : '');
+  var mp = $('map'); mp.classList.remove('quake'); void mp.offsetWidth; mp.classList.add('quake');
   over.appendChild(el);
   flashes.push(el);
   [toll, labels.baric].forEach(function(m){ if(m){ m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); } });
@@ -1205,7 +1255,8 @@ function setDone(i, drawing){ flows.forEach(function(fl){ fl.done = fl.ev.i < i 
 function enter(i, animate){
   var was = cur;
   ended = false;
-  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = false; E[i].dove = false; E[i].stageAt = 0; }
+  run = null;
+  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
@@ -1263,9 +1314,11 @@ scene.preRender.addEventListener(function(){
   // Strikes: close on the plant once the lines are drawn, then flash each in turn.
   var hits = STRIKES[E[i].id];
   if(hits){
-    if(follow && u >= back && !E[i].closed){ E[i].closed = true; glideTo({lon:PLANT.lon, lat:PLANT.lat, km:STRIKE_VIEW_KM, pitch:STRIKE_PITCH}); }
-    var due = Math.floor((u - back - GLIDE_S) / STRIKE_GAP_S) + 1;
-    while(E[i].fired < Math.min(due, hits.length)){ strike(hits[E[i].fired]); E[i].fired++; }
+    var rn = Math.floor((u - back) / RUN_S), rf = (u - back) / RUN_S - rn;
+    run = u >= back && rn < hits.length ? {n:rn, f:rf} : null;
+    if(run && follow && E[i].closed !== rn){ E[i].closed = rn; glideTo(runView(rn)); }
+    var due = u < back ? 0 : Math.min(hits.length, Math.floor((u - back) / RUN_S - RUN_HIT) + 1);
+    while(E[i].fired < due){ var rk = RUNS[E[i].fired]; strike(hits[E[i].fired], rk && RUN_NAMES[rk.craft]); E[i].fired++; }
   }
   // The end: every line, the globe around the plant, the summary.
   if(inIntro(i)){
