@@ -8,14 +8,14 @@ Where every input came from, how the output was made, and how to check it. Writt
 |---|---|---|---|
 | `data/events.csv` | 33 steps, 1938–2026, each with its sources (title and link). Written by hand from the articles linked in it, read 16 Dec 2026 | 16 Dec 2026 | `06528a732a9ac287deffe8eb0fd2a9fc16b801c2c935089404ae426421751c0a` |
 | `data/flows.csv` | 38 lines: route, evidence tier, war | 16 Dec 2026 | `8f5d874018b3b4846fc2d2b0a160885547ccd9abd7f8e70581d51d1d7ae5f3da` |
-| `data/places.csv` | 41 places. Countries marked by their capitals; fronts and provinces approximate (see the note column) | 16 Dec 2026 | `cd1249614bb80f3ea1dac9df76dc7d4e3a4fa2ead82eafee3277ecc5bd0e9493` |
+| `data/places.csv` | 41 places. Countries marked by their capitals; fronts and provinces approximate (see the note column) | 16 Dec 2026 | `9044f778224107f23ddbe71106f47b2a4a0b28744256ba263d1c92b6eab1cdcb` |
 | `data/overture_plant.csv` | Overture Maps buildings, release `2026-11-18.0`, a 3 x 3 km box around the plant | 16 Dec 2026 | `fc786831ff2a2977377d0f1bcbcdc316e402ddfaa900cd836dd97ae4f9421442` |
 | `data/plant_boundary.geojson` | Plant outline, OpenStreetMap relation 23093542 (API `relation/23093542/full`) | 17 Dec 2026 | `ec7c30bc7e2d7858e191ded2fcd63b669155f6ada0a17ed4de3d8b55883e49d8` |
 
 The plant's outline is OpenStreetMap relation 23093542, "Прва Искра" (two blocks, 16 and 41 ha; tagged
 damaged by explosion, 12 Dec 2026), © OpenStreetMap contributors, ODbL. Block names A and B follow
 Wikimedia Commons File:Map_of_Prva_iskra.svg (ImStevan, CC BY-SA 4.0). The plant's marker is at
-44.65733 N, 20.25182 E, inside block B. Only Overture buildings whose center lies inside the outline
+44.65741 N, 20.25652 E, the area-weighted center of blocks A and B together (it falls in the west half of block A). Only Overture buildings whose center lies inside the outline
 are drawn (227 of 3,526); the rest of the 3 x 3 km box is the village.
 
 ## Sources that could not be read or confirmed

@@ -111,6 +111,7 @@ a{color:#8fc1ff}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
+.toll s{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;white-space:nowrap;text-decoration:none;font:700 11px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 .hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
 .hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
@@ -302,7 +303,8 @@ var LANDMARKS = [
   [L('Sava'), 44.663, 20.275, 1500, 4e4]];                 // below this camera height, blocks A and B are named                               // the slow circle round the plant
 // A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
 // below and ahead of it, then dives into the ground soon after the line lands.
-var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0.6;
+// No pause at the landing: the camera keeps going, straight down, faster and faster, like a falling munition.
+var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0, FALL_S = 1.1;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
 // struck Barič, which are unpublished.
@@ -702,7 +704,7 @@ over.id = 'over';
 $('map').appendChild(over);
 var toll = document.createElement('div');
 toll.className = 'toll';
-toll.innerHTML = '<i></i><b></b>';
+toll.innerHTML = '<i></i><b></b><s>' + L('Deaths so far:') + '</s>';
 over.appendChild(toll);
 toll.onmouseenter = toll.onmousemove = function(ev){ tip('<b>' + esc(P.baric.name) + '</b><br>' + L('{n} killed in explosions to {y}, at least', {n:num(deadTo(cur)), y:year(E[cur])}), ev.clientX, ev.clientY); if(!pinned){ det('p:baric' + cur, function(){ return placeHtml('baric'); }); } };
 toll.onmouseleave = function(){ $('tip').hidden = true; };
@@ -910,7 +912,7 @@ function placeOver(){
     toll.style.display = 'block';
     toll.style.width = toll.style.height = 2 * r + 'px';
     toll.style.transform = 'translate(' + Math.round(w.x - r) + 'px,' + Math.round(w.y - r) + 'px)';
-    toll.lastChild.textContent = dead;
+    toll.querySelector('b').textContent = dead;
     boxes.push([w.x - r, w.y - r, w.x + r, w.y + r]);
   } else {
     toll.style.display = 'none';
@@ -1065,7 +1067,7 @@ function stats(){
 var YT_EMBED = 'https://www.youtube-nocookie.com/embed/';
 function media(m){
   if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
-  if(m.clip){ return '<div class="vid"><video src="' + esc(m.clip) + '" controls muted playsinline preload="metadata"></video></div><div class="vlab"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + esc(m.label) + '</a></div>'; }
+  if(m.clip){ return '<div class="vid"><video src="' + esc(m.clip) + '" controls muted autoplay playsinline preload="auto"></video></div><div class="vlab"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + esc(m.label) + '</a></div>'; }
   return '<a class="pic" href="' + esc(m.link) + '" target="_blank" rel="noopener"><img src="' + esc(m.image) + '" alt="' + esc(m.label) + '" loading="lazy"></a><div class="vlab">' + esc(m.label) + '</div>';
 }
 function card(){
@@ -1076,6 +1078,7 @@ function card(){
     + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
     + '<p class="lbl">' + L('Step {n} of {all}', {n:cur + 1, all:E.length}) + '</p>';
+  $('card').querySelectorAll('video').forEach(function(v){ var p = v.play(); if(p){ p.catch(function(){}); } });
   $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
 }
 
@@ -1348,16 +1351,17 @@ function lookNow(){
 }
 // The point below the camera moves along the great circle while the camera climbs over the
 // middle, to at least CLIMB of the distance: the region shows on the way.
-function glideTo(v){
+function glideTo(v, fall){
   var a = lookNow(), path = new C.EllipsoidGeodesic(new C.Cartographic(a.lon, a.lat), C.Cartographic.fromDegrees(v.lon, v.lat));
   // Heading turns the short way round; most views face north.
   var h1 = v.heading != null ? C.Math.toRadians(v.heading) : v === VIEWS.plant ? a.heading : 0, dh = C.Math.negativePiToPi(h1 - a.heading);
-  glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), h0:a.heading, dh:dh, top:path.surfaceDistance * CLIMB, from:performance.now()};
+  glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), h0:a.heading, dh:dh, top:fall ? 0 : path.surfaceDistance * CLIMB, from:performance.now(), dur:fall ? FALL_S : GLIDE_S, fall:!!fall};
 }
 function stepGlide(t){
   if(!glide){ return; }
   if(!follow){ glide = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); return; }
-  var g = glide, x = Math.min(1, (t - g.from) / 1000 / GLIDE_S), f = x * x * (3 - 2 * x);
+  // A fall starts at speed and accelerates into the ground; a glide eases in and out.
+  var g = glide, x = Math.min(1, (t - g.from) / 1000 / g.dur), f = g.fall ? x * (0.4 + 0.6 * x) : x * x * (3 - 2 * x);
   var c = g.path.surfaceDistance > 1 ? g.path.interpolateUsingFraction(f) : g.path.start;
   var r = g.r0 + (g.r1 - g.r0) * f;
   r += Math.max(0, g.top - r) * Math.sin(Math.PI * f);
@@ -1440,7 +1444,7 @@ scene.preRender.addEventListener(function(){
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
   // The dive, after the lines (and any close-up) are drawn.
   var diveAt = E[i].ride ? back + GLIDE_S + RIDE_S + RIDE_LAND_S : back + (E[i].finish || E[i].split ? GLIDE_S + DRAW_S : 0) + 0.4;
-  if(E[i].dive && follow && u >= diveAt && !E[i].dove){ E[i].dove = true; var z = P[E[i].dive]; glideTo({lon:z.lon, lat:z.lat, km:DIVE_KM, pitch:DIVE_PITCH, heading:E[i].ride ? C.Math.toDegrees(E[i].rideHd) : null}); }
+  if(E[i].dive && follow && u >= diveAt && !E[i].dove){ E[i].dove = true; var z = P[E[i].dive]; glideTo({lon:z.lon, lat:z.lat, km:DIVE_KM, pitch:DIVE_PITCH, heading:E[i].ride ? C.Math.toDegrees(E[i].rideHd) : null}, E[i].ride); }
   // Strikes: close on the plant once the lines are drawn, then flash each in turn.
   var hits = STRIKES[E[i].id];
   if(hits){

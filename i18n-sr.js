@@ -71,6 +71,7 @@ window.SR = {
   "Plant outline (OpenStreetMap)": "Obris fabrike (OpenStreetMap)",
   "Block A": "Blok A",
   "Block B": "Blok B",
+  "Deaths so far:": "Poginulih do sada:",
   "<b style=\"color:#ff6b60\">{d}</b> killed and <b style=\"color:#ff6b60\">{h}</b> injured in explosions here to {y}, at least.": "<b style=\"color:#ff6b60\">{d}</b> poginulih i <b style=\"color:#ff6b60\">{h}</b> povređenih u eksplozijama ovde do {y}, najmanje.",
   "Nothing here yet.": "Ovde još ničega nema.",
   "Route:": "Ruta:",
