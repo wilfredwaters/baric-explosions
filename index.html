@@ -787,12 +787,50 @@ function boxInRing(b, r){
   for(var i = 0; i < r.length - 1; i++){ for(var k = 0; k < 4; k++){ if(crosses(r[i], r[i + 1], cs[k], cs[(k + 1) % 4])){ return true; } } }
   return false;
 }
+// The lines drawn on screen, refreshed each frame: no label, tag or name sits across one.
+var arcSegs = [], ARC_PAD = 3;
+function projectArcs(){
+  arcSegs = [];
+  flows.forEach(function(fl){
+    if(!(fl.on() && lit(fl.ev) && fl.done > 0)){ return; }
+    fl.legs.forEach(function(leg){
+      var sh = leg.shown();
+      if(sh <= 0){ return; }
+      var last = leg.pts.length - 1, n = Math.round(sh * last), step = Math.max(1, Math.floor(last / 48)), prev = null;
+      for(var j = 0; ; j = Math.min(n, j + step)){
+        var p = leg.pts[j], w = seen(p) && C.SceneTransforms.worldToWindowCoordinates(scene, p);
+        if(w && prev){ arcSegs.push([prev.x, prev.y, w.x, w.y]); }
+        prev = w || null;
+        if(j >= n){ break; }
+      }
+    });
+  });
+}
+// Does segment g = [x0, y0, x1, y1] touch box b = [x0, y0, x1, y1]?
+function segHitsBox(g, b){
+  if(Math.max(g[0], g[2]) < b[0] || Math.min(g[0], g[2]) > b[2] || Math.max(g[1], g[3]) < b[1] || Math.min(g[1], g[3]) > b[3]){ return false; }
+  if(g[0] > b[0] && g[0] < b[2] && g[1] > b[1] && g[1] < b[3] || g[2] > b[0] && g[2] < b[2] && g[3] > b[1] && g[3] < b[3]){ return true; }
+  var cs = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+  for(var k = 0; k < 4; k++){ if(crosses([g[0], g[1]], [g[2], g[3]], cs[k], cs[(k + 1) % 4])){ return true; } }
+  return false;
+}
+function hitsArc(b){ var p = [b[0] - ARC_PAD, b[1] - ARC_PAD, b[2] + ARC_PAD, b[3] + ARC_PAD]; return arcSegs.some(function(g){ return segHitsBox(g, p); }); }
+// Leaders: none crosses another, none runs through a label, and no label sits on a leader, as the viewer sees them.
+// May box b go here, with its leader lead (or null)?
+function clearOf(b, lead, boxes){
+  if(boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ return false; }
+  if(leaders.some(function(l){ return segHitsBox(l, b); })){ return false; }
+  if(!lead){ return true; }
+  if(leaders.some(function(l){ return crosses([l[0], l[1]], [l[2], l[3]], [lead[0], lead[1]], [lead[2], lead[3]]); })){ return false; }
+  return !boxes.some(function(o){ return segHitsBox(lead, [o[0] + 1, o[1] + 1, o[2] - 1, o[3] - 1]); });
+}
 function offPx(){ return NARROW.matches ? 24 : OFF_PX; }
 function maxLead(){ return NARROW.matches ? 70 : 260; }
 // A box (with its leader from x, y) fits: inside the map top to bottom, leader short enough.
 function fits(b, x, y){
   if(b[1] < EDGE_PX - LAB_PAD || b[3] > over.clientHeight - EDGE_PX + LAB_PAD){ return false; }
   if(outlineScreen.some(function(r){ return boxInRing(b, r); })){ return false; }
+  if(hitsArc(b)){ return false; }
   var nx = Math.max(b[0], Math.min(b[2], x)), ny = Math.max(b[1], Math.min(b[3], y));
   return Math.hypot(nx - x, ny - y) <= maxLead();
 }
@@ -879,7 +917,7 @@ function onScreen(p){
 }
 var tagged = {};                                   // places named by a tag on screen
 // Count tags stand off the lines: below each line's end, on the outer side of the group, with a leader.
-var TAG_ROWS = [1, 2, 3, 4, 0, -1, -2], TAG_OUT_PX = 14;
+var TAG_ROWS = [1, 2, 3, 4, 0, -1, -2, -3, -4, 5, 6], TAG_OUT_PX = [14, 60, 120];
 function placeTags(boxes){
   tagged = {};
   var ends = flows.filter(function(fl){ return fl.f.tag && fl.on() && fl.ev.i === (hotEvent != null ? hotEvent : cur) && fl.done >= TAG_AT; }).map(function(fl){
@@ -902,18 +940,22 @@ function placeTags(boxes){
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     // Never over another tag or label: the first free row above or below, with a leader to the line.
-    var bw = el.size[0], bh = el.size[1], spot = null, row = 0, side = w.x < mid ? -1 : 1;
-    var rows = fl.f.tag ? TAG_ROWS : ROWS;
-    for(var r = 0; r < rows.length && !spot; r++){
-      var x = fl.f.tag ? (side > 0 ? w.x + TAG_OUT_PX : w.x - TAG_OUT_PX - bw) : w.x - bw / 2;
-      var y = w.y - bh / 2 + rows[r] * (bh + LAB_GAP);
+    // Count tags: own side first, then the other, near the end first, then farther out. Distance tags: centered, a row up or down.
+    var bw = el.size[0], bh = el.size[1], spot = null, row = 0, pref = w.x < mid ? -1 : 1, side = pref, lead = null;
+    var tries = [];
+    if(fl.f.tag){ [pref, -pref].forEach(function(sd){ TAG_OUT_PX.forEach(function(out){ TAG_ROWS.forEach(function(rw){ tries.push([sd, out, rw]); }); }); }); }
+    else { ROWS.forEach(function(rw){ tries.push([0, 0, rw]); }); }
+    for(var r = 0; r < tries.length && !spot; r++){
+      var sd = tries[r][0], rw = tries[r][2];
+      var x = fl.f.tag ? (sd > 0 ? w.x + tries[r][1] : w.x - tries[r][1] - bw) : w.x - bw / 2;
+      var y = w.y - bh / 2 + rw * (bh + LAB_GAP);
       x = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, x)); y = Math.max(EDGE_PX, Math.min(over.clientHeight - bh - EDGE_PX, y));
       var b = [x, y, x + bw, y + bh];
-      if(fits(b, w.x, w.y) && !boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = rows[r]; }
+      var ld = fl.f.tag ? [w.x, w.y, sd > 0 ? b[0] : b[2], (b[1] + b[3]) / 2] : rw ? [w.x, w.y, w.x, rw < 0 ? b[3] : b[1]] : null;
+      if(fits(b, w.x, w.y) && clearOf(b, ld, boxes)){ spot = b; row = rw; side = sd; lead = ld; }
     }
     if(!spot){ el.style.display = 'none'; return; }
-    if(fl.f.tag){ leaders.push([w.x, w.y, side > 0 ? spot[0] : spot[2], (spot[1] + spot[3]) / 2]); }
-    else if(row){ leaders.push([w.x, w.y, w.x, row < 0 ? spot[3] : spot[1]]); }
+    if(lead){ leaders.push(lead); }
     if(fl.f.tag){ tagged[fl.f.legs[fl.f.legs.length - 1]] = true; }
     el.style.transform = 'translate(' + Math.round(spot[0]) + 'px,' + Math.round(spot[1]) + 'px)';
     boxes.push(spot);
@@ -922,7 +964,13 @@ function placeTags(boxes){
 function placeOver(){
   leaders = [];
   projectOutline();
+  projectArcs();
   var boxes = panelBoxes(), on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
+  // The crosshair's name, while it pulses, is taken space too.
+  if(pulsing() && hlKey !== 'baric'){
+    var hw = C.SceneTransforms.worldToWindowCoordinates(scene, C.Cartesian3.fromDegrees(hlAt.lon, hlAt.lat)), hb = hl.querySelector('b');
+    if(hw){ boxes.push([hw.x - 48, hw.y - 48, Math.max(hw.x + 48, hw.x - 40 + hb.offsetWidth), hw.y + 50 + hb.offsetHeight]); }
+  }
   // The plant's circle: area grows with the dead so far.
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
   var r = (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink;
@@ -931,7 +979,8 @@ function placeOver(){
     toll.style.width = toll.style.height = 2 * r + 'px';
     toll.style.transform = 'translate(' + Math.round(w.x - r) + 'px,' + Math.round(w.y - r) + 'px)';
     toll.querySelector('b').textContent = dead;
-    boxes.push([w.x - r, w.y - r, w.x + r, w.y + r]);
+    var cap = toll.querySelector('s'), cw = Math.max(r, cap.offsetWidth / 2);  // the caption sits above the dot
+    boxes.push([w.x - cw, w.y - r - cap.offsetHeight - 2, w.x + cw, w.y + r]);
   } else {
     toll.style.display = 'none';
   }
@@ -978,7 +1027,8 @@ function placeOver(){
       var ax = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, anchor.x - bw / 2)), aspot = null;
       for(var m = 0; m < ROWS.length && !aspot; m++){
         var ay = anchor.y - bh / 2 + ROWS[m] * (bh + LAB_GAP), ab = [ax - LAB_PAD, ay - LAB_PAD, ax + bw + LAB_PAD, ay + bh + LAB_PAD];
-        if(fits(ab, ws.x, ws.y) && !boxes.some(function(o){ return ab[0] < o[2] && ab[2] > o[0] && ab[1] < o[3] && ab[3] > o[1]; })){ aspot = ab; }
+        var ald = [ws.x, ws.y, Math.max(ab[0], Math.min(ab[2], ws.x)), ws.y > ab[3] ? ab[3] : ab[1]];
+        if(fits(ab, ws.x, ws.y) && clearOf(ab, ald, boxes)){ aspot = ab; }
       }
       if(aspot){
         boxes.push(aspot);
@@ -998,7 +1048,8 @@ function placeOver(){
     for(var n = 0; n < ROWS.length && !spot; n++){
       var y = ws.y - bh / 2 + ROWS[n] * (bh + LAB_GAP);
       var b = [x0 - LAB_PAD, y - LAB_PAD, x0 + bw + LAB_PAD, y + bh + LAB_PAD];
-      if(fits(b, ws.x, ws.y) && !boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ spot = b; row = ROWS[n]; }
+      var lead = ROWS[n] || off ? [ws.x, ws.y, side > 0 ? b[0] + LAB_PAD : b[2] - LAB_PAD, (b[1] + b[3]) / 2] : null;
+      if(fits(b, ws.x, ws.y) && clearOf(b, lead, boxes)){ spot = b; row = ROWS[n]; }
     }
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
