@@ -422,6 +422,9 @@ var dived = {};
 var INTRO_END = 0;
 while(E[INTRO_END] && year(E[INTRO_END]) < 1980){ INTRO_END++; }
 function inIntro(i){ return playing && follow && i < INTRO_END; }
+// Barič's exports reach from Canada to China: once their lines are drawn, the camera rises over the plant and
+// the globe turns once, smoothly, east, bringing every tag round; then the story goes on.
+var SPIN = {exports:{lat:35, km:17000}}, SPIN_S = 6;
 E.forEach(function(e){
   var d = STEP_S + Math.min(READ_MAX_S, e.text.length / READ_CHARS_S);
   e.split = splits(e);
@@ -437,6 +440,7 @@ E.forEach(function(e){
   if(QUIET[e.kind]){ d /= 2; }
   if(D.flows.some(function(f){ return f.event === e.id && f.tag; })){ d += TAG_HOLD_S; }
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
+  if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   spans.push({s:total, d:d}); total += d;
 });
 function stepAt(s){ for(var i = 0; i < spans.length; i++){ if(spans[i].s + spans[i].d > s){ return i; } } return E.length - 1; }
@@ -1478,6 +1482,20 @@ function glideTo(v, fall){
   var h1 = v.heading != null ? C.Math.toRadians(v.heading) : v === VIEWS.plant ? a.heading : 0, dh = C.Math.negativePiToPi(h1 - a.heading);
   glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), h0:a.heading, dh:dh, top:fall ? 0 : path.surfaceDistance * CLIMB, from:performance.now(), dur:fall ? FALL_S : GLIDE_S, fall:!!fall};
 }
+var spin = null;
+function spinView(e){ return {lon:P[e.place].lon, lat:SPIN[e.id].lat, km:SPIN[e.id].km, pitch:-90}; }
+function startSpin(e){ spin = {e:e, u:-GLIDE_S}; glideTo(spinView(e)); }
+// dt: seconds of story time since the last frame. After the glide up, one turn, eased at both ends.
+function stepSpin(dt){
+  if(!spin){ return; }
+  if(!follow || E[cur] !== spin.e){ spin = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); return; }
+  spin.u += dt;
+  if(spin.u < 0){ return; }
+  glide = null;
+  var x = Math.min(1, spin.u / SPIN_S), f = x * x * (3 - 2 * x), v = spinView(spin.e);
+  viewer.camera.lookAt(C.Cartesian3.fromDegrees(v.lon + 360 * f, v.lat), new C.HeadingPitchRange(0, -Math.PI / 2, v.km * 1000));
+  if(x >= 1){ spin = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); }   // back over the plant, where it began
+}
 function stepGlide(t){
   if(!glide){ return; }
   if(!follow){ glide = null; viewer.camera.lookAtTransform(C.Matrix4.IDENTITY); return; }
@@ -1511,7 +1529,7 @@ function enter(i, animate){
   var was = cur;
   ended = false;
   run = null;
-  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; }
+  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
@@ -1523,12 +1541,13 @@ function enter(i, animate){
 // Jump to a step, paused: its lines complete.
 // Paused, a step whose ends bunch together is shown close up on its ends.
 function restView(e){ return e.finish && e.finish.close ? backView(e.finish.keys, e.place) : viewOf(e); }
-function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ glideTo(restView(E[i])); } }
+function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ if(SPIN[E[i].id]){ startSpin(E[i]); } else { glideTo(restView(E[i])); } } }
 var last = performance.now(), testRate = 1;       // testRate: APP.rate() slows playback for checking
 scene.preRender.addEventListener(function(){
   var t = performance.now(), dt = (t - last) / 1000;
   last = t;
   stepGlide(t);
+  stepSpin(playing ? dt * speed() * testRate : dt);
   if(!playing){ return; }
   s = Math.min(total, s + dt * speed() * testRate);
   var i = stepAt(s);
@@ -1536,6 +1555,7 @@ scene.preRender.addEventListener(function(){
   // This step's lines draw after the camera's turn.
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = (E[i].stages ? E[i].stages.length : 1) * (GLIDE_S + DRAW_S);
   var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? RIDE_S : DRAW_S)));
+  if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
     // Each stage: the camera widens, then its lines draw.
     var st = Math.min(E[i].stages.length - 1, Math.floor(u / (GLIDE_S + DRAW_S)));
