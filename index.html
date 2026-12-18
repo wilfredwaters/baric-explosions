@@ -817,12 +817,48 @@ function segHitsBox(g, b){
 function hitsArc(b){ var p = [b[0] - ARC_PAD, b[1] - ARC_PAD, b[2] + ARC_PAD, b[3] + ARC_PAD]; return arcSegs.some(function(g){ return segHitsBox(g, p); }); }
 // Leaders: none crosses another, none runs through a label, and no label sits on a leader, as the viewer sees them.
 // May box b go here, with its leader lead (or null)?
-function clearOf(b, lead, boxes){
+// The dots drawn on screen this frame, as boxes: no label covers one, no leader runs over one.
+var dotBoxes = [], DOT_PAD = 2, ANCHOR_PX = 9;
+function projectDots(){
+  dotBoxes = [];
+  viewer.entities.values.forEach(function(ent){
+    var pt = ent.point;
+    if(!pt || !ent.isShowing || !C.Property.getValueOrDefault(pt.show, viewer.clock.currentTime, true)){ return; }
+    var at = ent.position && ent.position.getValue(viewer.clock.currentTime), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
+    if(!w){ return; }
+    var r = C.Property.getValueOrDefault(pt.pixelSize, viewer.clock.currentTime, 8) / 2 + C.Property.getValueOrDefault(pt.outlineWidth, viewer.clock.currentTime, 0) + DOT_PAD;
+    dotBoxes.push([w.x - r, w.y - r, w.x + r, w.y + r, w.x, w.y]);
+  });
+}
+// Does leader lead cross a drawn line, or run over a dot, away from its own anchor?
+function leadHitsArcOrDot(lead){
+  function near(x, y){ return Math.hypot(x - lead[0], y - lead[1]) < ANCHOR_PX; }
+  if(arcSegs.some(function(g){ return !near(g[0], g[1]) && !near(g[2], g[3]) && crosses([g[0], g[1]], [g[2], g[3]], [lead[0], lead[1]], [lead[2], lead[3]]); })){ return true; }
+  return dotBoxes.some(function(d){ return !near(d[4], d[5]) && segHitsBox(lead, d); });
+}
+// anchor: the label's own place, whose dot it may touch.
+// Two leaders clash when they cross or run closer than LEAD_GAP px, as when
+// one lies along the other; leaders from the same anchor may meet there.
+var LEAD_GAP = 4;
+function ptSeg(px, py, g){
+  var dx = g[2] - g[0], dy = g[3] - g[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((px - g[0]) * dx + (py - g[1]) * dy) / L2)) : 0;
+  return Math.hypot(px - g[0] - t * dx, py - g[1] - t * dy);
+}
+function leadsClash(a, b){
+  if(Math.hypot(a[0] - b[0], a[1] - b[1]) < 2){ return false; }
+  if(crosses([a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]])){ return true; }
+  return Math.min(ptSeg(a[0], a[1], b), ptSeg(a[2], a[3], b), ptSeg(b[0], b[1], a), ptSeg(b[2], b[3], a)) < LEAD_GAP;
+}
+function clearOf(b, lead, boxes, anchor){
   if(boxes.some(function(o){ return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })){ return false; }
+  var own = anchor || lead;
+  if(dotBoxes.some(function(d){ return !(own && Math.hypot(d[4] - own[0], d[5] - own[1]) < 2) && b[0] < d[2] && b[2] > d[0] && b[1] < d[3] && b[3] > d[1]; })){ return false; }
   if(leaders.some(function(l){ return segHitsBox(l, b); })){ return false; }
   if(!lead){ return true; }
-  if(leaders.some(function(l){ return crosses([l[0], l[1]], [l[2], l[3]], [lead[0], lead[1]], [lead[2], lead[3]]); })){ return false; }
-  return !boxes.some(function(o){ return segHitsBox(lead, [o[0] + 1, o[1] + 1, o[2] - 1, o[3] - 1]); });
+  if(leadHitsArcOrDot(lead)){ return false; }
+  if(leaders.some(function(l){ return leadsClash(l, lead); })){ return false; }
+  // A place under another mark (a village under the counter): its leader may start beneath that mark.
+  return !boxes.some(function(o){ var under = lead[0] > o[0] && lead[0] < o[2] && lead[1] > o[1] && lead[1] < o[3]; return !under && segHitsBox(lead, [o[0] + 1, o[1] + 1, o[2] - 1, o[3] - 1]); });
 }
 function offPx(){ return NARROW.matches ? 24 : OFF_PX; }
 function maxLead(){ return NARROW.matches ? 70 : 260; }
@@ -917,7 +953,7 @@ function onScreen(p){
 }
 var tagged = {};                                   // places named by a tag on screen
 // Count tags stand off the lines: below each line's end, on the outer side of the group, with a leader.
-var TAG_ROWS = [1, 2, 3, 4, 0, -1, -2, -3, -4, 5, 6], TAG_OUT_PX = [14, 60, 120];
+var TAG_ROWS = [1, 2, 3, 4, 0, -1, -2, -3, -4, 5, 6], TAG_OUT_PX = [14, 60, 120, 190];
 function placeTags(boxes){
   tagged = {};
   var ends = flows.filter(function(fl){ return fl.f.tag && fl.on() && fl.ev.i === (hotEvent != null ? hotEvent : cur) && fl.done >= TAG_AT; }).map(function(fl){
@@ -965,6 +1001,7 @@ function placeOver(){
   leaders = [];
   projectOutline();
   projectArcs();
+  projectDots();
   var boxes = panelBoxes(), on = labelled(), w = C.SceneTransforms.worldToWindowCoordinates(scene, plantAt);
   // The crosshair's name, while it pulses, is taken space too.
   if(pulsing() && hlKey !== 'baric'){
@@ -1028,7 +1065,7 @@ function placeOver(){
       for(var m = 0; m < ROWS.length && !aspot; m++){
         var ay = anchor.y - bh / 2 + ROWS[m] * (bh + LAB_GAP), ab = [ax - LAB_PAD, ay - LAB_PAD, ax + bw + LAB_PAD, ay + bh + LAB_PAD];
         var ald = [ws.x, ws.y, Math.max(ab[0], Math.min(ab[2], ws.x)), ws.y > ab[3] ? ab[3] : ab[1]];
-        if(fits(ab, ws.x, ws.y) && clearOf(ab, ald, boxes)){ aspot = ab; }
+        if(fits(ab, ws.x, ws.y) && clearOf(ab, ald, boxes, [ws.x, ws.y])){ aspot = ab; }
       }
       if(aspot){
         boxes.push(aspot);
@@ -1049,7 +1086,7 @@ function placeOver(){
       var y = ws.y - bh / 2 + ROWS[n] * (bh + LAB_GAP);
       var b = [x0 - LAB_PAD, y - LAB_PAD, x0 + bw + LAB_PAD, y + bh + LAB_PAD];
       var lead = ROWS[n] || off ? [ws.x, ws.y, side > 0 ? b[0] + LAB_PAD : b[2] - LAB_PAD, (b[1] + b[3]) / 2] : null;
-      if(fits(b, ws.x, ws.y) && clearOf(b, lead, boxes)){ spot = b; row = ROWS[n]; }
+      if(fits(b, ws.x, ws.y) && clearOf(b, lead, boxes, [ws.x, ws.y])){ spot = b; row = ROWS[n]; }
     }
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
