@@ -161,6 +161,13 @@ a{color:#8fc1ff}
   .head{max-width:calc(100% - 16px);box-sizing:border-box;font-size:15px}
   .lay label,.cats button{min-height:32px}
 }
+/* A phone on its side: the map first. The timeline hides behind dock.js's pill; open, it is slim: the Play row and
+   a short timeline (Wil, 2026-12-24). */
+@media (min-width:701px) and (max-height:500px){
+  #panel{padding:4px 10px}
+  #caption,#chartKey,#tourTop{display:none}
+  #row button{min-height:28px;padding:3px 10px;font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -1704,6 +1711,7 @@ $('about').onclick = function(ev){ if(ev.target === this){ this.style.display = 
 
 dock.panel({id:'side', side:'left', width:290, bottom:'0px'});
 dock.panel({id:'right', side:'right', width:350, bottom:'0px'});
+dock.strip({id:'panel', prop:'--panelH', min:70, max:0.6, play:$('play')});   // the timeline's top edge drags its height (Wil, 2026-12-24)
 (function(){
   var g = $('grab'), from = null, moved = false;
   function set(f){ document.documentElement.style.setProperty('--mapH', Math.round(Math.max(MAP_MIN, Math.min(MAP_MAX, f)) * window.innerHeight) + 'px'); window.dispatchEvent(new Event('resize')); }
@@ -1728,7 +1736,7 @@ setTimeout(function(){
   $('intro').style.display = 'flex';
   $('introPlay').focus();
 }, 1200);
-function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true); }
+function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true);  setTimeout(function(){ dock.demo(); }, 1200); }   // the onboarding, once a visit
 $('introPlay').onclick = begin;
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
