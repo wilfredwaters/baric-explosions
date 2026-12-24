@@ -655,7 +655,7 @@ creepBox.className = 'creepbox';
 // In the opening the colored buildings are today's, not the decade's: say so while they show.
 var ruleNote = document.createElement('div');
 ruleNote.className = 'creepbox';
-ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by the distances the 1969 rules require')) + '</span><i>' + esc(L('Red: inside the 100 m no-build strip · orange: within 1,200 m of dryer T3 · yellow: within 600 m of block B')) + '</i>';
+ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by the distances the 1969 rules require')) + '</span><i>' + esc(L('Red: inside the 100 m no-build strip · orange: within 1,200 m of dryer T3 (block A, built 2018) · yellow: within 600 m of block B')) + '</i>';
 function makeVillage(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:(D.village || []).map(function(b, n){
@@ -679,7 +679,10 @@ function ringPts(p, m){
 }
 function ruleShowAt(k){ return new C.CallbackProperty(function(){ return ruleStage() >= k || creepStep(); }, false); }
 var ruleShow = ruleShowAt(1);
-[['planta', D.rule.m.planta, ZONE_COL.a, L('1,200 m from dryer T3'), 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)'), 3]].forEach(function(r){
+// Block A's ring names T3 only once the story has reached its building (2018); before, it names the block.
+function t3Built(){ return ended || E.some(function(e){ return e.id === 't3' && e.i <= cur; }); }
+var T3_LABEL = new C.CallbackProperty(function(){ return t3Built() ? L('1,200 m from dryer T3') : L('1,200 m from block A (dryer T3 since 2018)'); }, false);
+[['planta', D.rule.m.planta, ZONE_COL.a, T3_LABEL, 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)'), 3]].forEach(function(r){
   var ringShow = ruleShowAt(r[4]);
   viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ringShow}});
   var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
