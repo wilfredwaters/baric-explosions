@@ -571,7 +571,7 @@ var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between blocks A 
 var VIEWS = {
   plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},
   sat:{lon:20.257, lat:44.6575, km:3.4, pitch:-80},
-  yard:{lon:20.2626, lat:44.6574, km:0.75, pitch:-85},    // the container yard in the north of block A, archive pictures      // from above: the satellite pictures fill the frame   // close, between blocks A and B: both in frame, footprints extruded
+  yard:{lon:20.262944, lat:44.657166, km:0.29, pitch:-85},   // as close as BIRN's pictures (Wil's framing, 2026-12-24)    // the container yard in the north of block A, archive pictures      // from above: the satellite pictures fill the frame   // close, between blocks A and B: both in frame, footprints extruded
   rule:{lon:P.planta.lon - 0.011, lat:P.planta.lat - 0.004, km:6.2, pitch:-75},   // the ring right of center, clear of the record box at bottom left   // the distance step: the 1,200 m ring and the village in frame
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
   world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
@@ -1584,12 +1584,29 @@ function satApply(){
   if(wb){ satLayer = new C.ImageryLayer(new C.UrlTemplateImageryProvider({url:WAYBACK + wb[1] + '/{z}/{y}/{x}', rectangle:SAT_RECT, maximumLevel:19, credit:'Esri World Imagery Wayback'}), {rectangle:SAT_RECT}); viewer.imageryLayers.add(satLayer, viewer.imageryLayers.indexOf(names)); }
   else if(src){ satLayer = C.ImageryLayer.fromProviderAsync(C.SingleTileImageryProvider.fromUrl(src, {rectangle:SAT_RECT})); viewer.imageryLayers.add(satLayer, viewer.imageryLayers.indexOf(names)); }
 }
+// Containers stored in the open, boxed in red on each archive picture, as BIRN boxes them on its own Google Earth
+// pictures. Marked by eye on each picture (they are registered a few meters apart, so each has its own boxes);
+// what the containers hold the pictures cannot show. [west, south, east, north] in degrees.
+var STORE = {
+  'wayback:46399':[[20.261542,44.657771,20.261748,44.657889],[20.261560,44.657646,20.262098,44.657760],[20.261981,44.657374,20.262110,44.657650],[20.261764,44.657242,20.262139,44.657354],
+    [20.263815,44.657576,20.264127,44.657682],[20.264015,44.657238,20.264153,44.657584],[20.263808,44.657160,20.264069,44.657261]],
+  'wayback:27982':[[20.261568,44.657793,20.261770,44.657899],[20.261586,44.657660,20.262098,44.657754],[20.261899,44.657349,20.262120,44.657653],[20.261737,44.657255,20.262138,44.657349],
+    [20.263827,44.657590,20.264139,44.657676],[20.264043,44.657271,20.264176,44.657559],[20.263917,44.657170,20.264173,44.657263],[20.263134,44.656910,20.263275,44.657108]],
+  'wayback:49999':[[20.261568,44.657793,20.261770,44.657899],[20.261591,44.657668,20.262098,44.657770],[20.261991,44.657403,20.262115,44.657653],[20.261780,44.657259,20.262128,44.657356],
+    [20.263838,44.657590,20.264139,44.657676],[20.264043,44.657286,20.264165,44.657586],[20.263836,44.657170,20.264119,44.657263],[20.263139,44.656988,20.263276,44.657131],[20.263530,44.656949,20.263699,44.657069]]};
+Object.keys(STORE).forEach(function(k){
+  var shows = new C.CallbackProperty(function(){ return satNow === k; }, false);
+  STORE[k].forEach(function(b){
+    viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([b[0], b[1], b[2], b[1], b[2], b[3], b[0], b[3], b[0], b[1]]), clampToGround:true, width:3,
+      material:C.Color.fromCssColorString('#ff3b30'), show:shows}});
+  });
+});
 function satButtons(e){
   var list = sats(e);
   if(!list.length){ return ''; }
   return '<div class="sat" role="group" aria-label="' + esc(L('Satellite picture on the map')) + '">' + list.map(function(m, n){ return '<button data-sat="' + n + '" aria-pressed="' + (n === satPick) + '">' + esc(satHead(m)) + '</button>'; }).join('')
     + '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button></div>'
-    + '<div class="satnote">' + (list[satPick] ? satNote(list[satPick]) : '') + '</div>';
+    + '<div class="satnote">' + (list[satPick] ? satNote(list[satPick]) + (STORE[list[satPick].sat] ? ' <i>' + esc(L('Red boxes: containers stored in the open, marked by us on this picture, as BIRN marks its own.')) + '</i>' : '') : '') + '</div>';
 }
 // Rough spots footage was filmed from (media '@lat,lon,height'): numbered pins while their step is up; a button flies there, eye level, facing block A.
 // Where any of it was filmed is not published: the pins are placed for the story and say so; corrections invited on X.

@@ -73,6 +73,7 @@ window.SR = {
   "GHSL estimate from satellite pictures, 100 m squares": "GHSL procena sa satelitskih snimaka, kvadrati od 100 m",
   "1,200 m from dryer T3": "1.200 m od sušare T3",
   "1,200 m from block A (dryer T3 since 2018)": "1.200 m od bloka A (sušara T3 od 2018)",
+  "Red boxes: containers stored in the open, marked by us on this picture, as BIRN marks its own.": "Crveni okviri: kontejneri skladišteni na otvorenom, označili smo ih na ovoj slici, kao što BIRN označava svoje.",
   "600 m from block B (berms)": "600 m od bloka B (nasipi)",
   "Storage space short, by the plant’s own account": "Nedostaje skladišnog prostora, po rečima same fabrike",
   "Explosive over the permitted quantity, per inspectors": "Eksploziv iznad dozvoljene količine, po inspekciji",
