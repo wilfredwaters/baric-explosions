@@ -280,6 +280,15 @@ a{color:#8fc1ff}
     <li data-l>Line weight is the evidence: <b>thick</b> on the record (an official, a court or the company) or investigative reporting (BIRN, OCCRP, CINS, Arms Watch, Amnesty, the FT), told apart in each line's details; <b>thin and paler</b> alleged by a party to a war, inferred, or unsourced. Color is the war.</li>
     <li>Countries are marked by their capitals. Where a source names a front or a province, that place is used, approximately.</li>
   </ul>
+  <h3>How the record, the distances and the growth were measured</h3>
+  <ul>
+    <li data-l><b>The record box</b> counts the years from the first year each problem is on record to the year shown. Complaints by the plant itself (storage short: raised with the defense ministry in 2014, said publicly in 2018) are kept apart from findings by inspectors (explosive over the limit: October 2025; storage, buildings and fire protection: orders of January and March 2026). No source says any of them was put right before December 2026.</li>
+    <li data-l><b>The required distance</b> comes from the 1969 rulebook on safety at work in making explosives (Službeni list SFRJ 55/1969, amended 2021), still in force. Its table 1b gives the distance from a building holding explosive to inhabited buildings: 1,200 m at 50 tonnes, the largest quantity it lists. Dryer T3 held about 100. Behind an earth embankment the distance may be halved. Article 30 bars any building within 100 m of the plant's outer fence. We applied 1,200 m to block A, where T3 stood (no embankment reported), and 600 m to block B (behind berms, per BIRN).</li>
+    <li data-l><b>Where it is measured from</b>: the rulebook measures between the nearest outer walls (article 13). The walls of T3 and of block B's stores are not public, so the rings start from the blocks' positions as inferred from BIRN's annotated satellite pictures. They may be off by 100 m or more, either way.</li>
+    <li data-l><b>The building count</b> uses Overture Maps footprints (release 2026-11-18, from OpenStreetMap and Microsoft's machine-mapped buildings): 2,999 outside the fence within 1.4 km. A footprint counts as inside if any corner is within the distance, so buildings on a line are counted. Each is counted once, in the first zone it falls in: the 100 m strip, then T3's 1,200 m, then block B's 600 m. Footprints include sheds and garages, so this counts buildings, not homes. Heights are Overture's where given, otherwise 8 m.</li>
+    <li data-l><b>Growth over time</b> uses GHSL, the European Commission's Global Human Settlement Layer (built-up surface, release R2023A, CC BY 4.0): an estimate, from satellite pictures, of the square meters under buildings in each 100 m square, every five years from 1975 to 2020. The 2025 and 2030 layers are projections and are not used. A square counts inside a distance if its center is; squares inside the plant are left out. At 100 m the squares are coarse next to the footprints: they show the trend, not single houses.</li>
+    <li data-l><b>To check or redo it</b>: tools/build.py makes every count from the files in data/: overture_plant.csv (from tools/fetch_buildings.sql) and ghsl_built.csv (from tools/fetch_ghsl.sh, read from the copy of GHSL on AWS). PROVENANCE.md lists every source.</li>
+  </ul>
   <h3>What is not here</h3>
   <ul>
     <li>No source we found gives the plant's accidents before 1952, or between 2006 and 2026. We searched Serbian and English press, the government's news archive and Wikipedia for every decade; the Serbian press lists published after the 2026 blasts agree with what is shown.</li>
@@ -289,7 +298,7 @@ a{color:#8fc1ff}
   </ul>
   <h3>Every step and its sources</h3>
   <table id="srcTable"></table>
-  <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Plant outline: © OpenStreetMap contributors. Built on CesiumJS.</p>
+  <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Built-up land over time: GHSL, European Commission, Joint Research Centre (CC BY 4.0). Plant outline: © OpenStreetMap contributors. Built on CesiumJS.</p>
   <p data-l>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished. The drone in the last step is a generic quadcopter drawn by this project; the type of the drones over Barič in 2026 has not been published.</p>
   <p><button id="closeAbout" type="button">Close</button></p>
 </div></div>
