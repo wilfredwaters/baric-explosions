@@ -97,7 +97,9 @@ a{color:#8fc1ff}
 #about h2{font:700 20px Georgia,serif;margin:0 0 8px}#about h3{font-size:15px;margin:16px 0 4px}
 #about table{border-collapse:collapse;font-size:12px;margin:4px 0 8px}
 #about td,#about th{border:1px solid var(--line);padding:3px 7px;text-align:left;vertical-align:top}
-#intro{z-index:2500}
+#intro{z-index:2500;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;align-items:safe center}   /* phones: the splash scrolls; its buttons come right after the opening lines */
+#intro .box{margin:auto 0}
+.introBtns button{margin:0 6px 6px 0}
 #intro .box{max-width:560px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:22px 26px;font-size:16px;line-height:1.45}
 #intro h2{font:700 30px Georgia,serif;margin:0 0 8px}
 #intro .big{font:700 44px/1 Georgia,serif;color:#ff6b60}
@@ -265,6 +267,7 @@ a{color:#8fc1ff}
   <h2 id="introH">Barič</h2>
   <p data-l><span class="big" id="introN"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.</p>
   <p>On 12 December 2026 the plant blew up: at least 20 dead, 1,772 hurt, a village emptied. It was not the first time.</p>
+  <p class="introBtns"><button id="introPlay" class="go" type="button">&#9654; Play the story</button> <button id="introClose" type="button">Explore the map</button> <button id="introTour" type="button">App tutorial</button></p>
   <p>NATO bombed it in 1999. What set off the 2026 blasts is not established. It may have been an industrial accident: the fire began in the dryer, where explosive is heated, the plant held hundreds of tonnes over its limit, and its storage had been faulted for years. Or it may have been drones: US intelligence blames Russia, which denies it, and no evidence has been made public.</p>
   <ul>
     <li data-l><b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.</li>
@@ -272,7 +275,6 @@ a{color:#8fc1ff}
     <li data-l>The <b>chart</b> counts the dead each year, and marks warnings and NATO's strikes.</li>
   </ul>
   <p class="lbl">Every step names its sources. Where they disagree, the lower number is used.</p>
-  <p><button id="introPlay" class="go" type="button">&#9654; Play the story</button> <button id="introClose" type="button">Explore the map</button> <button id="introTour" type="button">App tutorial</button></p>
 </div></div>
 <div id="about" role="dialog" aria-modal="true" aria-labelledby="aboutH"><div class="box">
   <h2 id="aboutH">About this map</h2>
