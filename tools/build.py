@@ -261,6 +261,58 @@ def village(plant, pl):
     return out, n
 
 
+def mollweide_inv(x, y):
+    # ESRI:54009 (sphere, R = 6378137 m) to lon, lat in degrees.
+    R = 6378137
+    t = math.asin(y / (R * math.sqrt(2)))
+    return math.degrees(math.pi * x / (2 * R * math.sqrt(2) * math.cos(t))), math.degrees(math.asin((2 * t + math.sin(2 * t)) / math.pi))
+
+
+def ghsl(plant, pl):
+    """GHSL built-up surface, 100 m cells, 1975-2020 (data/ghsl_built.csv): each cell's corners and its m2 by
+    epoch; and per epoch the built-up m2 outside the plant inside T3's 1,200 m, block B's 600 m and the 100 m strip
+    (a cell counts by its center)."""
+    f = DATA / 'ghsl_built.csv'
+    if not f.exists():
+        return None
+    lat0 = pl['planta']['lat']
+    kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
+    cells, years = {}, []
+    for r in rows('ghsl_built.csv'):
+        y, x, yy, m2 = int(r['year']), int(r['x']), int(r['y']), int(r['m2'])
+        if y not in years:
+            years.append(y)
+        cells.setdefault((x, yy), {})[y] = m2
+    years.sort()
+    out, stats = [], {y: {'in': 0, 'strip': 0, 'all': 0} for y in years}
+    fences = [[(q[0] * kx, q[1] * ky) for q in b['r']] for b in plant]
+
+    def seg_d(p, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+        return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+    for (x, yy), by in sorted(cells.items()):
+        lon, lat = mollweide_inv(x, yy)
+        ring = [[round(c[0], COORD_DP), round(c[1], COORD_DP)] for c in (mollweide_inv(x + dx, yy + dy) for dx, dy in ((-50, -50), (50, -50), (50, 50), (-50, 50)))]
+        inplant = any(inside(lon, lat, b['r']) for b in plant)
+        p = (lon * kx, lat * ky)
+        dA = math.hypot(p[0] - pl['planta']['lon'] * kx, p[1] - pl['planta']['lat'] * ky)
+        dB = math.hypot(p[0] - pl['plantb']['lon'] * kx, p[1] - pl['plantb']['lat'] * ky)
+        strip = not inplant and min(seg_d(p, f[i], f[i + 1]) for f in fences for i in range(len(f) - 1)) <= STRIP_M
+        inside_rule = not inplant and (dA <= RULE_M['planta'] or dB <= RULE_M['plantb'])
+        for y in years:
+            v = by.get(y, 0)
+            if not inplant:
+                stats[y]['all'] += v
+            if inside_rule:
+                stats[y]['in'] += v
+            if strip:
+                stats[y]['strip'] += v
+        out.append({'r': ring, 'v': [by.get(y, 0) for y in years], 'p': 1 if inplant else 0, 'z': 1 if (inside_rule or strip) else 0})
+    return {'years': years, 'cells': out, 'stats': [stats[y] for y in years]}
+
+
 def main():
     pl = places()
     ev = events(pl)
@@ -268,10 +320,13 @@ def main():
     plant = boundary()
     fp = footprints(plant)
     vil, vn = village(plant, pl)
-    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M}, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
+    gh = ghsl(plant, pl)
+    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M}, 'ghsl': gh, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
     print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least; village {len(vil)} buildings, inside the rules {vn}')
+    if gh:
+        print('GHSL built m2 inside the rules by year:', {y: s['in'] for y, s in zip(gh['years'], gh['stats'])}, 'in the strip:', {y: s['strip'] for y, s in zip(gh['years'], gh['stats'])})
 
 
 if __name__ == '__main__':

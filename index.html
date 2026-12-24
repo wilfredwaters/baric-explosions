@@ -126,6 +126,8 @@ a{color:#8fc1ff}
 .susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
+.creepbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;min-width:300px;background:rgba(14,15,17,.86);border:1px solid #ff3b30;border-radius:6px;padding:6px 14px;color:#e8e8e8;font:13px/1.4 sans-serif;text-align:center;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.creepbox b{display:block;font:700 22px Georgia,serif;color:#fff}.creepbox span{display:block}.creepbox i{display:block;color:#9aa0a6;font-size:11px;font-style:normal;margin-top:2px}
 .record{position:absolute;left:12px;bottom:12px;z-index:3;max-width:300px;background:rgba(14,15,17,.85);border-left:4px solid #ff8c1a;border-radius:4px;padding:6px 10px;color:#e8e8e8;font:12px/1.35 sans-serif;pointer-events:none;display:none}
 .record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
@@ -492,6 +494,7 @@ E.forEach(function(e){
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
+  if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.3 + 4); }   // every epoch (GH_EPOCH_S), then a hold on 2020
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
     e.natoS = SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + SUS_PART_S; d = Math.max(d, e.accAt + SUS_PART_S + 1.5);
   }
@@ -586,6 +589,37 @@ var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
 // 600 m of bermed block B), with the rings and the strip drawn on the ground.
 var ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':'#cfc6b4'}, VIL_COL = '#cfc6b4', vil = null, vilLit = null;
 function ruleStep(){ return !!(E[cur] && E[cur].id === 'distance' && !ended); }
+function creepStep(){ return !!(E[cur] && E[cur].id === 'creep' && !ended); }
+// GHSL's 100 m squares, 1975-2020: the share of each under buildings, one epoch after another on the creep step
+// (red inside the distances the rules require, pale outside them; the plant's own squares left out).
+var gh = null, ghAt = -1, GH = D.ghsl, GH_EPOCH_S = 1.3;
+function makeGhsl(){
+  return scene.primitives.add(new C.Primitive({
+    geometryInstances:GH.cells.filter(function(c){ return !c.p; }).map(function(c){
+      return new C.GeometryInstance({id:c, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], c.r))), height:3}),
+        attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.TRANSPARENT)}});
+    }),
+    appearance:new C.PerInstanceColorAppearance({translucent:true, flat:true})}));
+}
+function ghEpoch(){
+  if(!playing){ return GH.years.length - 1; }
+  var u = s - spans[cur].s - GLIDE_S;
+  return Math.max(0, Math.min(GH.years.length - 1, Math.floor(u / GH_EPOCH_S)));
+}
+function paintGhsl(k){
+  if(!gh || !gh.ready || k === ghAt){ return; }
+  ghAt = k;
+  GH.cells.forEach(function(c){
+    if(c.p){ return; }
+    var a = gh.getGeometryInstanceAttributes(c), f = Math.min(1, c.v[k] / 10000);
+    if(a){ a.color = C.ColorGeometryInstanceAttribute.toValue(f ? C.Color.fromCssColorString(c.z ? '#ff3b30' : '#f4f1ea').withAlpha(0.25 + 0.6 * f) : C.Color.TRANSPARENT); }
+  });
+  var st = GH.stats[k];
+  creepBox.innerHTML = '<b>' + GH.years[k] + '</b><span>' + esc(L('Built-up land inside the distances: {a} ha', {a:(st.in / 10000).toLocaleString(LOCALE, {maximumFractionDigits:1, minimumFractionDigits:1})})) + '</span>'
+    + '<span>' + esc(L('In the 100 m no-build strip: {a} ha', {a:(st.strip / 10000).toLocaleString(LOCALE, {maximumFractionDigits:1, minimumFractionDigits:1})})) + '</span><i>' + esc(L('GHSL estimate from satellite pictures, 100 m squares')) + '</i>';
+}
+var creepBox = document.createElement('div');
+creepBox.className = 'creepbox';
 function makeVillage(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:(D.village || []).map(function(b, n){
@@ -607,7 +641,7 @@ function ringPts(p, m){
   for(var k = 0; k <= 96; k++){ var a = 2 * Math.PI * k / 96; pts.push(p.lon + m * Math.sin(a) / (111320 * Math.cos(p.lat * Math.PI / 180)), p.lat + m * Math.cos(a) / 110574); }
   return C.Cartesian3.fromDegreesArray(pts);
 }
-var ruleShow = new C.CallbackProperty(ruleStep, false);
+var ruleShow = new C.CallbackProperty(function(){ return ruleStep() || creepStep(); }, false);
 [['planta', D.rule.m.planta, ZONE_COL.a, L('1,200 m from dryer T3')], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)')]].forEach(function(r){
   viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ruleShow}});
   var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
@@ -951,7 +985,7 @@ $('map').appendChild(rec);
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
 function showRecord(){
   var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
-  if(!on.length || NARROW.matches){ rec.style.display = 'none'; return; }
+  if(!on.length || NARROW.matches || (E[cur] && E[cur].id === 'creep' && !ended)){ rec.style.display = 'none'; return; }   // the creep step has its own box there
   var key = y + ':' + dist;
   if(rec.dataset.k !== key){
     rec.dataset.k = key;
@@ -1399,7 +1433,12 @@ scene.postRender.addEventListener(function(){
   if(near && !feet && D.buildings.length){ feet = makeFeet(); }
   if(feet){ feet.show = near; }
   if(near && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
-  if(vil){ vil.show = near; colorVillage(ruleStep()); }
+  if(vil){ vil.show = near && !creepStep(); colorVillage(ruleStep()); }
+  if(near && !gh && GH){ gh = makeGhsl(); ghAt = -1; }
+  if(gh){ gh.show = near && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
+  if(gh && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(gh); gh = null; }
+  if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
+  creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
   if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
@@ -1836,7 +1875,7 @@ function viewOf(e, near){
   if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return VIEWS.yard; }
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
   if(FIT[e.id]){ return fitView(fitPts(e, false)); }
-  if(e.id === 'distance'){ return VIEWS.rule; }
+  if(e.id === 'distance' || e.id === 'creep'){ return VIEWS.rule; }
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
 }
