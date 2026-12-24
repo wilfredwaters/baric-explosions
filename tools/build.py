@@ -91,6 +91,8 @@ def media(text, where):
                 out[-1]['start'] = int(v.group(2))
         elif f[0] == 'clip' and len(f) == 4 and (ROOT / f[1]).is_file() and f[3].startswith('https://'):
             out.append({'clip': f[1], 'label': f[2], 'link': f[3]})
+        elif f[0] == 'sat' and len(f) == 3 and re.fullmatch(r'wayback:\d+', f[1]):
+            out.append({'sat': f[1], 'label': f[2]})    # an Esri World Imagery Wayback release, its tiles laid over the plant
         elif f[0] == 'sat' and len(f) == 3 and (ROOT / f[1]).is_file():
             out.append({'sat': f[1], 'label': f[2]})    # a satellite picture laid on the map over the plant (index.html SAT_RECT)
         elif f[0] == 'read' and len(f) == 3 and f[1].startswith('https://'):
@@ -145,7 +147,9 @@ def incidents(pl):
             fail(f"{where}: unknown place {r['place']}")
         if r['what'] not in ('explosion', 'fire'):
             fail(f"{where}: what must be explosion or fire")
-        i = {'date': r['date'], 'place': r['place'], 'what': r['what'], 'text': r['text'],
+        if r.get('cause', '') not in ('', 'accident', 'sabotage', 'attack'):
+            fail(f"{where}: cause must be accident, sabotage, attack or empty (not given)")
+        i = {'date': r['date'], 'place': r['place'], 'what': r['what'], 'cause': r.get('cause', ''), 'text': r['text'],
              'dead': int(r['dead']) if r['dead'] else None, 'injured': int(r['injured']) if r['injured'] else None,
              'sources': sources(r['sources'], where)}
         i['sr'] = serbian(r, ('text',), where, {'sources': i['sources']})

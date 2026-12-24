@@ -42,7 +42,7 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
 
 | File | SHA-256 at this writing |
 |---|---|
-| `data.js` | `2994021804b946501c707727c3642aca592c34fc19f2c2de4c89921fa2520947` |
+| `data.js` | `16c466e2bcabdc2b2a4064016d616c779ac5bd760789f0e8ca876575e719bd4d` |
 
 ## 3D models (models/)
 
@@ -75,3 +75,15 @@ Each clip: `gdalwarp -t_srs EPSG:4326 -te 20.238 44.647 20.276 44.668 -tr 0.0001
   13 Dec against at most 5,160 on 1 Dec and 3,898 on 14 Dec: active fire on 13 Dec only.
 The page lays them on the map in that same rectangle (SAT_RECT in index.html). Contains modified Copernicus
 Sentinel data 2026.
+
+## Archive pictures of the container yard (February 2026 step)
+
+Esri World Imagery Wayback releases 46399, 27982 and 49999, loaded live as tiles over the plant only. Capture dates
+from each release's metadata layer (30 cm level) at 44.6565 N, 20.258 E: Maxar 28 October 2022, Maxar 9 July 2024,
+Maxar/Vantor 6 March 2025. No later capture of the plant is in the archive as of the 2026-12-17 release. BIRN's own
+Google Earth pictures (October 2024, February 2026) are not copied: its article is framed in the panel.
+
+## Causes of the other plants' blasts (incidents.csv `cause`)
+
+accident, sabotage (suspected), attack (suspected) or empty (none given), as the row's own sources state it:
+16 accidents, 2 suspected sabotage (EMCO, Karnobat 2022 and Tsareva Livada 2026), 18 none given; Barič 2026: attack.
