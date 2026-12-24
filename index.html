@@ -113,6 +113,16 @@ a{color:#8fc1ff}
 .susbox{position:absolute;bottom:22px;transform:translateX(-50%);max-width:min(460px,80%);pointer-events:none;background:rgba(14,15,17,.82);border:1px dashed #ffb703;border-radius:6px;padding:8px 12px;text-align:center;color:#fff}
 .susbox b{display:block;font:700 16px sans-serif;color:#ffb703}
 .susbox em{display:block;font:italic 13px/1.35 sans-serif;margin-top:4px}
+.accring{position:absolute;left:0;top:0;width:60px;height:60px;pointer-events:none;display:none}
+.accring i{position:absolute;inset:0;border:3px solid #ffb000;border-radius:50%;animation:accPulse 1.2s ease-in-out infinite}
+.accring b{position:absolute;left:68px;top:18px;white-space:nowrap;font:700 14px sans-serif;color:#ffb000;background:rgba(14,15,17,.85);padding:2px 6px;border-radius:3px}
+@keyframes accPulse{0%,100%{transform:scale(.75);opacity:1}50%{transform:scale(1.2);opacity:.45}}
+.accbox em{display:none}.accbox em.on{display:block}
+.accbox{border-color:#ffb000;max-width:min(520px,80%);text-align:left}
+.accbox b{color:#ffb000;text-align:center}
+.accbox em{font-style:normal;opacity:0;transform:translateY(4px);transition:opacity .6s,transform .6s}
+.accbox em.on{opacity:1;transform:none}
+.accbox span{text-align:center}
 .susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
@@ -369,10 +379,11 @@ var RUN_IN_KM = 6, RUN_OUT_KM = 4;                   // the run starts this far 
 var RUN_ALT_M = [900, 250, 800];                    // height in, over the plant, out (a missile ends in the ground)
 var RUN_VIEW = {km:6.5, pitch:-10, turn:-90, aim_km:1.5};   // aim: this far up the run from the plant         // camera: beside the run, looking across it (degrees off its bearing)
 var RUN_NAMES = {f16:'F-16', tomahawk:'Tomahawk', b52:'B-52', b2:'B-2'};
-// After NATO's lines replay, the 2026 attack as it stands: a suspicion. The camera closes on the plant and a
-// generic drone (models/drone.glb; the type is unpublished) circles it under a question mark, as long as the
-// NATO part took. Its path is no claim: where the drones came from and how they flew is not published.
-var SUSPECT = {twice:true};
+// The last step: two explanations, given the same time. First a suspicion: the camera closes on the plant and a
+// generic drone (models/drone.glb; the type is unpublished) circles it under a question mark. Its path is no claim:
+// where the drones came from and how they flew is not published. Then an accident: the camera closes on dryer T3
+// where the fire began, and the record of accidents at the plant and nearby builds up line by line.
+var SUSPECT = {twice:true}, SUS_PART_S = 16, ACC_VIEW = {km:1.0, pitch:-42, heading:20};
 var SUS_R_M = 650, SUS_H_M = 160, SUS_TURNS = 1.25, SUS_VIEW = {km:2.6, pitch:-30, heading:20, south_km:0};
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
@@ -476,9 +487,8 @@ E.forEach(function(e){
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
-  if(SUSPECT[e.id]){   // the NATO part: its stages' lines, then any pull back; the suspicion lasts as long
-    e.natoS = (e.stages ? e.stages.length : 1) * (GLIDE_S + DRAW_S) + (e.split || e.finish ? GLIDE_S + DRAW_S : 0);
-    e.susAt = e.natoS + 0.6; d = Math.max(d, e.susAt + e.natoS + 1.5);
+  if(SUSPECT[e.id]){   // drones, then an accident: equal parts
+    e.natoS = SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + SUS_PART_S; d = Math.max(d, e.accAt + SUS_PART_S + 1.5);
   }
   // The tour: after the step's own time, each pin and satellite picture in turn, in the map banner.
   var pinned = e.media.filter(function(m){ return m.at; });   // the tour steps through the card's own buttons: show the pins, then pin by pin; or the satellite pictures
@@ -796,7 +806,19 @@ susQ.className = 'susq'; susQ.textContent = '?';
 var susBox = document.createElement('div');
 susBox.className = 'susbox';
 susBox.innerHTML = '<b>' + L('2026: drones. Russia suspected') + '</b><em>' + L('A US intelligence assessment, not proof. Russia denies it. Who flew the drones, from where, and of what type: not published. The drone and its path are illustrations.') + '</em>'
-  + '<span>' + L('1999: NATO, on the record') + ' &nbsp;·&nbsp; ' + L('2026: Russia, suspected') + '</span>';
+  + '<span>' + L('Explanation 1 of 2. Neither is proven') + '</span>';
+// The second explanation: its lines appear one by one as the part runs.
+var accBox = document.createElement('div'), ACC_LINES = [
+  L('About 3:14 am: fire in T3, the dryer, where explosive is heated. A step in making it, not a store.'),
+  L('Hundreds of tonnes over the limit packed around it: one blast sets off the next.'),
+  L('Explosions at the plant: 1952, 1953, 1976, 1978, late 1980s, 1996, 2006. At least 10 dead, none blamed on an attack.'),
+  L('At arms plants in Serbia and nearby since 2018, where a cause was given: 16 of 18 were accidents.')];
+accBox.className = 'susbox accbox';
+accBox.innerHTML = '<b>' + L('Or an industrial accident') + '</b>' + ACC_LINES.map(function(t){ return '<em>' + esc(t) + '</em>'; }).join('')
+  + '<span>' + L('Explanation 2 of 2. Neither is proven') + '</span>';
+var acc = null, accRing = document.createElement('div'), accAt = C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat, 2);
+accRing.className = 'accring';
+accRing.innerHTML = '<i></i><b>' + esc(L('T3, the dryer (position inferred): the fire starts here')) + '</b>';
 function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
 
 // --- HTML over the globe: the plant's toll, labels, the crosshair ----------------
@@ -1239,6 +1261,16 @@ function placeOver(){
   placeSus(mb);
 }
 function placeSus(mb){
+  if(acc == null){ accBox.style.display = accRing.style.display = 'none'; }
+  else {
+    if(!accBox.parentNode){ over.appendChild(accBox); over.appendChild(accRing); }
+    var rq = onScreen(accAt);
+    accRing.style.display = rq ? 'block' : 'none';
+    if(rq){ accRing.style.transform = 'translate(' + Math.round(rq.x - 30) + 'px,' + Math.round(rq.y - 30) + 'px)'; }
+    accBox.style.display = 'block';
+    accBox.style.left = Math.round((mb[0] + mb[1]) / 2) + 'px';
+    Array.prototype.forEach.call(accBox.querySelectorAll('em'), function(el, n){ el.classList.toggle('on', acc >= n * 0.2); });
+  }
   if(sus == null){ susQ.style.display = susBox.style.display = 'none'; return; }
   if(!susQ.parentNode){ over.appendChild(susQ); over.appendChild(susBox); }
   var q = onScreen(susAt(Math.min(1, sus + 0.05)));
@@ -1856,6 +1888,11 @@ scene.preRender.addEventListener(function(){
     if(sus != null && follow && !E[i].susClosed){ E[i].susClosed = true; var sc = C.Cartographic.fromCartesian(C.Matrix4.multiplyByPoint(plantFrame, new C.Cartesian3(0, -SUS_VIEW.south_km * 1000, 0), new C.Cartesian3()));
       glideTo({lon:C.Math.toDegrees(sc.longitude), lat:C.Math.toDegrees(sc.latitude), km:SUS_VIEW.km, pitch:SUS_VIEW.pitch, heading:SUS_VIEW.heading}); }
   } else { sus = null; }
+  if(E[i].accAt != null){
+    var af = (u - E[i].accAt) / SUS_PART_S;
+    acc = af >= 0 && af < 1 ? af : null;
+    if(acc != null && !E[i].accClosed){ E[i].accClosed = true; pulse('planta'); if(follow){ glideTo({lon:P.planta.lon, lat:P.planta.lat, km:ACC_VIEW.km, pitch:ACC_VIEW.pitch, heading:ACC_VIEW.heading}); } }
+  } else { acc = null; }
   if(E[i].tourAt != null && u >= E[i].tourAt){ var tn = tourAt(E[i], u - E[i].tourAt); if(tn !== E[i].tourN){ E[i].tourN = tn; tourShow(E[i], tn); } }
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
