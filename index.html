@@ -364,10 +364,14 @@ var RULE_ID = 'rules1969', RULE_EASE_S = 1.5;
 // buildings. In the opening the camera works round each in turn (RULE_CAM, set once P is known).
 var RULE_PART_S = [8, 11, 10, 8], RULE_TR_S = 1.5;   // seconds per part; the camera's move into each part
 var RULE_TOTAL_S = RULE_PART_S.reduce(function(a, b){ return a + b; }, 0);
-var FIT = {industry:true, region:true};             // steps of many plants: the view fits them, short labels, the headline slides from mid-map to the top
+var FIT = {industry:true};             // steps of many plants: the view fits them, short labels, the headline slides from mid-map to the top
 var FIT_PAD = 0.12, HEAD_MID_S = 1.6, CLUSTER_PX = 46;
 var FRESH_S = 2.5;   // playing: a plant is named this long after its blast appears, then only its dot stays
-var ANIM_S = 14, ANIM_FROM = Date.UTC(2018, 0, 1), OUT_HOLD_S = 6;   // playing: the plants' blasts appear by date over this long; then the wide view holds
+var ANIM_S = 20, ANIM_FROM = Date.UTC(2018, 0, 1), OUT_HOLD_S = 6;   // playing: the plants' blasts appear year by year over this long; then the view holds
+var ANIM_Y0 = 2018, ANIM_YEARS = 9;   // 2018 to 2026, one year every ANIM_S / ANIM_YEARS seconds
+// The plants step's one pose: from over the Black Sea looking west, Romania and Bulgaria near, Serbia mid-map,
+// Spain far off near the horizon, Turkey bottom left, Poland right; the top middle (the headline) clear of plants.
+var REGION_VIEW = {lon:19.5, lat:45.0, km:2100, pitch:-26, heading:258};   // playing: the plants' blasts appear by date over this long; then the wide view holds
 var CORE = {Serbia:1, Srbija:1, 'Bosnia and Herzegovina':1, 'Bosna i Hercegovina':1, Romania:1, Rumunija:1, Bulgaria:1, Bugarska:1};   // the cluster shown first, before the wide view   // places closer than this on screen share one stacked label
 var PIN_HOLD_S = 10, SAT_HOLD_S = 6, PINS_HOLD_S = 5;   // a step's tour at its end: all the pins, then each pin's footage; or each satellite picture                        // these steps run at double speed
 var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry tags: extra time to read them
@@ -751,7 +755,7 @@ function plantCentered(){
   var f = scene.frameState.frameNumber;
   if(f === centeredAt){ return centeredWas; }
   centeredAt = f;
-  if(ruleNow()){ return (centeredWas = viewer.camera.positionCartographic.height < FOOT_KM * 1000); }
+  if(ruleNow() || (E[cur] && E[cur].id === 'distance' && !ended)){ return (centeredWas = viewer.camera.positionCartographic.height < FOOT_KM * 1000); }   // their views frame the village, not the plant
   var w = viewer.camera.positionCartographic.height < FOOT_KM * 1000 && seen(plantAt) && C.SceneTransforms.worldToWindowCoordinates(scene, plantAt), W = over.clientWidth, H = over.clientHeight;
   centeredWas = !!w && Math.abs(w.x - W / 2) < W * 0.3 && Math.abs(w.y - H / 2) < H * 0.35;
   return centeredWas;
@@ -786,6 +790,20 @@ function paintGhsl(k){
   });
   creepBox.className = 'creepbox creepbig';
   creepBox.innerHTML = ghEnd() ? ghSummary() : ghBoxes(k);
+}
+// The distance step's view: from straight above, the buildings the rules catch fill the map, right of the
+// counts box (DIST_BOX_PX) and left of the nav buttons (DIST_NAV_PX), below the headline (DIST_TOP_PX).
+var DIST_BOX_PX = 260, DIST_NAV_PX = 130, DIST_TOP_PX = 70, DIST_PAD_PX = 10;
+function distView(){
+  var w = 180, e2 = -180, so = 90, no = -90;
+  (D.village || []).forEach(function(b){ if(b.z){ b.r.forEach(function(q){ w = Math.min(w, q[0]); e2 = Math.max(e2, q[0]); so = Math.min(so, q[1]); no = Math.max(no, q[1]); }); } });
+  var mw = $('map').clientWidth, mh = $('map').clientHeight, phone = mw < 700;
+  var l = phone ? DIST_PAD_PX : DIST_BOX_PX, r = phone ? DIST_PAD_PX : DIST_NAV_PX, t = DIST_TOP_PX, bt = phone ? mh * 0.42 : DIST_PAD_PX;   // phones: the box sits at the bottom
+  var kx = 111320 * Math.cos(C.Math.toRadians((so + no) / 2)), ky = 110574, wm = (e2 - w) * kx, hm = (no - so) * ky;
+  var aw = mw - l - r, ah = mh - t - bt, mpp = Math.max(wm / aw, hm / ah);   // meters per pixel
+  var fov = viewer.camera.frustum.fov, span = (mw >= mh ? mw : mh) * mpp, km = span / 2 / Math.tan(fov / 2) / 1000;
+  var cx = (w + e2) / 2 - ((l + aw / 2) - mw / 2) * mpp / kx, cy = (so + no) / 2 + ((t + ah / 2) - mh / 2) * mpp / ky;   // shift so the buildings sit in the free area
+  return {lon:cx, lat:cy, km:km, pitch:-89.9};
 }
 // The distance step: today's buildings in each zone, one box per color on the map, and what the rulebook does about it.
 function distBoxes(){
@@ -1086,12 +1104,11 @@ function clockW(){
 }
 INC.forEach(function(x){ x.t = Date.UTC(+x.date.slice(0, 4), x.date.length > 4 ? +x.date.slice(5, 7) - 1 : 6, x.date.length > 7 ? +x.date.slice(8, 10) : 1, 12); x.y = +x.date.slice(0, 4); });
 function incNow(){ var t = ended ? Infinity : E[cur].animT != null ? E[cur].animT : E[cur].t; return INC.filter(function(x){ return x.t <= t; }); }
-// Blasts at other plants stay off the map until the story turns to them: Serbia's at the 'industry' step,
-// those abroad at 'region'. Before then they would crowd the views of the plant.
+// Blasts at other plants stay off the map until the story turns to them, at the 'industry' step.
+// Before then they would crowd the views of the plant.
 function incOpen(k){
   if(k === 'baric' || ended){ return true; }
-  var id = P[k].country === 'Serbia' ? 'industry' : 'region';
-  return E.some(function(e){ return e.id === id && e.i <= cur; });
+  return E.some(function(e){ return e.id === 'industry' && e.i <= cur; });
 }
 function incAt(k){ return incOpen(k) ? incNow().filter(function(x){ return x.place === k; }).reverse() : []; }
 var incKeys = {};
@@ -1420,7 +1437,7 @@ function drawLeaders(lines){
   lines.forEach(function(l){
     cx.beginPath(); cx.moveTo(l[0], l[1]); cx.lineTo(l[2], l[3]);
     cx.strokeStyle = '#000'; cx.lineWidth = 5; cx.stroke();
-    cx.strokeStyle = '#fff'; cx.lineWidth = 2.5; cx.stroke();
+    cx.strokeStyle = l[4] || '#fff'; cx.lineWidth = 2.5; cx.stroke();   // a plant's leader wears its cause's color
   });
 }
 var leaders = [];
@@ -1442,7 +1459,7 @@ function placeHead(boxes, r){
   var p = show && P[e.place], at = p && C.Cartesian3.fromDegrees(p.lon, p.lat), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
   // Phones: only the end summary; each step's headline is already under the map.
   if(!w || (NARROW.matches && !fin)){ head.style.display = 'none'; head.dataset.i = ''; return; }
-  var clock = !fin && e.animT != null && e.animT < e.t ? MONF.format(new Date(e.animT)) : '';
+  var clock = !fin && e.animT != null && e.animT < e.t ? String(new Date(e.animT).getUTCFullYear()) : '';
   var key = (fin ? 'end' : String(cur)) + clock + (FIT[e.id] && !clock ? causeTally() : '');
   if(head.dataset.i !== key){
     head.dataset.i = key;
@@ -1600,6 +1617,8 @@ function placeOver(){
       : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
     var big = k === 'baric';   // shown only in the opening, where it is large
+    var lc = labCol(clLead[k] || [k]) || '';
+    if(el.style.color !== lc){ el.style.color = lc; }
     if(el.dataset.t !== txt || el.now !== now || el.big !== big){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.classList.toggle('big', big); el.now = now; el.big = big; el.size = null; }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
@@ -1632,7 +1651,7 @@ function placeOver(){
       if(!cspot){ el.style.display = 'none'; return; }
       var near = cws.slice().sort(function(a2, b2){ return cside > 0 ? b2.x - a2.x : a2.x - b2.x; })[0];
       boxes.push(cspot);
-      leaders.push([near.x, near.y, cside > 0 ? cspot[0] + LAB_PAD : cspot[2] - LAB_PAD, (cspot[1] + cspot[3]) / 2]);
+      leaders.push([near.x, near.y, cside > 0 ? cspot[0] + LAB_PAD : cspot[2] - LAB_PAD, (cspot[1] + cspot[3]) / 2, labCol(clLead[k])]);
       el.style.transform = 'translate(' + Math.round(cspot[0] + LAB_PAD) + 'px,' + Math.round(cspot[1] + LAB_PAD) + 'px)';
       return;
     }
@@ -1649,7 +1668,7 @@ function placeOver(){
       if(aspot){
         boxes.push(aspot);
         var below = ws.y > aspot[3];
-        leaders.push([ws.x, ws.y, Math.max(aspot[0], Math.min(aspot[2], ws.x)), below ? aspot[3] : aspot[1]]);
+        leaders.push([ws.x, ws.y, Math.max(aspot[0], Math.min(aspot[2], ws.x)), below ? aspot[3] : aspot[1], labCol([k])]);
         el.style.transform = 'translate(' + Math.round(aspot[0] + LAB_PAD) + 'px,' + Math.round(aspot[1] + LAB_PAD) + 'px)';
         return;
       }
@@ -1676,7 +1695,7 @@ function placeOver(){
     }
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
-    if(row || off){ leaders.push([ws.x, ws.y, side > 0 ? spot[0] + LAB_PAD : spot[2] - LAB_PAD, (spot[1] + spot[3]) / 2]); }
+    if(row || off){ leaders.push([ws.x, ws.y, side > 0 ? spot[0] + LAB_PAD : spot[2] - LAB_PAD, (spot[1] + spot[3]) / 2, labCol([k])]); }
     el.style.transform = 'translate(' + Math.round(spot[0] + LAB_PAD) + 'px,' + Math.round(spot[1] + LAB_PAD) + 'px)';
   });
   drawLeaders(leaders);
@@ -2300,8 +2319,9 @@ function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
   if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return yardView(); }
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
-  if(FIT[e.id]){ return fitView(fitPts(e, false)); }
-  if(e.id === 'distance' || e.id === 'creep' || e.id === RULE_ID){ return VIEWS.rule; }
+  if(FIT[e.id]){ return REGION_VIEW; }
+  if(e.id === 'distance'){ return distView(); }
+  if(e.id === 'creep' || e.id === RULE_ID){ return VIEWS.rule; }
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
 }
@@ -2312,8 +2332,8 @@ function fitPts(e, core){
   return pts.length > 1 ? pts : ks.map(function(k){ return P[k]; });
 }
 function animating(e){ return e.animT != null && e.animT < e.t; }
-// The blasts of the last few seconds of played time.
-function fresh(e){ var w = (e.t - ANIM_FROM) * FRESH_S / ANIM_S; return incNow().filter(function(x){ return x.t > e.animT - w; }); }
+// The blasts of the year now playing.
+function fresh(e){ var y = new Date(e.animT).getUTCFullYear(); return incNow().filter(function(x){ return x.y === y; }); }   // this year's
 // The places of the plant blasts so far, and so the frame they need with the Balkan cluster.
 function seenKeys(e){ var o = {}; incNow().forEach(function(x){ if(x.place !== 'baric'){ o[x.place] = 1; } }); return Object.keys(o); }
 function growView(e){
@@ -2321,14 +2341,27 @@ function growView(e){
   return fitView(fitPts(e, true).concat(ks.map(function(k){ return P[k]; })));
 }
 // After the years play: one label a country, its plants counted (or named, if one).
+// The plants step: a label, its leader and its ring share the cause's color (amber accident, pink sabotage
+// suspected, gray none given); a label for plants of mixed causes stays white, each name in its own color.
+function plantCause(k){ var a = incAt(k); return !a.length ? null : animating(E[cur]) ? (a[0].cause === 'attack' ? 'sabotage' : a[0].cause) : causeOf(k); }
+function labCol(ks){
+  if(!E[cur] || !FIT[E[cur].id] || ended){ return null; }
+  var cs = ks.map(plantCause).filter(function(c){ return c != null; });
+  if(!cs.length){ return null; }
+  return cs.every(function(c){ return c === cs[0]; }) ? CAUSE[cs[0]][0] : null;
+}
+function causeSpan(k, txt){ var c = plantCause(k); return c == null ? txt : '<span style="color:' + CAUSE[c][0] + '">' + txt + '</span>'; }
 function countryText(ks){
   var c = P[ks[0]].country || '';
-  return esc(c) + '<small>' + (ks.length > 1 ? esc(L('{n} plants', {n:ks.length})) : esc(P[ks[0]].short || P[ks[0]].name)) + '</small>';
+  var n = {accident:0, sabotage:0, '':0};
+  ks.forEach(function(k){ var x = plantCause(k); if(x != null){ n[x]++; } });
+  var by = ['accident', 'sabotage', ''].filter(function(x){ return n[x]; }).map(function(x){ return '<span style="color:' + CAUSE[x][0] + '">' + n[x] + ' ' + esc(CAUSE[x][1]) + '</span>'; }).join(' · ');
+  return esc(c) + '<small>' + (ks.length > 1 ? esc(L('{n} plants', {n:ks.length})) : esc(P[ks[0]].short || P[ks[0]].name)) + (by ? ': ' + by : '') + '</small>';
 }
 // A cluster's label: by country, each country's name over its plants.
 function stackText(ks){
   var by = {}, order = [];
-  ks.forEach(function(g){ var c = P[g].country || ''; if(!by[c]){ by[c] = []; order.push(c); } by[c].push(esc(P[g].short || P[g].name)); });
+  ks.forEach(function(g){ var c = P[g].country || ''; if(!by[c]){ by[c] = []; order.push(c); } by[c].push(causeSpan(g, esc(P[g].short || P[g].name))); });
   return order.map(function(c){ return (c ? '<small class="cty">' + esc(c) + '</small>' : '') + by[c].join('<br>'); }).join('');
 }
 // From straight above, just high enough that these places fill the map, a margin for their labels.
@@ -2418,7 +2451,7 @@ function enter(i, animate){
   if(i !== was || animate){
     setDone(i, animate && playing);
     if(E[i]){ E[i].animT = FIT[E[i].id] && playing ? ANIM_FROM : null; E[i].fitOut = false; E[i].grownTo = ''; E[i].susClosed = false; }
-    if(follow && !inIntro(i)){ glideTo(FIT[E[i].id] && playing ? fitView(fitPts(E[i], true)) : E[i].stages && playing ? stageView(E[i], 0) : (E[i].split && E[i].stageHold && playing ? nearView(E[i]) : viewOf(E[i], E[i].split && playing))); }   // where it was heard: the near towns fill the map first
+    if(follow && !inIntro(i)){ glideTo(FIT[E[i].id] ? REGION_VIEW : E[i].stages && playing ? stageView(E[i], 0) : (E[i].split && E[i].stageHold && playing ? nearView(E[i]) : viewOf(E[i], E[i].split && playing))); }   // where it was heard: the near towns fill the map first
     pulse(E[i].place);
   }
   refresh();
@@ -2442,10 +2475,8 @@ scene.preRender.addEventListener(function(){
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = E[i].stages ? E[i].stages.length * stageLen(E[i]) : stageLen(E[i]);   // near lines drawn, held, then the pull back
   var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? E[i].rideS : DRAW_S)));
   if(FIT[E[i].id] && E[i].animT != null){
-    E[i].animT = ANIM_FROM + (E[i].t - ANIM_FROM) * Math.max(0, Math.min(1, (u - GLIDE_S) / ANIM_S));
-    var sk = seenKeys(E[i]).filter(function(k2){ return !CORE[P[k2].country]; }).join();
-    if(sk !== E[i].grownTo && u < GLIDE_S + ANIM_S){ E[i].grownTo = sk; if(follow && sk){ glideTo(growView(E[i])); } }
-    if(u >= GLIDE_S + ANIM_S && !E[i].fitOut){ E[i].fitOut = true; if(follow){ glideTo(fitView(fitPts(E[i], false))); } }
+    var yf = (u - GLIDE_S) / ANIM_S;   // whole years: each year's blasts appear together
+    E[i].animT = yf >= 1 ? E[i].t : Math.min(E[i].t - 1, Date.UTC(ANIM_Y0 + Math.max(0, Math.floor(yf * ANIM_YEARS)), 11, 31, 23));
   }
   if(E[i].susAt != null){
     var sf = (u - E[i].susAt) / E[i].natoS;
