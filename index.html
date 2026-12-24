@@ -124,6 +124,7 @@ a{color:#8fc1ff}
 #langBtn:hover{background:#1557b0}
 #card .rd{width:100%;height:420px;margin:6px 0 4px;background:#fff;border:1px solid #33373d}#card .rd iframe{width:100%;height:100%;border:0}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
+#card .sat{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px}#card .sat button{font:12px sans-serif;text-align:left;padding:5px 8px;background:#22252a;color:#e8eaed;border:1px solid #444a52;border-radius:4px;cursor:pointer}#card .sat button[aria-pressed=true]{background:#ffd166;color:#000;border-color:#ffd166}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
 .strike{position:absolute;left:0;top:0;pointer-events:none}
 .strike i{position:absolute;left:-80px;top:-80px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd166 22%,rgba(255,90,0,.75) 48%,rgba(255,59,48,0) 70%);animation:boom 1.4s ease-out forwards}
@@ -500,7 +501,8 @@ var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
 var MID = {lon:(P.planta.lon + P.plantb.lon) / 2, lat:(P.planta.lat + P.plantb.lat) / 2};
 var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between blocks A and B
 var VIEWS = {
-  plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},   // close, between blocks A and B: both in frame, footprints extruded
+  plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},
+  sat:{lon:20.257, lat:44.6575, km:3.4, pitch:-80},      // from above: the satellite pictures fill the frame   // close, between blocks A and B: both in frame, footprints extruded
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
   world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
 var follow = true;
@@ -1184,7 +1186,25 @@ function stats(){
 }
 // A step's videos (YouTube, no cookies; they play only when asked) and pictures, each with its credit.
 var YT_EMBED = 'https://www.youtube-nocookie.com/embed/';
+// Satellite pictures of the plant (Sentinel-2 clips, media/s2-*.png): one at a time on the map, under the names, while their step is up.
+var SAT_RECT = C.Rectangle.fromDegrees(20.238, 44.647, 20.276, 44.668);   // the clips' bounds (gdalwarp -te, EPSG:4326)
+var satLayer = null, satNow = null, satStep = -1, satPick = 0;            // satPick: which of the step's pictures; -1 off
+function sats(e){ return e.media.filter(function(m){ return m.sat; }); }
+function satApply(){
+  var list = sats(E[cur]), src = satPick >= 0 && list[satPick] ? list[satPick].sat : null;
+  if(src === satNow){ return; }
+  satNow = src;
+  if(satLayer){ viewer.imageryLayers.remove(satLayer, true); satLayer = null; }
+  if(src){ satLayer = C.ImageryLayer.fromProviderAsync(C.SingleTileImageryProvider.fromUrl(src, {rectangle:SAT_RECT})); viewer.imageryLayers.add(satLayer, viewer.imageryLayers.indexOf(names)); }
+}
+function satButtons(e){
+  var list = sats(e);
+  if(!list.length){ return ''; }
+  return '<div class="sat" role="group" aria-label="' + esc(L('Satellite picture on the map')) + '">' + list.map(function(m, n){ return '<button data-sat="' + n + '" aria-pressed="' + (n === satPick) + '">' + esc(m.label) + '</button>'; }).join('')
+    + '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button></div>';
+}
 function media(m){
+  if(m.sat){ return ''; }   // shown as buttons (satButtons) and on the map
   if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
   if(m.read){ return '<div class="rd"><iframe src="' + esc(m.read) + '" title="' + esc(m.label) + '" loading="lazy" referrerpolicy="no-referrer"></iframe></div><div class="vlab"><a href="' + esc(m.read) + '" target="_blank" rel="noopener">' + esc(m.label) + ' ↗</a></div>'; }   // text reporting, framed
   if(m.clip){ return '<div class="vid"><video src="' + esc(m.clip) + '" controls muted autoplay playsinline preload="auto"></video></div><div class="vlab"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + esc(m.label) + '</a></div>'; }
@@ -1192,13 +1212,17 @@ function media(m){
 }
 function card(){
   var e = E[cur], k = KIND[e.kind];
+  if(cur !== satStep){ satStep = cur; satPick = sats(e).length ? 0 : -1; }
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
     + '<p>' + esc(e.text) + '</p>'
+    + satButtons(e)
     + e.media.map(media).join('')
     + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
     + '<p class="lbl">' + L('Step {n} of {all}', {n:cur + 1, all:E.length}) + '</p>';
   $('card').querySelectorAll('video').forEach(function(v){ var p = v.play(); if(p){ p.catch(function(){}); } });
+  $('card').querySelectorAll('[data-sat]').forEach(function(b){ b.onclick = function(){ satPick = +b.dataset.sat; $('card').querySelectorAll('[data-sat]').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); satApply(); }; });
+  satApply();
   $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
 }
 
@@ -1463,6 +1487,7 @@ function ride(leg, heading, f){
 function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return P[k]; }), minKm); }
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
+  if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
 }

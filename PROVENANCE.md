@@ -42,7 +42,7 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
 
 | File | SHA-256 at this writing |
 |---|---|
-| `data.js` | `854dff775c43111037277740d002fdd3a16e10bc3862715d6f22a631c2fcd020` |
+| `data.js` | `d5aacbfc8860b68121b3a7ed06e0dd4d95ac072fd2cb63f9005bbd9ff843307d` |
 
 ## 3D models (models/)
 
@@ -58,3 +58,18 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
   25 April 1999" (public domain, US government work), from FAS https://irp.fas.org/imint/990425d.mpeg
   (listed at https://irp.fas.org/imint/kosovo-01-04.htm). Converted from MPEG-1 to MP4 with macOS avconvert;
   nothing else changed. 18.5 s, 290 x 240.
+
+## Satellite pictures (media/s2-*.png)
+
+Copernicus Sentinel-2 Level-2A scenes from the Earth Search STAC (Element 84,
+https://earth-search.aws.element84.com/v1), read from the public sentinel-cogs bucket on AWS. Scenes, tile 34TDQ:
+S2C_34TDQ_20261201_0_L2A (1 Dec, before), S2A_34TDQ_20261213_0_L2A (13 Dec, 09:38 UTC),
+S2C_34TDQ_20261214_0_L2A (14 Dec). Picked because the scene classification (SCL) over the plant read
+clear (13, 14 Dec) or snow (1, 9 Dec); 16 Dec was thin cirrus, 23 Dec cloud.
+
+Each clip: `gdalwarp -t_srs EPSG:4326 -te 20.238 44.647 20.276 44.668 -tr 0.0001 0.0001 -r bilinear` (GDAL, macOS).
+- natural: the scene's TCI (true color) band set, unchanged.
+- heat: B12, B11, B8A as red, green, blue, stretched 200 to 5000 to 1 to 255. B12 at the plant reached 15,045 on
+  13 Dec against at most 5,160 on 1 Dec and 3,898 on 14 Dec: active fire on 13 Dec only.
+The page lays them on the map in that same rectangle (SAT_RECT in index.html). Contains modified Copernicus
+Sentinel data 2026.

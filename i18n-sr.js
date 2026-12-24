@@ -51,6 +51,8 @@ window.SR = {
   "Killed by decade, at least": "Poginuli po decenijama, najmanje",
   "{d}s": "{d}-e",
   "Step {n} of {all}": "Korak {n} od {all}",
+  "Satellite picture on the map": "Satelitski snimak na mapi",
+  "No satellite picture": "Bez satelitskog snimka",
   "killed each year ▼": "poginuli po godini ▼",
   "running total": "ukupno",
   "killed": "poginuli",
