@@ -124,6 +124,8 @@ a{color:#8fc1ff}
 #langBtn:hover{background:#1557b0}
 #card .rd{width:100%;height:420px;margin:6px 0 4px;background:#fff;border:1px solid #33373d}#card .rd iframe{width:100%;height:100%;border:0}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
+#card .seefrom{font:12px sans-serif;margin:0 0 10px;padding:5px 9px;background:#22252a;color:#4dd8ff;border:1px solid #4dd8ff;border-radius:4px;cursor:pointer}
+#card .rough{color:#4dd8ff}#card .rough a{color:#4dd8ff}
 #card .sat{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px}#card .sat button{font:12px sans-serif;text-align:left;padding:5px 8px;background:#22252a;color:#e8eaed;border:1px solid #444a52;border-radius:4px;cursor:pointer}#card .sat button[aria-pressed=true]{background:#ffd166;color:#000;border-color:#ffd166}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
 .strike{position:absolute;left:0;top:0;pointer-events:none}
@@ -1203,8 +1205,47 @@ function satButtons(e){
   return '<div class="sat" role="group" aria-label="' + esc(L('Satellite picture on the map')) + '">' + list.map(function(m, n){ return '<button data-sat="' + n + '" aria-pressed="' + (n === satPick) + '">' + esc(m.label) + '</button>'; }).join('')
     + '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button></div>';
 }
-function media(m){
+// Rough spots footage was filmed from (media '@lat,lon,height'): numbered pins while their step is up; a button flies there, eye level, facing block A.
+// Where any of it was filmed is not published: the pins are placed for the story and say so; corrections invited on X.
+var FEEDBACK_X = 'https://x.com/geospatialfm', FEEDBACK_AT = '@geospatialfm';
+var SEE_BACK_M = 300, SEE_UP_M = 110, SEE_S = 2.5, PIN_COL = C.Color.fromCssColorString('#4dd8ff');   // cyan: apart from the plant outline's yellow; the camera: this far behind the pin and up, looking along the sightline to block A
+var PINS_VIEW = {lon:20.246, lat:44.6505, km:6, pitch:-50};   // all the pins and the plant
+var viewPins = [];
+E.forEach(function(e){
+  var n = 0;
+  e.media.forEach(function(m){
+    if(!m.at){ return; }
+    m.pin = ++n;
+    var ent = viewer.entities.add({position:C.Cartesian3.fromDegrees(m.at[1], m.at[0], m.at[2]), show:false,
+      point:{pixelSize:16, color:PIN_COL, outlineColor:C.Color.BLACK, outlineWidth:2, disableDepthTestDistance:Number.POSITIVE_INFINITY},
+      label:{text:String(m.pin), font:'bold 14px sans-serif', fillColor:PIN_COL, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:C.VerticalOrigin.BOTTOM, horizontalOrigin:C.HorizontalOrigin.LEFT, pixelOffset:new C.Cartesian2(9, -6), disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+    ent.view = {e:e, m:m};
+    viewPins.push(ent);
+    var line = viewer.entities.add({show:false, polyline:{positions:C.Cartesian3.fromDegreesArrayHeights([m.at[1], m.at[0], 2, P.planta.lon, P.planta.lat, 2]), width:3,
+      material:new C.PolylineDashMaterialProperty({color:PIN_COL, dashLength:18})}});
+    line.view = ent.view;   // the sightline: from the pin to block A
+    viewPins.push(line);
+  });
+});
+function showPins(){ viewPins.forEach(function(p){ p.show = p.view.e === E[cur]; }); }
+function seeFrom(m){
+  setPlaying(false); setFollow(false); spin = null; glide = null;
+  var g = new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(m.at[1], m.at[0]), C.Cartographic.fromDegrees(P.planta.lon, P.planta.lat)), h = g.startHeading;
+  var dN = -SEE_BACK_M * Math.cos(h), dE = -SEE_BACK_M * Math.sin(h), up = SEE_UP_M + m.at[2];
+  var lat = m.at[0] + dN / 111320, lon = m.at[1] + dE / (111320 * Math.cos(C.Math.toRadians(m.at[0])));
+  viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(lon, lat, up), duration:SEE_S,
+    orientation:{heading:h, pitch:-Math.atan2(up, g.surfaceDistance + SEE_BACK_M), roll:0}});
+}
+function roughNote(e){
+  if(!e.media.some(function(m){ return m.at; })){ return ''; }
+  return '<p class="lbl rough"><button class="seefrom" data-pins>📍 ' + esc(L('Show the pins on the map')) + '</button><br>' + esc(L('Numbered pins mark rough locations, added to tell the story: where this footage was filmed has not been published. Know better? Tell me on X:')) + ' <a href="' + FEEDBACK_X + '" target="_blank" rel="noopener">' + FEEDBACK_AT + '</a></p>';
+}
+function seeButton(m, n){ return m.at ? '<button class="seefrom" data-see="' + n + '">📍 ' + esc(L('{n}: see it from here (rough location)', {n:m.pin})) + '</button>' : ''; }
+function media(m, n){
   if(m.sat){ return ''; }   // shown as buttons (satButtons) and on the map
+  return media1(m) + seeButton(m, n);
+}
+function media1(m){
   if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
   if(m.read){ return '<div class="rd"><iframe src="' + esc(m.read) + '" title="' + esc(m.label) + '" loading="lazy" referrerpolicy="no-referrer"></iframe></div><div class="vlab"><a href="' + esc(m.read) + '" target="_blank" rel="noopener">' + esc(m.label) + ' ↗</a></div>'; }   // text reporting, framed
   if(m.clip){ return '<div class="vid"><video src="' + esc(m.clip) + '" controls muted autoplay playsinline preload="auto"></video></div><div class="vlab"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + esc(m.label) + '</a></div>'; }
@@ -1216,6 +1257,7 @@ function card(){
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
     + '<p>' + esc(e.text) + '</p>'
     + satButtons(e)
+    + roughNote(e)
     + e.media.map(media).join('')
     + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
@@ -1223,6 +1265,9 @@ function card(){
   $('card').querySelectorAll('video').forEach(function(v){ var p = v.play(); if(p){ p.catch(function(){}); } });
   $('card').querySelectorAll('[data-sat]').forEach(function(b){ b.onclick = function(){ satPick = +b.dataset.sat; $('card').querySelectorAll('[data-sat]').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); satApply(); }; });
   satApply();
+  showPins();
+  $('card').querySelectorAll('[data-pins]').forEach(function(b){ b.onclick = function(){ setPlaying(false); setFollow(false); spin = null; glide = null; fly(PINS_VIEW, SEE_S); }; });
+  $('card').querySelectorAll('[data-see]').forEach(function(b){ b.onclick = function(){ seeFrom(e.media[+b.dataset.see]); }; });
   $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
 }
 
@@ -1434,6 +1479,7 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
   var hit = scene.pick(m.endPosition), r = scene.canvas.getBoundingClientRect(), x = r.left + m.endPosition.x, y = r.top + m.endPosition.y;
   if(!pinned){ hotEvent = null; }
   if(!hit || !hit.id){ $('tip').hidden = true; return; }
+  if(hit.id.view){ tip('<b>' + hit.id.view.m.pin + '</b> ' + esc(hit.id.view.m.label) + '<br><span class="lbl">' + L('Rough location, placed for the story. Click to see it from here') + '</span>', x, y); return; }
   if(hit.id.flow != null){
     var fl = flows[hit.id.flow];
     if(!pinned){ hotEvent = fl.ev.i; det('f:' + fl.k + cur, function(){ return flowHtml(fl); }); }
@@ -1451,6 +1497,7 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
 new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
   var hit = scene.pick(m.position);
   if(!hit || !hit.id){ return; }
+  if(hit.id.view){ seeFrom(hit.id.view.m); return; }
   if(hit.id.flow != null){ pinFlow(flows[hit.id.flow]); return; }
   if(hit.id.place){ pinPlace(hit.id.place); }
 }, C.ScreenSpaceEventType.LEFT_CLICK);

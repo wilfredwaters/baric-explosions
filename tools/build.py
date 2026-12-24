@@ -72,6 +72,14 @@ def media(text, where):
     out = []
     for item in filter(None, (x.strip() for x in text.split(';;'))):
         f = [x.strip() for x in item.split('|')]
+        at = None                # '|@lat,lon,height_m' at the end: a rough spot it was filmed from (a pin, for the story)
+        if f[-1].startswith('@'):
+            try:
+                at = [float(v) for v in f.pop()[1:].split(',')]
+            except ValueError:
+                fail(f'{where}: bad @ spot in {item!r}')
+            if len(at) != 3 or not (44 < at[0] < 45.5 and 19 < at[1] < 21.5 and 0 <= at[2] < 500):
+                fail(f'{where}: @ spot must be lat,lon,height near the plant: {item!r}')
         if f[0] == 'video' and len(f) == 3 and re.fullmatch(r'[\w-]{11}', f[1]):
             out.append({'video': f[1], 'label': f[2]})
         elif f[0] == 'clip' and len(f) == 4 and (ROOT / f[1]).is_file() and f[3].startswith('https://'):
@@ -84,6 +92,8 @@ def media(text, where):
             out.append({'image': f[1], 'label': f[2], 'link': f[3]})
         else:
             fail(f'{where}: bad media item {item!r}')
+        if at:
+            out[-1]['at'] = at
     return out
 
 
