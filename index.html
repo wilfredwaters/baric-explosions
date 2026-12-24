@@ -126,6 +126,10 @@ a{color:#8fc1ff}
 .susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
+.record{position:absolute;left:12px;bottom:12px;z-index:3;max-width:300px;background:rgba(14,15,17,.85);border-left:4px solid #ff8c1a;border-radius:4px;padding:6px 10px;color:#e8e8e8;font:12px/1.35 sans-serif;pointer-events:none;display:none}
+.record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
+.record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
+.record .plant b{color:#ffd400}.record .inspectors b{color:#ff8c1a}.record .homes b{color:#ff3b30}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
 .toll s{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;white-space:nowrap;text-decoration:none;font:700 11px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
@@ -165,6 +169,7 @@ a{color:#8fc1ff}
 /* A step with no lines says its point on the map: date and headline over its place. */
 .head{position:absolute;left:0;top:0;pointer-events:none;max-width:340px;white-space:normal;text-align:center;
   font:700 19px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:rgba(10,12,15,.82);border-left:4px solid var(--red);padding:7px 11px;border-radius:4px;animation:headIn .5s ease-out}
+.head small.clock{white-space:nowrap;margin-left:auto;margin-right:auto;font-variant-numeric:tabular-nums}
 .head small{display:block;font:700 12px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffd400;margin-bottom:2px}
 @media (hover:none) and (pointer:coarse){#nav{display:none}}
 @keyframes headIn{from{opacity:0;transform:translateY(8px)}}
@@ -547,6 +552,7 @@ var VIEWS = {
   plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},
   sat:{lon:20.257, lat:44.6575, km:3.4, pitch:-80},
   yard:{lon:20.2626, lat:44.6574, km:0.75, pitch:-85},    // the container yard in the north of block A, archive pictures      // from above: the satellite pictures fill the frame   // close, between blocks A and B: both in frame, footprints extruded
+  rule:{lon:P.planta.lon - 0.011, lat:P.planta.lat - 0.004, km:6.2, pitch:-75},   // the ring right of center, clear of the record box at bottom left   // the distance step: the 1,200 m ring and the village in frame
   serbia:{lon:20.4, lat:44.3, km:520, pitch:-80},
   world:{lon:PLANT.lon, lat:PLANT.lat, km:15000, pitch:-90}};   // the end: the globe, the plant at its center
 var follow = true;
@@ -574,6 +580,58 @@ var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
   viewer.entities.add({position:C.Cartesian3.fromDegrees(cx / (3 * a), cy / (3 * a)),
     label:{text:L('Block ' + b.block), font:'600 13px sans-serif', fillColor:OUTLINE_COL, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE,
       heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, distanceDisplayCondition:new C.DistanceDisplayCondition(0, 12000), show:shows}});
+});
+// The village around it: Overture footprints in 3D. On the distance step each takes the color of the rule it
+// breaks (tools/build.py: red in the 100 m no-build strip, orange within 1,200 m of dryer T3, yellow within
+// 600 m of bermed block B), with the rings and the strip drawn on the ground.
+var ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':'#cfc6b4'}, VIL_COL = '#cfc6b4', vil = null, vilLit = null;
+function ruleStep(){ return !!(E[cur] && E[cur].id === 'distance' && !ended); }
+function makeVillage(){
+  return scene.primitives.add(new C.Primitive({
+    geometryInstances:(D.village || []).map(function(b, n){
+      return new C.GeometryInstance({id:'v' + n, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
+        extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
+    }),
+    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:true})}));
+}
+function colorVillage(on){
+  if(!vil || !vil.ready || vilLit === on){ return; }
+  vilLit = on;
+  (D.village || []).forEach(function(b, n){
+    var a = vil.getGeometryInstanceAttributes('v' + n);
+    if(a){ a.color = C.ColorGeometryInstanceAttribute.toValue(C.Color.fromCssColorString(on ? ZONE_COL[b.z] : VIL_COL)); }
+  });
+}
+function ringPts(p, m){
+  var pts = [];
+  for(var k = 0; k <= 96; k++){ var a = 2 * Math.PI * k / 96; pts.push(p.lon + m * Math.sin(a) / (111320 * Math.cos(p.lat * Math.PI / 180)), p.lat + m * Math.cos(a) / 110574); }
+  return C.Cartesian3.fromDegreesArray(pts);
+}
+var ruleShow = new C.CallbackProperty(ruleStep, false);
+[['planta', D.rule.m.planta, ZONE_COL.a, L('1,200 m from dryer T3')], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)')]].forEach(function(r){
+  viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ruleShow}});
+  var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
+  viewer.entities.add({position:C.Cartesian3.fromDegrees(P[r[0]].lon, P[r[0]].lat + (south ? -1 : 1) * r[1] / 110574), label:{text:r[3], font:'700 13px sans-serif', fillColor:C.Color.fromCssColorString(r[2]),
+    outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
+    verticalOrigin:south ? C.VerticalOrigin.TOP : C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, south ? 6 : -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ruleShow}});
+});
+// The 100 m strip outside the fence: the fence ring pushed out 100 m (mitered, capped at sharp corners), the plant a hole in it.
+function grow(r, m){
+  var lat0 = r[0][1] * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110574, q = r.slice(0, -1).map(function(p){ return [p[0] * kx, p[1] * ky]; }), n = q.length, area = 0;
+  q.forEach(function(p, i){ var o = q[(i + 1) % n]; area += p[0] * o[1] - o[0] * p[1]; });
+  var sg = area > 0 ? 1 : -1, out = [];   // counterclockwise: outward is to the right of each edge
+  q.forEach(function(p, i){
+    var a = q[(i + n - 1) % n], b = q[(i + 1) % n];
+    function nrm(u, v){ var dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy) || 1; return [sg * dy / l, -sg * dx / l]; }
+    var n1 = nrm(a, p), n2 = nrm(p, b), bx = n1[0] + n2[0], by = n1[1] + n2[1], bl = Math.hypot(bx, by) || 1, c = (bx * n1[0] + by * n1[1]) / bl;
+    var d = m / Math.max(0.5, c);
+    out.push([(p[0] + bx / bl * d) / kx, (p[1] + by / bl * d) / ky]);
+  });
+  return out;
+}
+(D.plant || []).forEach(function(b){
+  viewer.entities.add({polygon:{hierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], grow(b.r, D.rule.strip))), [new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r.slice(0, -1))))]),
+    material:C.Color.fromCssColorString(ZONE_COL.s).withAlpha(0.3), classificationType:C.ClassificationType.TERRAIN, show:ruleShow}});
 });
 function makeFeet(){
   return scene.primitives.add(new C.Primitive({
@@ -730,6 +788,20 @@ function causeTally(){
   return L('Where a cause was given: {a} accidents, {s} suspected sabotage. No cause given: {u}', {a:n.accident, s:n.sabotage, u:n['']});
 }
 var MONF = new Intl.DateTimeFormat(LANG === 'sr' ? 'sr-Latn-RS' : 'en-GB', {month:'long', year:'numeric', timeZone:'UTC'});
+// The month counter's line is as wide as its widest month, so the box doesn't shift as the names change length.
+var CLOCK_W = 0;
+function clockW(){
+  if(CLOCK_W){ return CLOCK_W; }
+  var box = document.createElement('div'), m = document.createElement('small');   // a hidden copy, laid out (the head itself may be hidden)
+  box.className = 'head';
+  box.style.cssText = 'visibility:hidden;display:block;animation:none;max-width:none';
+  m.style.cssText = 'display:inline-block;white-space:nowrap';
+  box.appendChild(m);
+  over.appendChild(box);
+  for(var k = 0; k < 12; k++){ m.textContent = L('Blasts and fires up to {m}', {m:MONF.format(new Date(Date.UTC(2026, k, 1)))}); CLOCK_W = Math.max(CLOCK_W, Math.ceil(m.getBoundingClientRect().width) + 2); }
+  over.removeChild(box);
+  return CLOCK_W || 1;
+}
 INC.forEach(function(x){ x.t = Date.UTC(+x.date.slice(0, 4), x.date.length > 4 ? +x.date.slice(5, 7) - 1 : 6, x.date.length > 7 ? +x.date.slice(8, 10) : 1, 12); x.y = +x.date.slice(0, 4); });
 function incNow(){ var t = ended ? Infinity : E[cur].animT != null ? E[cur].animT : E[cur].t; return INC.filter(function(x){ return x.t <= t; }); }
 function incAt(k){ return incNow().filter(function(x){ return x.place === k; }).reverse(); }
@@ -867,6 +939,29 @@ var LABEL_AT = {plantb:{lat:44.6635, lon:20.2504}};
 var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90, EDGE_PX = 8;
 // Phones: names sit nearer their places, and a label whose leader would be long is hidden instead.
 var NARROW = matchMedia('(max-width:700px)');
+// The record of breaches, year by year as the story reaches them: what the plant itself said was short, what
+// inspectors found, and the homes inside the distance the rules require. Complaints and findings kept apart.
+var RECORD = [
+  {from:2014, text:'Storage space short, by the plant’s own account', by:'plant'},
+  {from:2025, text:'Explosive over the permitted quantity, per inspectors', by:'inspectors'},
+  {from:2026, text:'Storage, buildings and fire protection faulted, per inspectors (31 measures)', by:'inspectors'}];
+var rec = document.createElement('div');
+rec.className = 'record';
+$('map').appendChild(rec);
+function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
+function showRecord(){
+  var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
+  if(!on.length || NARROW.matches){ rec.style.display = 'none'; return; }
+  var key = y + ':' + dist;
+  if(rec.dataset.k !== key){
+    rec.dataset.k = key;
+    rec.innerHTML = '<small>' + esc(L('Out of line, on the record, to {y}', {y:y})) + '</small>' + on.map(function(r){
+      var n = y - r.from + 1;
+      return '<div class="' + r.by + '"><b>' + esc(L(n === 1 ? '{n} year' : '{n} years', {n:n})) + '</b> ' + esc(L(r.text)) + ' <i>' + esc(L('since {y}', {y:r.from})) + '</i></div>';
+    }).join('') + (dist ? '<div class="homes"><b>' + esc(num(D.villageN.all)) + '</b> ' + esc(L('buildings inside the distance the 1969 rules require')) + '</div>' : '');
+  }
+  rec.style.display = 'block';
+}
 // The plant's outline on screen, refreshed each frame: no label goes inside it.
 var outlineScreen = [];
 function projectOutline(){
@@ -1035,7 +1130,7 @@ function placeHead(boxes, r){
   var key = (fin ? 'end' : String(cur)) + clock + (FIT[e.id] && !clock ? causeTally() : '');
   if(head.dataset.i !== key){
     head.dataset.i = key;
-    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title) + (clock ? '<small>' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : FIT[e.id] && !off.incidents ? '<small class="tally">' + esc(causeTally()) + '</small>' + '<small style="color:#ff4fa3">' + esc(L('Barič itself: bombed by NATO in 1999; a drone attack suspected in 2026')) + '</small>' : '');
+    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title) + (clock ? '<small class="clock" style="min-width:' + clockW() + 'px">' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : FIT[e.id] && !off.incidents ? '<small class="tally">' + esc(causeTally()) + '</small>' + '<small style="color:#ff4fa3">' + esc(L('Barič itself: bombed by NATO in 1999; a drone attack suspected in 2026')) + '</small>' : '');
     head.style.display = 'block';
     head.size = [head.offsetWidth, head.offsetHeight];
   }
@@ -1280,6 +1375,7 @@ function placeSus(mb){
   susBox.style.left = Math.round((mb[0] + mb[1]) / 2) + 'px';
 }
 scene.postRender.addEventListener(placeOver);
+scene.postRender.addEventListener(showRecord);
 // A strike: a flash at the plant with its date, and the plant's marks shake.
 var flashes = [];
 function strike(text, kind){
@@ -1302,6 +1398,9 @@ scene.postRender.addEventListener(function(){
   var near = h < FOOT_KM * 1000 && !off.buildings && !satNow;   // a satellite picture on: its own roofs, not the footprints over them
   if(near && !feet && D.buildings.length){ feet = makeFeet(); }
   if(feet){ feet.show = near; }
+  if(near && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
+  if(vil){ vil.show = near; colorVillage(ruleStep()); }
+  if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
 });
@@ -1737,6 +1836,7 @@ function viewOf(e, near){
   if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return VIEWS.yard; }
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
   if(FIT[e.id]){ return fitView(fitPts(e, false)); }
+  if(e.id === 'distance'){ return VIEWS.rule; }
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
 }

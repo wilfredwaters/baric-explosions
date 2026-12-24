@@ -87,3 +87,9 @@ Google Earth pictures (October 2024, February 2026) are not copied: its article 
 
 accident, sabotage (suspected), attack (suspected) or empty (none given), as the row's own sources state it:
 16 accidents, 2 suspected sabotage (EMCO, Karnobat 2022 and Tsareva Livada 2026), 18 none given; Barič 2026: attack.
+
+## Distance rules and the village (2026-12-24)
+
+- Rule: Pravilnik o zaštiti na radu pri izradi eksploziva i baruta i manipulisanju eksplozivima i barutima, Sl. list SFRJ 55/1969, amended 2021 (consolidated text, Pravno-informacioni sistem RS). Table 1b: outside the fence, to inhabited buildings, 1,200 m at 50,000 kg (the table's largest row); halved behind an earth embankment. Art. 13: measured between the nearest outer walls. Art. 30: outer fence at least 50 m from hazardous buildings; no construction in a 100 m strip around it.
+- Applied: 1,200 m from block A (dryer T3, about 100 t, no embankment reported), 600 m from block B (behind berms per BIRN), from the places' inferred positions, not the buildings' walls. Buildings: Overture 2026-11-18 footprints outside the plant (data/overture_plant.csv); a footprint counts if any corner is within the distance. Counts are footprints, sheds and garages included.
+- Record box: complaints by the plant (storage, since 2014: Odgovornost; 2018: RTV via BIRN) kept apart from inspectors' findings (October 2025: BIRN; January and March 2026 orders: Blic via B92 and Mondo).

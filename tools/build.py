@@ -6,7 +6,7 @@ Reads places.csv, events.csv, incidents.csv, flows.csv, overture_plant.csv and p
 reference resolves, every date parses and every source has a link; writes data.js.
 Exits with a message on the first problem, so a bad row never reaches the page.
 """
-import csv, json, re, sys
+import csv, json, math, re, sys
 from datetime import date
 from pathlib import Path
 
@@ -210,16 +210,68 @@ def footprints(plant):
     return out
 
 
+# The 1969 rulebook (Sl. list SFRJ 55/1969, amended 2021), table 1b: from a building holding explosive to inhabited
+# buildings, 1,200 m at its largest quantity (50 t; T3 held about 100 t), halved behind an earth embankment.
+# Block A's dryer T3: no embankment reported, 1,200 m. Block B, behind earth berms (BIRN): 600 m. Art. 30: no
+# building within 100 m of the plant's outer fence. Measured from the places' inferred positions.
+RULE_M = {'planta': 1200, 'plantb': 600}
+STRIP_M = 100
+
+
+def village(plant, pl):
+    """Overture footprints outside the plant within reach of the rules, each with its zone:
+    's' inside the 100 m no-build strip, 'a' within T3's 1,200 m, 'b' within block B's 600 m only, '' outside both.
+    A building on a line counts as inside it (any corner within the distance)."""
+    f = DATA / 'overture_plant.csv'
+    if not f.exists() or not plant:
+        return [], {}
+    lat0 = pl['planta']['lat']
+    kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
+
+    def xy(q):
+        return (q[0] * kx, q[1] * ky)
+
+    def seg_d(p, a, b):
+        (px, py), (ax, ay), (bx, by) = p, a, b
+        dx, dy = bx - ax, by - ay
+        t = 0 if dx == dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+    fences = [[xy(q) for q in b['r']] for b in plant]
+    centres = {k: xy([pl[k]['lon'], pl[k]['lat']]) for k in RULE_M}
+    out, n = [], {'s': 0, 'a': 0, 'b': 0, 'all': 0}
+    for r in rows('overture_plant.csv'):
+        g = json.loads(r['g'])
+        polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
+        for poly in polys:
+            ring = [[round(x, COORD_DP), round(y, COORD_DP)] for x, y in poly[0]]
+            cx, cy = sum(q[0] for q in ring[:-1]) / (len(ring) - 1), sum(q[1] for q in ring[:-1]) / (len(ring) - 1)
+            if any(inside(cx, cy, b['r']) for b in plant):
+                continue
+            pts = [xy(q) for q in ring]
+            near = {k: min(math.hypot(p[0] - c[0], p[1] - c[1]) for p in pts) for k, c in centres.items()}
+            if min(near.values()) > 1400:
+                continue
+            fence = min(seg_d(p, f[i], f[i + 1]) for p in pts for f in fences for i in range(len(f) - 1))
+            z = 's' if fence <= STRIP_M else 'a' if near['planta'] <= RULE_M['planta'] else 'b' if near['plantb'] <= RULE_M['plantb'] else ''
+            if z:
+                n[z] += 1
+            n['all'] += 1 if z else 0
+            out.append({'r': ring, 'h': float(r['height']) if r['height'] else None, 'z': z})
+    return out, n
+
+
 def main():
     pl = places()
     ev = events(pl)
     fl = flows(pl, ev)
     plant = boundary()
     fp = footprints(plant)
-    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
+    vil, vn = village(plant, pl)
+    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M}, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
-    print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least')
+    print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least; village {len(vil)} buildings, inside the rules {vn}')
 
 
 if __name__ == '__main__':
