@@ -542,7 +542,7 @@ function lastStep(){ return cur === E.length - 1; }
 C.Ion.defaultAccessToken = undefined;
 // Phones and tablets: iOS Safari closes a page that uses too much memory, so
 // draw lighter there.
-var PHONE = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) <= 820;
+var PHONE = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) <= 820 || /[?&]phone=1/.test(location.search);   // ?phone=1: test the phone path on a computer
 function scene0Phone(v){
   v.scene.globe.maximumScreenSpaceError = 3;     // fewer, coarser imagery tiles
   v.scene.globe.tileCacheSize = 40;
@@ -592,6 +592,7 @@ function setBasemap(id){
   var b = BASEMAPS.filter(function(m){ return m[0] === id; })[0] || BASEMAPS[0];
   if(baseFade){ viewer.imageryLayers.remove(baseFade.old, true); baseFade = null; }
   var lay = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:b[2], maximumLevel:b[3], credit:new C.Credit(L('Basemap: {s}', {s:b[4]}), true)}), 1);
+  if(PHONE){ viewer.imageryLayers.remove(baseLayer, true); viewer.imageryLayers.lowerToBottom(lay); baseLayer = lay; baseId = b[0]; return; }   // phones: no fade, one set of tiles
   lay.alpha = 0;
   baseFade = {old:baseLayer, lay:lay, t0:performance.now()};
   baseLayer = lay; baseId = b[0];
@@ -785,9 +786,9 @@ function makeVillage(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:(D.village || []).map(function(b, n){
       return new C.GeometryInstance({id:'v' + n, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
-        extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
+        extrudedHeight:PHONE ? undefined : b.h || FOOT_H, height:PHONE ? 2 : 0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
     }),
-    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:true})}));
+    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:!PHONE})}));
 }
 // lv: the rule stage; each zone takes its color once its part is shown (strip 1, block A 2, block B 3).
 var ZONE_AT = {s:1, a:2, b:3, '':9};
@@ -1649,14 +1650,16 @@ scene.postRender.addEventListener(function(){
   var h = viewer.camera.positionCartographic.height;
   ruleNear = h < FOOT_KM * 1000;
   var near = h < FOOT_KM * 1000 && !off.buildings && !satNow;   // a satellite picture on: its own roofs, not the footprints over them
-  if(near && !feet && D.buildings.length){ feet = makeFeet(); }
   var focus = plantCentered();
+  // Phones: no plant buildings, the village flat, all of it built only once the plant is in focus (iOS closed the
+  // page when everything was built at once on the way in).
+  if(near && focus && !PHONE && !feet && D.buildings.length){ feet = makeFeet(); }
   if(feet){ feet.show = near && focus; }
-  if(near && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
+  if(near && focus && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
   if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
-  if(near && !gh && GH){ gh = makeGhsl(); ghAt = -1; }
+  if(near && creepStep() && !gh && GH){ gh = makeGhsl(); ghAt = -1; }   // only for its own step
   if(gh){ gh.show = near && focus && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
-  if(gh && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(gh); gh = null; }
+  if(gh && (h > FOOT_DROP_KM * 1000 || !creepStep())){ scene.primitives.remove(gh); gh = null; }
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
   if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
@@ -1742,7 +1745,7 @@ var STORE = {
 Object.keys(STORE).forEach(function(k){
   var shows = new C.CallbackProperty(function(){ return satNow === k; }, false);
   STORE[k].forEach(function(b){
-    viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([b[0], b[1], b[2], b[1], b[2], b[3], b[0], b[3], b[0], b[1]]), clampToGround:true, width:3,
+    viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArrayHeights([b[0], b[1], 2, b[2], b[1], 2, b[2], b[3], 2, b[0], b[3], 2, b[0], b[1], 2]), width:3,
       material:C.Color.fromCssColorString('#ff3b30'), show:shows}});
   });
 });
