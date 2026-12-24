@@ -90,6 +90,8 @@ window.SR = {
   "Mapped in 2026. By these rules none of the colored buildings should stand this close to the plant. The white ones are outside the circles.": "Mapirane 2026. Po ovim pravilima nijedna obojena zgrada ne bi smela da stoji ovako blizu fabrike. Bele su izvan krugova.",
   "Auto: follows the story": "Automatski: prati priču",
   "Basemap: {s}": "Osnovna mapa: {s}",
+  "Scroll here: the story, the totals, the legend": "Skrolujte ovde: priča, zbirovi, legenda",
+  "Drag this bar to make the map bigger or smaller": "Prevucite ovu traku da povećate ili smanjite mapu",
   "1,200 m from dryer T3": "1.200 m od sušare T3",
   "1,200 m from block A (dryer T3 since 2018)": "1.200 m od bloka A (sušara T3 od 2018)",
   "Red boxes: containers stored in the open, marked by us on this picture, as BIRN marks its own.": "Crveni okviri: kontejneri skladišteni na otvorenom, označili smo ih na ovoj slici, kao što BIRN označava svoje.",
