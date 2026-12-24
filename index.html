@@ -331,6 +331,8 @@ $('langBtn').onclick = function(){ setLang(LANG === 'sr' ? 'en' : 'sr'); };
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};
+// The 1969 step: the rules drawn piece by piece; in the opening the camera rises over them.
+var RULE_ID = 'rules1969', RULE_STAGE_S = 1.4, RULE_RANGE_M = 5200, RULE_PITCH = -68, RULE_EASE_S = 1.5;
 var FIT = {industry:true, region:true};             // steps of many plants: the view fits them, short labels, the headline slides from mid-map to the top
 var FIT_PAD = 0.12, HEAD_MID_S = 1.6, CLUSTER_PX = 46;
 var FRESH_S = 2.5;   // playing: a plant is named this long after its blast appears, then only its dot stays
@@ -506,6 +508,7 @@ E.forEach(function(e){
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
+  if(e.id === RULE_ID){ d = Math.max(d, Math.max(GLIDE_S, RULE_EASE_S) + 4 * RULE_STAGE_S + 4 + RULE_EASE_S); }   // strip, two rings, colors, a hold, the way back
   if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.3 + 4); }   // every epoch (GH_EPOCH_S), then a hold on 2020
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
     e.natoS = SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + SUS_PART_S; d = Math.max(d, e.accAt + SUS_PART_S + 1.5);
@@ -599,20 +602,24 @@ var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
 // The village around it: Overture footprints in 3D. On the distance step each takes the color of the rule it
 // breaks (tools/build.py: red in the 100 m no-build strip, orange within 1,200 m of dryer T3, yellow within
 // 600 m of bermed block B), with the rings and the strip drawn on the ground.
-var ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':'#cfc6b4'}, VIL_COL = '#cfc6b4', vil = null, vilLit = null;
-// The distance step, and the opening: a second after the camera starts round the plant, the 1969 rules' rings and the
-// buildings inside them, for something to see while the early decades play.
-var RULE_INTRO_S = 1.2;
-function introRule(){ return inIntro(cur) && INTRO_END > 0 && s >= spans[INTRO_END].s * INTRO_SWEEP + RULE_INTRO_S; }
-// After the opening, whenever the camera is back at the plant (any step, until the GHSL creep step takes over),
-// so the rings and colored buildings are a constant there; the distance step explains them.
+var VIL_COL = '#fbfaf6', ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':VIL_COL}, vil = null, vilLit = null;   // near white: stands out on the satellite picture
+// The rules come in with the 1969 step: the 100 m strip, then the 1,200 m ring, then the 600 m ring, then the
+// buildings take their zone colors. From then on they show whenever the camera is near the plant, until the GHSL
+// creep step takes over; the distance step, in 2026, gives the counts. Before 1969 the buildings stay white.
 var ruleNear = false;
-function ruleStep(){
-  if(creepStep()){ return false; }
-  if(inIntro(cur)){ return introRule(); }
-  return ruleNear || !!(E[cur] && E[cur].id === 'distance' && !ended);
+function ruleAfter(){ return ended || E.some(function(e){ return e.id === RULE_ID && e.i < cur; }); }
+function ruleStage(){   // 0 nothing, 1 strip, 2 + T3's ring, 3 + block B's ring, 4 + colored buildings
+  if(creepStep() || !E[cur]){ return 0; }
+  if(E[cur].id === RULE_ID && !ended){
+    if(!playing){ return 4; }
+    var u = s - spans[cur].s - (inIntro(cur) ? RULE_EASE_S : GLIDE_S);   // the first piece once the camera is up
+    return u < 0 ? 0 : Math.min(4, 1 + Math.floor(u / RULE_STAGE_S));
+  }
+  if(E[cur].id === 'distance' && !ended){ return 4; }
+  return ruleAfter() && ruleNear ? 4 : 0;
 }
-// Before the distance step, the note says what the colors are.
+function ruleStep(){ return ruleStage() >= 4; }
+// Until the distance step, the note says what the colors are.
 function ruleUnexplained(){ return !ended && !E.some(function(e){ return e.id === 'distance' && e.i <= cur; }); }
 function creepStep(){ return !!(E[cur] && E[cur].id === 'creep' && !ended); }
 // GHSL's 100 m squares, 1975-2020: the share of each under buildings, one epoch after another on the creep step
@@ -670,13 +677,15 @@ function ringPts(p, m){
   for(var k = 0; k <= 96; k++){ var a = 2 * Math.PI * k / 96; pts.push(p.lon + m * Math.sin(a) / (111320 * Math.cos(p.lat * Math.PI / 180)), p.lat + m * Math.cos(a) / 110574); }
   return C.Cartesian3.fromDegreesArray(pts);
 }
-var ruleShow = new C.CallbackProperty(function(){ return ruleStep() || creepStep(); }, false);
-[['planta', D.rule.m.planta, ZONE_COL.a, L('1,200 m from dryer T3')], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)')]].forEach(function(r){
-  viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ruleShow}});
+function ruleShowAt(k){ return new C.CallbackProperty(function(){ return ruleStage() >= k || creepStep(); }, false); }
+var ruleShow = ruleShowAt(1);
+[['planta', D.rule.m.planta, ZONE_COL.a, L('1,200 m from dryer T3'), 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)'), 3]].forEach(function(r){
+  var ringShow = ruleShowAt(r[4]);
+  viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ringShow}});
   var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
   viewer.entities.add({position:C.Cartesian3.fromDegrees(P[r[0]].lon, P[r[0]].lat + (south ? -1 : 1) * r[1] / 110574), label:{text:r[3], font:'700 13px sans-serif', fillColor:C.Color.fromCssColorString(r[2]),
     outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
-    verticalOrigin:south ? C.VerticalOrigin.TOP : C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, south ? 6 : -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ruleShow}});
+    verticalOrigin:south ? C.VerticalOrigin.TOP : C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, south ? 6 : -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ringShow}});
 });
 // The 100 m strip outside the fence: the fence ring pushed out 100 m (mitered, capped at sharp corners), the plant a hole in it.
 function grow(r, m){
@@ -700,7 +709,7 @@ function makeFeet(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:D.buildings.map(function(b){
       return new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
-        extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#f0dfb8'))}});
+        extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
     }),
     appearance:new C.PerInstanceColorAppearance({translucent:false, closed:true})}));
 }
@@ -867,7 +876,14 @@ function clockW(){
 }
 INC.forEach(function(x){ x.t = Date.UTC(+x.date.slice(0, 4), x.date.length > 4 ? +x.date.slice(5, 7) - 1 : 6, x.date.length > 7 ? +x.date.slice(8, 10) : 1, 12); x.y = +x.date.slice(0, 4); });
 function incNow(){ var t = ended ? Infinity : E[cur].animT != null ? E[cur].animT : E[cur].t; return INC.filter(function(x){ return x.t <= t; }); }
-function incAt(k){ return incNow().filter(function(x){ return x.place === k; }).reverse(); }
+// Blasts at other plants stay off the map until the story turns to them: Serbia's at the 'industry' step,
+// those abroad at 'region'. Before then they would crowd the views of the plant.
+function incOpen(k){
+  if(k === 'baric' || ended){ return true; }
+  var id = P[k].country === 'Serbia' ? 'industry' : 'region';
+  return E.some(function(e){ return e.id === id && e.i <= cur; });
+}
+function incAt(k){ return incOpen(k) ? incNow().filter(function(x){ return x.place === k; }).reverse() : []; }
 var incKeys = {};
 INC.forEach(function(x){ if(x.place !== 'baric'){ incKeys[x.place] = 1; } });
 Object.keys(incKeys).forEach(function(k){
@@ -1915,7 +1931,7 @@ function viewOf(e, near){
   if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return VIEWS.yard; }
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
   if(FIT[e.id]){ return fitView(fitPts(e, false)); }
-  if(e.id === 'distance' || e.id === 'creep'){ return VIEWS.rule; }
+  if(e.id === 'distance' || e.id === 'creep' || e.id === RULE_ID){ return VIEWS.rule; }
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
 }
@@ -2130,6 +2146,13 @@ scene.preRender.addEventListener(function(){
       range = INTRO_TO_M - (INTRO_TO_M - FLY_NEAR_M) * Math.abs(dip);
       pitch = INTRO_PITCH1 + FLY_DIP_DEG * Math.sin(Math.PI * 4 * g);
       at = siteMid;
+    }
+    // The 1969 step: the camera eases up and out so the rings drawn in turn fit the frame, then back into the turn.
+    var ri = E.findIndex(function(e){ return e.id === RULE_ID; });
+    if(ri >= 0 && ri < INTRO_END){
+      var sp = spans[ri], w = Math.max(0, Math.min(1, (s - sp.s) / RULE_EASE_S, (sp.s + sp.d - s) / RULE_EASE_S));
+      w = ease(w);
+      if(w > 0){ range = range + (RULE_RANGE_M - range) * w; pitch = pitch + (RULE_PITCH - pitch) * w; at = C.Cartesian3.lerp(at || plantAt, siteMid, w, new C.Cartesian3()); }
     }
     viewer.camera.lookAt(at || plantAt, new C.HeadingPitchRange(head, C.Math.toRadians(pitch), range));
     viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
