@@ -68,7 +68,7 @@ def places():
 
 
 def media(text, where):
-    """Videos and pictures under a step's text: 'video|YouTube id|label', 'clip|local mp4|label|source' or 'image|url|caption|link', joined by ' ;; '."""
+    """Videos and pictures under a step's text: 'video|YouTube id|label', 'clip|local mp4|label|source' or 'image|url|caption|link' or 'read|url|label' (a framed article), joined by ' ;; '."""
     out = []
     for item in filter(None, (x.strip() for x in text.split(';;'))):
         f = [x.strip() for x in item.split('|')]
@@ -76,6 +76,8 @@ def media(text, where):
             out.append({'video': f[1], 'label': f[2]})
         elif f[0] == 'clip' and len(f) == 4 and (ROOT / f[1]).is_file() and f[3].startswith('https://'):
             out.append({'clip': f[1], 'label': f[2], 'link': f[3]})
+        elif f[0] == 'read' and len(f) == 3 and f[1].startswith('https://'):
+            out.append({'read': f[1], 'label': f[2]})   # text reporting, framed; only sites that allow framing
         elif f[0] == 'image' and len(f) == 4 and f[1].startswith('https://') and f[3].startswith('https://'):
             out.append({'image': f[1], 'label': f[2], 'link': f[3]})
         else:
