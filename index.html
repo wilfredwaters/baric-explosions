@@ -539,7 +539,9 @@ E.forEach(function(e){
   // The tour: after the step's own time, each pin and satellite picture in turn, in the map banner.
   var pinned = e.media.filter(function(m){ return m.at; });   // the tour steps through the card's own buttons: show the pins, then pin by pin; or the satellite pictures
   e.tour = pinned.length ? [{pins:true}].concat(pinned) : e.media.filter(function(m){ return m.sat; });
-  if(e.tour.length){ e.tourAt = d; d += e.tour.reduce(function(a, m){ return a + holdOf(m); }, 0); }
+  // The archive pictures start as soon as the camera is over the yard (Wil: the wait was too long); others after the step's time.
+  var yardTour = e.tour.length && e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); });
+  if(e.tour.length){ e.tourAt = yardTour ? GLIDE_S + 0.5 : d; d = Math.max(d, e.tourAt + e.tour.reduce(function(a, m){ return a + holdOf(m); }, 0)); }
   spans.push({s:total, d:d}); total += d;
 });
 function stepAt(s){ for(var i = 0; i < spans.length; i++){ if(spans[i].s + spans[i].d > s){ return i; } } return E.length - 1; }
@@ -1768,6 +1770,18 @@ function satApply(){
 // Containers stored in the open, boxed in red on each archive picture, as BIRN boxes them on its own Google Earth
 // pictures. Marked by eye on each picture (they are registered a few meters apart, so each has its own boxes);
 // what the containers hold the pictures cannot show. [west, south, east, north] in degrees.
+// The yard view: every box of all three pictures in frame, the same for each, clear of the headline band at the top
+// (Wil: the banner hid the top left box). Fitted to the map's own shape.
+var YARD_BAND_PX = 90, YARD_SIDE_PX = 110, YARD_PAD = 1.15;   // clear of the headline at the top and the map buttons at the right
+function yardView(){
+  var w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
+  Object.keys(STORE).forEach(function(k){ STORE[k].forEach(function(b){ w = Math.min(w, b[0]); so = Math.min(so, b[1]); e = Math.max(e, b[2]); n = Math.max(n, b[3]); }); });
+  var lat = (so + n) / 2, wm = (e - w) * 111320 * Math.cos(lat * Math.PI / 180), hm = (n - so) * 110574;
+  var c = scene.canvas, W = c.clientWidth || 1, H = c.clientHeight || 1, t = Math.tan(viewer.camera.frustum.fov / 2);
+  var tx = W >= H ? t : t * W / H, ty = W >= H ? t * H / W : t, free = Math.max(0.3, 1 - 2 * YARD_BAND_PX / H), freeX = Math.max(0.4, 1 - 2 * YARD_SIDE_PX / W);
+  var range = Math.max(wm * YARD_PAD / (2 * tx * freeX), hm * YARD_PAD / (2 * ty * free));
+  return {lon:(w + e) / 2, lat:lat, km:range / 1000, pitch:-89};
+}
 var STORE = {
   'wayback:46399':[[20.261542,44.657771,20.261748,44.657889],[20.261560,44.657646,20.262098,44.657760],[20.261981,44.657374,20.262110,44.657650],[20.261764,44.657242,20.262139,44.657354],
     [20.263815,44.657576,20.264127,44.657682],[20.264015,44.657238,20.264153,44.657584],[20.263808,44.657160,20.264069,44.657261]],
@@ -1786,7 +1800,7 @@ function satButtons(e){
   var list = sats(e);
   if(!list.length){ return ''; }
   return '<div class="sat" role="group" aria-label="' + esc(L('Satellite picture on the map')) + '">' + list.map(function(m, n){ return '<button data-sat="' + n + '" aria-pressed="' + (n === satPick) + '">' + esc(satHead(m)) + '</button>'; }).join('')
-    + '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button></div>'
+    + (list.some(function(m){ return /^wayback:/.test(m.sat); }) ? '' : '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button>') + '</div>'   // the archive's last picture looks like the basemap: no "none" there (Wil)
     + '<div class="satnote">' + (list[satPick] ? satNote(list[satPick]) + (STORE[list[satPick].sat] ? ' <i>' + esc(L('Red boxes: containers stored in the open, marked by us on this picture, as BIRN marks its own.')) + '</i>' : '') : '') + '</div>';
 }
 // Rough spots footage was filmed from (media '@lat,lon,height'): numbered pins while their step is up; a button flies there, eye level, facing block A.
@@ -2154,7 +2168,7 @@ function ride(leg, heading, f){
 function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return P[k]; }), minKm); }
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
-  if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return VIEWS.yard; }
+  if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return yardView(); }
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
   if(FIT[e.id]){ return fitView(fitPts(e, false)); }
   if(e.id === 'distance' || e.id === 'creep' || e.id === RULE_ID){ return VIEWS.rule; }
