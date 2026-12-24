@@ -387,7 +387,9 @@ var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
 var NEAR_KM = 150, NEAR_FIT = 3.2, NEAR_MIN_KM = 14;  // near steps: from above, every end just in frame
 // NATO's strikes on the plant, as the step's sources date them. After the lines
 // draw, the camera closes on the plant and each strike flashes in turn.
-var STRIKES = {nato:[L('Night of 18–19 April 1999'), L('24–25 April 1999'), L('13–14 May 1999')]};
+// Wil, 2026-12-24: the side-view runs added nothing; the step ends on the lines, the B-2 from the US seen from above.
+// Kept for reference, switched off: var STRIKES = {nato:[L('Night of 18–19 April 1999'), L('24–25 April 1999'), L('13–14 May 1999')]};
+var STRIKES = {};
 // Each strike is an attack run seen from beside the plant: a craft from one of the bases comes in low along its
 // line and the blast goes off as it reaches the plant. Which aircraft struck is unpublished; the types shown are
 // those each base is known for, and the caption says so.
@@ -619,6 +621,11 @@ function ruleStage(){   // 0 nothing, 1 strip, 2 + T3's ring, 3 + block B's ring
   return ruleAfter() && ruleNear ? 4 : 0;
 }
 function ruleStep(){ return ruleStage() >= 4; }
+// The note on the colors only while the plant is near the middle of the map, not over other towns' plants.
+function plantCentered(){
+  var w = seen(plantAt) && C.SceneTransforms.worldToWindowCoordinates(scene, plantAt), W = over.clientWidth, H = over.clientHeight;
+  return !!w && Math.abs(w.x - W / 2) < W * 0.2 && Math.abs(w.y - H / 2) < H * 0.25;
+}
 // Until the distance step, the note says what the colors are.
 function ruleUnexplained(){ return !ended && !E.some(function(e){ return e.id === 'distance' && e.i <= cur; }); }
 function creepStep(){ return !!(E[cur] && E[cur].id === 'creep' && !ended); }
@@ -998,7 +1005,16 @@ function label(k){
   return labels[k];
 }
 // Which places are labelled: the plant always; others while their step is current or pointed at.
-function labelled(){
+// In the opening the plant's name keeps out of the way of the regional names: hidden while the camera zooms in,
+// shown once it arrives and for a moment into the turn, then hidden until the turn ends.
+var PLANT_NAME_HOLD_S = 1.5;
+function plantNamed(){
+  if(!inIntro(cur)){ return true; }
+  var arrive = spans[INTRO_END].s * INTRO_SWEEP;
+  return s >= arrive && s < arrive + PLANT_NAME_HOLD_S;
+}
+function labelled(){ var on = labelledAll(); if(!plantNamed()){ on.baric = false; } return on; }
+function labelledAll(){
   var on = {baric:true};
   var focus = hotEvent != null ? hotEvent : cur;
   // At the end, once the story is over: the plant and every war zone, the story's two ends.
@@ -1221,6 +1237,8 @@ function placeHead(boxes, r){
   var x = Math.max(8, Math.min(W - bw - 8, w.x - bw / 2)), y = Math.max(8, w.y - (e.place === 'baric' ? r : 8) - 14 - bh);
   // Close to the plant the box keeps off it: top of the map.
   if(viewer.camera.positionCartographic.height < SITE_M){ y = 12; }
+  // The opening's zoom in: centered, halfway between the middle of the map and its top, clear of the regional names.
+  else if(inIntro(cur)){ x = (W - bw) / 2; y = Math.max(12, over.clientHeight / 4 - bh / 2); }
   // Many plants: mid-map at first, then it slides to the top, out of their way.
   var fit = !fin && FIT[e.id];
   if(fit){ x = (W - bw) / 2; y = (performance.now() - enteredAt) / 1000 < HEAD_MID_S ? (over.clientHeight - bh) / 2 : 12; }
@@ -1350,9 +1368,9 @@ function placeOver(){
     if(clUnder[k]){ hide = true; }                // named in its cluster's stacked label
     // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
-    // The plant and its blocks are named in the opening only, while the view circles them.
-    // Close up, not even then: the plant is plain to see, and its label kept hunting for room as the camera turned.
-    if((k === 'baric' && (cur >= INTRO_END || viewer.camera.positionCartographic.height < SITE_M)) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
+    // The plant's name: in the opening, from the end of the zoom in to a moment into the turn (plantNamed), at
+    // any height; after the turn, only from far off (close up it kept hunting for room). The blocks are never named.
+    if((k === 'baric' && !(inIntro(cur) ? plantNamed() : viewer.camera.positionCartographic.height >= SITE_M)) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k && (E[cur].also || []).indexOf(k) < 0 && !(FIT[E[cur].id] && incAt(k).length))){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
@@ -1420,7 +1438,14 @@ function placeOver(){
     // Close to the plant its names stand well off it, on the side away from it, joined by leaders.
     var off = close && (k === 'baric' || p.kind === 'site' || p.kind === 'landmark');
     var side = !off || k === 'baric' || !w || ws.x >= w.x ? 1 : -1;
-    var x0 = off ? (side > 0 ? ws.x + gap + offPx() : ws.x - gap - offPx() - bw) : ws.x + gap;
+    // A line ends here: the name sits close on the west, clear of it, unless the line comes in mostly from the west.
+    var west = !off && k !== 'baric' && E[cur].flows.some(function(fl){
+      if(!(fl.on() && fl.done > 0 && fl.f.legs[fl.f.legs.length - 1] === k)){ return false; }
+      var lg = fl.legs[fl.legs.length - 1], a = onScreen(lg.pts[Math.round(STEPS * 0.8)]);
+      return !a || !(a.x < ws.x && ws.x - a.x > Math.abs(ws.y - a.y));
+    });
+    if(west){ side = -1; }
+    var x0 = off ? (side > 0 ? ws.x + gap + offPx() : ws.x - gap - offPx() - bw) : west ? ws.x - gap - bw : ws.x + gap;
     x0 = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, x0));   // never off screen or under a panel
     if(x0 < ws.x && x0 + bw > ws.x){ side = 1; }
     var spot = null, row = 0;
@@ -1491,7 +1516,7 @@ scene.postRender.addEventListener(function(){
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
   if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
-  ruleNote.style.display = ruleStep() && near && ruleUnexplained() ? 'block' : 'none';
+  ruleNote.style.display = ruleStep() && near && ruleUnexplained() && plantCentered() ? 'block' : 'none';
   if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
