@@ -144,6 +144,9 @@ a{color:#8fc1ff}
 .recArrow{position:fixed;z-index:1200;display:none;background:#ffd400;color:#111;font:800 18px/1.2 sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;animation:recNudge .8s ease-in-out infinite}
 .recArrow.up{font-size:15px;animation:recNudgeUp .8s ease-in-out infinite}
 @keyframes recNudge{0%,100%{margin-left:0}50%{margin-left:-10px}}@keyframes recNudgeUp{0%,100%{margin-top:0}50%{margin-top:-6px}}
+.chart{margin:10px 0 12px;padding:8px 10px 6px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px}
+.chart figcaption{font:700 12px sans-serif;color:var(--fg);margin-bottom:4px}.chart svg{display:block;width:100%;height:auto;font-family:sans-serif}
+.chlab{font:11px/1.15 sans-serif;color:#cfd2d6;height:30px;display:flex;align-items:center}.chnote{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.35}
 .record .plant b{color:#ffd400}.record .inspectors b{color:#ff8c1a}.record .homes b{color:#ff3b30}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
@@ -154,6 +157,9 @@ a{color:#8fc1ff}
 /* Videos and pictures under a step's text. */
 #card .vid{position:relative;width:100%;aspect-ratio:16/9;margin:6px 0 4px;background:#000}
 #card .vid iframe,#card .vid video{position:absolute;inset:0;width:100%;height:100%;border:0}
+#card .vid.tall{aspect-ratio:9/16;max-height:80svh;margin-left:auto;margin-right:auto}   /* a vertical Short fills the pane's width */
+#card .vid.crop{aspect-ratio:8/9;overflow:hidden}   /* a vertical video pillarboxed in a 16:9 frame: show its middle only */
+#card .vid.crop iframe{width:200%;left:-50%}
 #card .pic{display:block;margin:6px 0 4px}#card .pic img{display:block;max-width:100%;height:auto;margin:0 auto;background:#111}
 #langBtn{float:right;width:max-content;justify-self:end;margin:0 0 6px 10px;padding:6px 14px 6px 11px;min-height:36px;font:700 15px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:#1a73e8;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 3px rgba(26,115,232,.45),0 2px 8px rgba(0,0,0,.4);cursor:pointer;opacity:1}
 #langBtn::before{content:'\1F310\00A0'}
@@ -1873,16 +1879,103 @@ function media(m, n){
   return '<div class="mi" data-mi="' + n + '">' + media1(m) + (m.at ? '<button class="seefrom" data-see="' + n + '">📍 ' + m.pin + ': ' + esc(L('watch it from here')) + '</button>' : '') + '</div>';
 }
 function media1(m){
-  if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
+  if(m.video){ return '<div class="vid' + (m.shape ? ' ' + m.shape : '') + '"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
   if(m.read){ return '<div class="rd"><iframe src="' + esc(m.read) + '" title="' + esc(m.label) + '" loading="lazy" referrerpolicy="no-referrer"></iframe></div><div class="vlab"><a href="' + esc(m.read) + '" target="_blank" rel="noopener">' + esc(m.label) + ' ↗</a></div>'; }   // text reporting, framed
   if(m.clip){ return '<div class="vid"><video src="' + esc(m.clip) + '" controls muted autoplay playsinline preload="auto"></video></div><div class="vlab"><a href="' + esc(m.link) + '" target="_blank" rel="noopener">' + esc(m.label) + '</a></div>'; }
   return '<a class="pic" href="' + esc(m.link) + '" target="_blank" rel="noopener"><img src="' + esc(m.image) + '" alt="' + esc(m.label) + '" loading="lazy"></a><div class="vlab">' + esc(m.label) + '</div>';
 }
+// Small charts in some cards, plain SVG: one hue per chart (two only where forecast meets outcome, the forecast in
+// gray), values written on the bars, a tooltip on each. Only figures the step's own sources give.
+var CH_W = 320, CH_ROW = 30, CH_LAB = 132, CH_TXT = '#eceae4', CH_MUTED = '#a3a7ad', CH_GRID = '#33373d';
+function chBox(title, body, h, note){
+  return '<figure class="chart"><figcaption>' + esc(title) + '</figcaption><svg viewBox="0 0 ' + CH_W + ' ' + h + '" role="img" aria-label="' + esc(title) + '">' + body + '</svg>'
+    + (note ? '<p class="chnote">' + esc(note) + '</p>' : '') + '</figure>';
+}
+function chText(x, y, t, o){ o = o || {}; return '<text x="' + x + '" y="' + y + '" fill="' + (o.c || CH_TXT) + '" font-size="' + (o.s || 11) + '"' + (o.a ? ' text-anchor="' + o.a + '"' : '') + (o.b ? ' font-weight="700"' : '') + '>' + esc(t) + '</text>'; }
+function chBar(x, y, w, h, col, tip, hatch){
+  return '<rect x="' + x + '" y="' + y + '" width="' + Math.max(1, w) + '" height="' + h + '" rx="4" fill="' + (hatch ? 'url(#chHatch)' : col) + '"' + (hatch ? ' stroke="' + col + '" stroke-width="1.5"' : '') + '><title>' + esc(tip) + '</title></rect>';
+}
+var CH_HATCH = '<defs><pattern id="chHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(255,140,26,.18)"/><line x1="0" y1="0" x2="0" y2="6" stroke="#ff8c1a" stroke-width="2"/></pattern></defs>';
+// Rows of horizontal bars on one scale. rows: [label, value, tip, {from, hatch, text}]
+function chRows(title, rows, max, col, unit, note, ticks){
+  var x0 = CH_LAB, w = CH_W - x0 - 46, top = 6, h = top + rows.length * CH_ROW + 18, sc = function(v){ return v / max * w; }, out = CH_HATCH;
+  (ticks || []).forEach(function(t){ out += '<line x1="' + (x0 + sc(t)) + '" x2="' + (x0 + sc(t)) + '" y1="' + top + '" y2="' + (h - 16) + '" stroke="' + CH_GRID + '"/>' + chText(x0 + sc(t), h - 4, num(t), {c:CH_MUTED, s:9, a:'middle'}); });
+  rows.forEach(function(r, i){
+    var y = top + i * CH_ROW, o = r[3] || {}, from = o.from || 0;
+    out += '<foreignObject x="0" y="' + y + '" width="' + (x0 - 6) + '" height="' + CH_ROW + '"><div xmlns="http://www.w3.org/1999/xhtml" class="chlab">' + esc(r[0]) + '</div></foreignObject>';
+    if(from){ out += chBar(x0, y + 7, sc(from), CH_ROW - 14, col, r[2]); }
+    out += chBar(x0 + sc(from), y + 7, sc(r[1] - from), CH_ROW - 14, col, r[2], o.hatch);
+    out += chText(x0 + sc(r[1]) + 4, y + CH_ROW / 2 + 4, o.text || num(r[1]) + (unit || ''), {b:true});
+  });
+  return chBox(title, out, h, note);
+}
+var CHARTS = {
+  tonnes:function(){
+    return chRows(L('Explosive at the plant, as reported (tonnes)'), [
+      [L('Listed in the 2019 risk assessment'), 35, L('Obrenovac risk assessment, 2019: 35 tonnes, on the company\'s report')],
+      [L('Most the 1969 rules cover, one building'), 50, L('1969 rulebook, table 1b: its largest row, 50 tonnes')],
+      [L('In dryer T3 alone, about'), 100, L('Dryer T3 held about 100 tonnes')],
+      [L('Over the permitted limit, 2025'), 480, L('Inspectors, October 2025: several hundred tonnes over the limit (BIRN). Drawn from 200; the union\'s account puts it under 480.'), {from:200, hatch:true, text:L('200 to 480?')}],
+      [L('Export permit, 11 Dec 2026'), 480, L('480 tonnes: shipped, the stock would have been under the limit, the union said')]],
+      520, '#ff8c1a', ' t', L('The permitted limit is not published. "Several hundred tonnes over" is drawn from 200; the striped part is uncertain, capped by the union\'s account that shipping 480 tonnes would have brought the stock under the limit.'), [0, 100, 200, 300, 400, 500]);
+  },
+  forecast:function(){
+    var M = [[L('Deaths'), 0, 20, '20+'], [L('Hurt'), 500, 1772], [L('Evacuated'), 400, 6000, '~6,000']], x0 = 84, w = CH_W - x0 - 54, top = 22, gh = 40, h = top + M.length * gh + 4, out = '';
+    out += '<rect x="' + x0 + '" y="4" width="10" height="10" rx="2" fill="#8a9099"/>' + chText(x0 + 14, 13, L('Forecast, 2019'), {c:CH_MUTED, s:10})
+      + '<rect x="' + (x0 + 110) + '" y="4" width="10" height="10" rx="2" fill="#ff3b30"/>' + chText(x0 + 124, 13, L('December 2026'), {c:CH_MUTED, s:10});
+    M.forEach(function(m, i){
+      var y = top + i * gh, mx = Math.max(m[1], m[2]), sc = function(v){ return v / mx * w; };
+      out += chText(0, y + 19, m[0], {b:true});
+      out += chBar(x0, y + 4, sc(m[1]), 13, '#8a9099', L('Forecast, 2019') + ': ' + num(m[1])) + chText(x0 + sc(m[1]) + 4, y + 15, num(m[1]), {c:CH_MUTED});
+      out += chBar(x0, y + 19, sc(m[2]), 13, '#ff3b30', L('December 2026') + ': ' + (m[3] || num(m[2]))) + chText(x0 + sc(m[2]) + 4, y + 30, m[3] || num(m[2]), {b:true});
+    });
+    return chBox(L('The 2019 worst case against December 2026'), out, h, L('Each pair on its own scale. Forecast: Obrenovac\'s 2019 risk assessment, a large fire. 2026: officials and AP.'));
+  },
+  exports:function(){
+    return chRows(L('Final destinations of exports, share'), [
+      [L('Canada'), 40, '40%'], [L('Spain'), 27, '27%'], [L('Bosnia and Herzegovina'), 11, '11%'], [L('Bulgaria'), 11, '11%'], [L('Rest: Czechia, Netherlands, Montenegro'), 11, L('the remainder, worked out by us'), {hatch:true}]],
+      45, '#ffb703', '%', L('Serbian Wikipedia, uncited; the years are not stated. The striped remainder is ours: 100% less the four given.'), [0, 10, 20, 30, 40]);
+  },
+  creep:function(){
+    var st = D.ghsl.stats, ys = D.ghsl.years, x0 = 30, w = CH_W - x0 - 6, top = 16, ph = 110, h = top + ph + 18, max = 40, bw = w / ys.length, out = '';
+    [0, 10, 20, 30, 40].forEach(function(t){ var y = top + ph - t / max * ph; out += '<line x1="' + x0 + '" x2="' + (CH_W - 6) + '" y1="' + y + '" y2="' + y + '" stroke="' + CH_GRID + '"/>' + chText(x0 - 4, y + 3, t, {c:CH_MUTED, s:9, a:'end'}); });
+    ys.forEach(function(yr, i){
+      var v = st[i].in / 10000, bh = v / max * ph, x = x0 + i * bw + 2;
+      out += chBar(x, top + ph - bh, bw - 4, bh, '#ff3b30', yr + ': ' + v.toLocaleString(LOCALE, {maximumFractionDigits:1}) + ' ha');
+      out += chText(x + (bw - 4) / 2, h - 4, "'" + String(yr).slice(2), {c:CH_MUTED, s:9, a:'middle'});
+      if(i === 0 || i === ys.length - 1){ out += chText(x + (bw - 4) / 2, top + ph - bh - 4, v.toLocaleString(LOCALE, {maximumFractionDigits:1}), {b:true, a:'middle', s:10}); }
+    });
+    return chBox(L('Built-up land inside the distances the rules require (hectares)'), out, h, L('GHSL estimates from satellite pictures, every five years; the plant\'s own squares left out.'));
+  }};
+// Excess over the permitted limit, the limit as zero: as found, then had 480 t or 120 t left. Ranges: the
+// 2025 excess drawn from 200 ("several hundred") to 480 (union: 480 shipped would bring it under).
+CHARTS.excess = function(){
+  var lo = -300, hi = 480, x0 = 118, w = CH_W - x0 - 8, top = 18, row = 38, sc = function(v){ return x0 + (v - lo) / (hi - lo) * w; }, z = sc(0), out = CH_HATCH;
+  out += '<defs><pattern id="chHatchG" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(138,144,153,.18)"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8a9099" stroke-width="2"/></pattern></defs>';
+  var R = [
+    [L('Found, October 2025'), 0, 200, 480, '#ff8c1a', L('200 to 480 t over')],
+    [L('Had the 480 t permit shipped'), -280, null, 0, '#8a9099', L('under the limit')],
+    [L('Had only 120 t left on Monday'), 0, 80, 360, '#ff8c1a', L('80 to 360 t over')]];
+  R.forEach(function(r, i){
+    var y = top + i * row, a = r[1], solid = r[2], b = r[3], col = r[4], tip = r[0] + ': ' + r[5];
+    out += '<foreignObject x="0" y="' + y + '" width="' + (x0 - 6) + '" height="' + row + '"><div xmlns="http://www.w3.org/1999/xhtml" class="chlab" style="height:' + row + 'px">' + esc(r[0]) + '</div></foreignObject>';
+    if(solid !== null){ out += chBar(z, y + 10, sc(solid) - z, row - 20, col, tip) + '<rect x="' + (sc(solid) + 1) + '" y="' + (y + 10) + '" width="' + (sc(b) - sc(solid) - 1) + '" height="' + (row - 20) + '" rx="4" fill="url(#chHatch)" stroke="' + col + '" stroke-width="1.5"><title>' + esc(tip) + '</title></rect>'; }
+    else { out += '<rect x="' + sc(a) + '" y="' + (y + 10) + '" width="' + (z - sc(a) - 1) + '" height="' + (row - 20) + '" rx="4" fill="url(#chHatchG)" stroke="' + col + '" stroke-width="1.5"><title>' + esc(tip) + '</title></rect>'; }
+    out += chText(solid !== null ? sc(b) - 4 : sc(a) + 4, y + 7, r[5], {b:true, s:10, a:solid !== null ? 'end' : 'start'});
+  });
+  var hgt = top + R.length * row + 16;
+  out += '<line x1="' + z + '" x2="' + z + '" y1="4" y2="' + (hgt - 14) + '" stroke="' + CH_TXT + '" stroke-width="2"/>' + chText(z, 12, L('Permitted limit'), {s:10, a:'middle', b:true});
+  [-200, 200, 400].forEach(function(t){ out += chText(sc(t), hgt - 3, (t > 0 ? '+' : '') + num(t) + ' t', {c:CH_MUTED, s:9, a:'middle'}); });
+  return chBox(L('Over or under the limit (tonnes)'), out, hgt, L('A sketch from three statements, not a measurement: the limit and the stock are not published. Inspectors found "several hundred tonnes" over in 2025, drawn from 200; the union said shipping 480 would have brought the stock under the limit, so the excess was under 480; the director said about 120 tonnes were to leave. Assumes the 2025 excess still stood in December 2026. Striped: uncertain.'));
+};
+var CHART_AT = {inspect:'tonnes', orders:'tonnes', permit:'excess', risk2019:'forecast', exports:'exports', creep:'creep'};
+function chartFor(e){ return CHART_AT[e.id] && CHARTS[CHART_AT[e.id]] ? CHARTS[CHART_AT[e.id]]() : ''; }
 function card(){
   var e = E[cur], k = KIND[e.kind];
   if(cur !== satStep){ satStep = cur; satPick = sats(e).length ? 0 : -1; }
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
     + '<p>' + esc(e.text) + '</p>'
+    + chartFor(e)
     + satButtons(e)
     + roughNote(e)
     + e.media.map(media).join('')

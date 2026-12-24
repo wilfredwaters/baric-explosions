@@ -84,11 +84,13 @@ def media(text, where):
                 fail(f'{where}: bad @ spot in {item!r}')
             if len(at) != 3 or not (44 < at[0] < 45.5 and 19 < at[1] < 21.5 and 0 <= at[2] < 500):
                 fail(f'{where}: @ spot must be lat,lon,height near the plant: {item!r}')
-        v = re.fullmatch(r'([\w-]{11})(?:\+(\d+))?', f[1]) if f[0] == 'video' else None   # 'id+75': start 75 s in
+        v = re.fullmatch(r'([\w-]{11})(?:\+(\d+))?(?:!(tall|crop))?', f[1]) if f[0] == 'video' else None   # 'id+75': start 75 s in; '!tall': a vertical Short; '!crop': a vertical video pillarboxed in a 16:9 frame
         if v and len(f) == 3:
             out.append({'video': v.group(1), 'label': f[2]})
             if v.group(2):
                 out[-1]['start'] = int(v.group(2))
+            if v.group(3):
+                out[-1]['shape'] = v.group(3)
         elif f[0] == 'clip' and len(f) == 4 and (ROOT / f[1]).is_file() and f[3].startswith('https://'):
             out.append({'clip': f[1], 'label': f[2], 'link': f[3]})
         elif f[0] == 'sat' and len(f) == 3 and re.fullmatch(r'wayback:\d+', f[1]):
