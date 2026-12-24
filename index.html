@@ -207,7 +207,7 @@ a{color:#8fc1ff}
   <div id="tools">
     <button id="follow" type="button" aria-pressed="true">Follow</button>
     <button id="me" type="button" title="Show my location">&#8982; My location</button>
-    <button id="tourTop" type="button">Take the tour</button>
+    <button id="tourTop" type="button">App tutorial</button>
   </div>
   <div id="nav" role="group" aria-label="Move the map">
     <button type="button" data-nav="left" title="Turn left" aria-label="Turn left">&#8634;</button><button type="button" data-nav="up" title="Pan north" aria-label="Pan up">&#9650;</button><button type="button" data-nav="right" title="Turn right" aria-label="Turn right">&#8635;</button>
@@ -250,7 +250,7 @@ a{color:#8fc1ff}
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="legendPane" aria-selected="true">Legend</button><button type="button" role="tab" data-tab="tabPlaces" aria-selected="false">Places <span id="placesN"></span></button></div>
   <div id="legendPane" class="tab" role="tabpanel">
     <div id="key" class="lay"></div>
-    <p><button id="aboutBtn" type="button">About and sources</button> <button id="tourBtn" type="button">Take the tour</button></p>
+    <p><button id="aboutBtn" type="button">About and sources</button> <button id="tourBtn" type="button">App tutorial</button></p>
   </div>
   <div id="tabPlaces" class="tab" role="tabpanel" hidden><ol id="placeList"></ol></div>
 </div>
@@ -267,7 +267,7 @@ a{color:#8fc1ff}
     <li data-l>The <b>chart</b> counts the dead each year, and marks warnings and NATO's strikes.</li>
   </ul>
   <p class="lbl">Every step names its sources. Where they disagree, the lower number is used.</p>
-  <p><button id="introPlay" class="go" type="button">&#9654; Play the story</button> <button id="introClose" type="button">Explore the map</button> <button id="introTour" type="button">Take the tour</button></p>
+  <p><button id="introPlay" class="go" type="button">&#9654; Play the story</button> <button id="introClose" type="button">Explore the map</button> <button id="introTour" type="button">App tutorial</button></p>
 </div></div>
 <div id="about" role="dialog" aria-modal="true" aria-labelledby="aboutH"><div class="box">
   <h2 id="aboutH">About this map</h2>
@@ -600,7 +600,11 @@ var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
 // breaks (tools/build.py: red in the 100 m no-build strip, orange within 1,200 m of dryer T3, yellow within
 // 600 m of bermed block B), with the rings and the strip drawn on the ground.
 var ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':'#cfc6b4'}, VIL_COL = '#cfc6b4', vil = null, vilLit = null;
-function ruleStep(){ return !!(E[cur] && E[cur].id === 'distance' && !ended); }
+// The distance step, and the opening: a second after the camera starts round the plant, the 1969 rules' rings and the
+// buildings inside them, for something to see while the early decades play.
+var RULE_INTRO_S = 1.2;
+function introRule(){ return inIntro(cur) && INTRO_END > 0 && s >= spans[INTRO_END].s * INTRO_SWEEP + RULE_INTRO_S; }
+function ruleStep(){ return !!(E[cur] && E[cur].id === 'distance' && !ended) || introRule(); }
 function creepStep(){ return !!(E[cur] && E[cur].id === 'creep' && !ended); }
 // GHSL's 100 m squares, 1975-2020: the share of each under buildings, one epoch after another on the creep step
 // (red inside the distances the rules require, pale outside them; the plant's own squares left out).
@@ -632,6 +636,10 @@ function paintGhsl(k){
 }
 var creepBox = document.createElement('div');
 creepBox.className = 'creepbox';
+// In the opening the colored buildings are today's, not the decade's: say so while they show.
+var ruleNote = document.createElement('div');
+ruleNote.className = 'creepbox';
+ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by the distances the 1969 rules require')) + '</span><i>' + esc(L('Red: inside the 100 m no-build strip · orange: within 1,200 m of dryer T3 · yellow: within 600 m of block B')) + '</i>';
 function makeVillage(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:(D.village || []).map(function(b, n){
@@ -1315,7 +1323,8 @@ function placeOver(){
     // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
     // The plant and its blocks are named in the opening only, while the view circles them.
-    if((k === 'baric' && cur >= INTRO_END) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
+    // Close up, not even then: the plant is plain to see, and its label kept hunting for room as the camera turned.
+    if((k === 'baric' && (cur >= INTRO_END || viewer.camera.positionCartographic.height < SITE_M)) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k && (E[cur].also || []).indexOf(k) < 0 && !(FIT[E[cur].id] && incAt(k).length))){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
@@ -1452,6 +1461,8 @@ scene.postRender.addEventListener(function(){
   if(gh && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(gh); gh = null; }
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
+  if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
+  ruleNote.style.display = introRule() && near ? 'block' : 'none';
   if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
@@ -1987,7 +1998,7 @@ function stepGlide(t){
 
 // --- Playback ----------------------------------------------------------------------------
 
-var speed = dock.speed($('play'));
+var speed = dock.speed($('play'), 1, {demo:false});   // the panel demo only from the app tutorial (tour-steps.js), not over the opening
 function setPlaying(on){ playing = on; $('play').innerHTML = on ? '&#10074;&#10074; ' + L('Pause') : '&#9654; ' + L(pinned ? 'Back to story' : 'Play'); }
 $('play').onclick = function(){
   if(!playing && s >= total - 0.01){ s = 0; cur = -1; }
@@ -2226,7 +2237,7 @@ setTimeout(function(){
   $('intro').style.display = 'flex';
   $('introPlay').focus();
 }, 1200);
-function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true);  setTimeout(function(){ dock.demo(); }, 1200); }   // the onboarding, once a visit
+function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true); }
 $('introPlay').onclick = begin;
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
