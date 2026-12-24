@@ -113,7 +113,7 @@ a{color:#8fc1ff}
   text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .lab.now{font-size:18px}
 .lab.big{font-size:36px}
-.lab.lmbig{font-size:64px}.lab.lmbig small{font-size:52px;max-width:none}   /* LM_SCALE x 16 px */
+.lab.lmbig{font-size:40px}.lab.lmbig small{font-size:32px;max-width:none}   /* LM_SCALE x 16 px */
 .lab.big small{font-size:26px;max-width:440px}   /* the plant's name in the opening: twice the size */
 .lab small{display:block;white-space:normal;max-width:220px;font:600 13px sans-serif;color:#d0d3d8}
 .susq{position:absolute;left:0;top:0;pointer-events:none;font:800 72px Georgia,serif;color:#ffb703;text-shadow:0 0 10px #000,0 0 3px #000;animation:susq 1.6s ease-in-out infinite}
@@ -157,8 +157,8 @@ a{color:#8fc1ff}
 .chlab{font:11px/1.15 sans-serif;color:#cfd2d6;height:30px;display:flex;align-items:center}.chnote{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.35}
 .record .plant b{color:#ffd400}.record .inspectors b{color:#ff8c1a}.record .homes b{color:#ff3b30}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
-.toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
-.toll s{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;white-space:nowrap;text-decoration:none;font:700 11px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 40px sans-serif;color:#fff;text-shadow:0 0 3px #000}
+.toll s{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;white-space:nowrap;text-decoration:none;font:700 40px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}   /* counter and caption 40 px (Wil, 2026-12-25) */
 .hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
 .hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
@@ -392,7 +392,9 @@ var INTRO_ZOOM_S = 10;   // the zoom in from space takes this long (Wil: it was 
 // The fly-around: one full turn round the point between blocks A and B, so both stay in frame,
 // dipping closer and rising again so the buildings show from several angles.
 var FLY_NEAR_M = 1150, FLY_DIP_DEG = 8;
-var LM_SCALE = 4;   // the fly-in's landmark names and their leaders: this many times their usual size (Wil, 2026-12-25)
+var TOLL_FIT_PX = 32;   // the plant's circle: radius at least this, to hold its 40 px count
+var LM_SCALE = 2.5;   // the fly-in's landmark names: this many times their usual size, 40 px (Wil, 2026-12-25)
+var LM_HALO = 2;     // the fly-in's leaders: a black edge this wide each side, like the names' text halo
 var LANDMARKS = [
   [L('Europe'), 50, 15, 3.5e6, 2e7], [L('The Balkans'), 43.2, 21, 1.1e6, 5e6], [L('Serbia'), 43.9, 20.9, 2.2e5, 1.6e6],
   [L('Danube'), 44.9, 20.65, 4e4, 4e5], [L('Belgrade'), 44.817, 20.457, 1.2e4, 6e5], [L('Obrenovac'), 44.655, 20.2, 3e3, 6e4],
@@ -1438,9 +1440,9 @@ function drawLeaders(lines){
   cx.clearRect(0, 0, W, H);
   lines.forEach(function(l){
     cx.beginPath(); cx.moveTo(l[0], l[1]); cx.lineTo(l[2], l[3]);
-    var lw = inIntro(cur) ? LM_SCALE : 1;   // the fly-in: leaders as thick as its names are large
-    cx.strokeStyle = '#000'; cx.lineWidth = 5 * lw; cx.stroke();
-    cx.strokeStyle = l[4] || '#fff'; cx.lineWidth = 2.5 * lw; cx.stroke();   // a plant's leader wears its cause's color
+    var big = inIntro(cur), lw = big ? 2.5 * LM_SCALE : 2.5;   // the fly-in: leaders as thick as its names are large, a thin halo
+    cx.strokeStyle = '#000'; cx.lineWidth = big ? lw + 2 * LM_HALO : 5; cx.stroke();
+    cx.strokeStyle = l[4] || '#fff'; cx.lineWidth = lw; cx.stroke();   // a plant's leader wears its cause's color
   });
 }
 var leaders = [];
@@ -1558,7 +1560,7 @@ function placeOver(){
   }
   // The plant's circle: area grows with the dead so far.
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
-  var r = (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink;
+  var r = Math.max(TOLL_FIT_PX, (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink);   // never smaller than its 40 px number
   if(w && seen(plantAt) && !off.blasts && blasts(cur).length){
     toll.style.display = 'block';
     toll.style.width = toll.style.height = 2 * r + 'px';
@@ -1678,7 +1680,7 @@ function placeOver(){
       }
     }
     // Close to the plant its names stand well off it, on the side away from it, joined by leaders.
-    var off = close && (k === 'baric' || p.kind === 'site' || p.kind === 'landmark');
+    var off = close && (k === 'baric' || p.kind === 'site' || (p.kind === 'landmark' && !lmBig));   // the fly-in's big names sit right by their place
     var side = !off || k === 'baric' || !w || ws.x >= w.x ? 1 : -1;
     // A line ends here: the name sits close on the west, clear of it, unless the line comes in mostly from the west.
     var west = !off && k !== 'baric' && E[cur].flows.some(function(fl){
@@ -1688,6 +1690,7 @@ function placeOver(){
     });
     if(west){ side = -1; }
     var x0 = off ? (side > 0 ? ws.x + gap + offPx() : ws.x - gap - offPx() - bw) : west ? ws.x - gap - bw : ws.x + gap;
+    if(lmBig && x0 + bw > mb[1] - EDGE_PX){ x0 = ws.x - gap - bw; side = -1; }   // no room on the right: on the left, close, not pushed to the edge
     x0 = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, x0));   // never off screen or under a panel
     if(x0 < ws.x && x0 + bw > ws.x){ side = 1; }
     var spot = null, row = 0;
