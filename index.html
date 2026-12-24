@@ -381,6 +381,7 @@ var LANDMARKS = [
 // A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
 // below and ahead of it, then dives into the ground soon after the line lands.
 // No pause at the landing: the camera keeps going, straight down, faster and faster, like a falling munition.
+var RIDE_FAST = {israel:2};   // rides run this many times faster: Gaza's (Wil, 2026-12-24)
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0, FALL_S = 1.1;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
@@ -521,7 +522,8 @@ E.forEach(function(e){
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
   if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
   e.ride = !!(e.finish && !e.finish.close && e.dive);
-  if(e.ride){ d += RIDE_S - DRAW_S + RIDE_LAND_S; }
+  e.rideS = RIDE_S / (RIDE_FAST[e.id] || 1);
+  if(e.ride){ d += e.rideS - DRAW_S + RIDE_LAND_S; }
   if(e.split || e.finish){ d += GLIDE_S + DRAW_S + (e.split ? e.stageHold : 0); }
   if(STRIKES[e.id]){ d += STRIKES[e.id].length * RUN_S + 1.5; }
   if(QUIET[e.kind]){ d /= 2; }
@@ -2294,7 +2296,7 @@ scene.preRender.addEventListener(function(){
   if(i !== cur){ enter(i, true); }
   // This step's lines draw after the camera's turn.
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = E[i].stages ? E[i].stages.length * stageLen(E[i]) : stageLen(E[i]);   // near lines drawn, held, then the pull back
-  var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? RIDE_S : DRAW_S)));
+  var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? E[i].rideS : DRAW_S)));
   if(FIT[E[i].id] && E[i].animT != null){
     E[i].animT = ANIM_FROM + (E[i].t - ANIM_FROM) * Math.max(0, Math.min(1, (u - GLIDE_S) / ANIM_S));
     var sk = seenKeys(E[i]).filter(function(k2){ return !CORE[P[k2].country]; }).join();
@@ -2332,7 +2334,7 @@ scene.preRender.addEventListener(function(){
       if(follow){ glideTo({lon:C.Math.toDegrees(c0.longitude), lat:C.Math.toDegrees(c0.latitude), km:RIDE_KM, pitch:RIDE_PITCH, heading:C.Math.toDegrees(E[i].rideHd)}); }
       pulse(E[i].finish.to);
     }
-    if(leg && follow && u >= back + GLIDE_S && u < back + GLIDE_S + RIDE_S + RIDE_LAND_S && !E[i].dove){ glide = null; ride(leg, E[i].rideHd, k2); }
+    if(leg && follow && u >= back + GLIDE_S && u < back + GLIDE_S + E[i].rideS + RIDE_LAND_S && !E[i].dove){ glide = null; ride(leg, E[i].rideHd, k2); }
   }
   else if(E[i].finish && u >= back && !E[i].pulled){
     E[i].pulled = true;
@@ -2342,7 +2344,7 @@ scene.preRender.addEventListener(function(){
   // Near lines drawn: pull back for the far ones.
   if(E[i].split && follow && u >= back && !E[i].pulled){ E[i].pulled = true; glideTo(viewOf(E[i])); }
   // The dive, after the lines (and any close-up) are drawn.
-  var diveAt = E[i].ride ? back + GLIDE_S + RIDE_S + RIDE_LAND_S : back + (E[i].finish || E[i].split ? GLIDE_S + DRAW_S : 0) + 0.4;
+  var diveAt = E[i].ride ? back + GLIDE_S + E[i].rideS + RIDE_LAND_S : back + (E[i].finish || E[i].split ? GLIDE_S + DRAW_S : 0) + 0.4;
   if(E[i].dive && follow && u >= diveAt && !E[i].dove){ E[i].dove = true; var z = P[E[i].dive]; glideTo({lon:z.lon, lat:z.lat, km:DIVE_KM, pitch:DIVE_PITCH, heading:E[i].ride ? C.Math.toDegrees(E[i].rideHd) : null}, E[i].ride); }
   // Strikes: close on the plant once the lines are drawn, then flash each in turn.
   var hits = STRIKES[E[i].id];
