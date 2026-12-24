@@ -42,7 +42,7 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
 
 | File | SHA-256 at this writing |
 |---|---|
-| `data.js` | `d5aacbfc8860b68121b3a7ed06e0dd4d95ac072fd2cb63f9005bbd9ff843307d` |
+| `data.js` | `2994021804b946501c707727c3642aca592c34fc19f2c2de4c89921fa2520947` |
 
 ## 3D models (models/)
 
@@ -50,6 +50,8 @@ Run on macOS with Python 3.13. The page loads CesiumJS 1.148.1 from jsDelivr wit
   license; converted by tools/x3d_to_glb.py. Notice in models/LICENSE-savage.txt.
 - b2.glb: built by tools/b2_glb.py from an outline traced off the public-domain US Army three-view drawing
   (Wikimedia Commons, File:NORTHROP_B-2.png). Not a scale replica.
+- drone.glb: built by tools/drone_glb.py, a generic quadcopter drawn by this project with no source drawing.
+  It stands for "a drone": the type over Barič in 2026 is unpublished.
 - Types are representative of each base; which aircraft struck Barič is unpublished.
 
 ## Video (media/)

@@ -63,7 +63,11 @@ def places():
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             fail(f"place {r['key']}: coordinates out of range")
         out[r['key']] = {'name': r['name'], 'lat': lat, 'lon': lon, 'kind': r['kind'], 'note': r['note'],
-                         'sr': serbian(r, ('name', 'note'), 'place ' + r['key'])}
+                         'sr': serbian(r, ('name', 'note', 'short', 'country'), 'place ' + r['key'])}
+        if r.get('short', '').strip():
+            out[r['key']]['short'] = r['short'].strip()   # a short label, for the steps that fit many plants on screen
+        if r.get('country', '').strip():
+            out[r['key']]['country'] = r['country'].strip()
     return out
 
 
@@ -80,8 +84,11 @@ def media(text, where):
                 fail(f'{where}: bad @ spot in {item!r}')
             if len(at) != 3 or not (44 < at[0] < 45.5 and 19 < at[1] < 21.5 and 0 <= at[2] < 500):
                 fail(f'{where}: @ spot must be lat,lon,height near the plant: {item!r}')
-        if f[0] == 'video' and len(f) == 3 and re.fullmatch(r'[\w-]{11}', f[1]):
-            out.append({'video': f[1], 'label': f[2]})
+        v = re.fullmatch(r'([\w-]{11})(?:\+(\d+))?', f[1]) if f[0] == 'video' else None   # 'id+75': start 75 s in
+        if v and len(f) == 3:
+            out.append({'video': v.group(1), 'label': f[2]})
+            if v.group(2):
+                out[-1]['start'] = int(v.group(2))
         elif f[0] == 'clip' and len(f) == 4 and (ROOT / f[1]).is_file() and f[3].startswith('https://'):
             out.append({'clip': f[1], 'label': f[2], 'link': f[3]})
         elif f[0] == 'sat' and len(f) == 3 and (ROOT / f[1]).is_file():

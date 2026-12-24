@@ -1,65 +1,65 @@
-key,name,lat,lon,kind,note,name_sr,note_sr
-baric,"Prva Iskra – Namenska, Barič",44.65741,20.25652,plant,"The outline is the plant as mapped in OpenStreetMap (blocks A and B); the point is the center of the two blocks together, not a blast site","Prva iskra – Namenska, Barič","Obris je fabrika kako je ucrtana u OpenStreetMap-u (blokovi A i B); tačka je središte oba bloka zajedno, a ne mesto eksplozije"
-krusik,"Krušik, Valjevo (ammunition maker)",44.27973,19.90546,maker,The plant grounds as mapped in OpenStreetMap,"Krušik, Valjevo (proizvođač municije)",Krug fabrike kako je ucrtan u OpenStreetMap-u
-sloboda,"Sloboda, Čačak (ammunition maker)",43.87839,20.31082,maker,The plant grounds as mapped in OpenStreetMap,"Sloboda, Čačak (proizvođač municije)",Krug fabrike kako je ucrtan u OpenStreetMap-u
-kragujevac,"Zastava TERVO, Kragujevac (military vehicles)",44.00622,20.91422,maker,"The Zastava Tervo grounds as mapped in OpenStreetMap, in the old Zastava works; the burned paint shop is not placed","Zastava TERVO, Kragujevac (vojna vozila)","Krug Zastave Tervo kako je ucrtan u OpenStreetMap-u, u staroj Zastavi; izgorela lakirnica nije ucrtana"
-lucani,"Milan Blagojević – Namenska, Lučani (ammunition and powder)",43.84980,20.14736,maker,The plant grounds as mapped in OpenStreetMap,"Milan Blagojević – Namenska, Lučani (municija i barut)",Krug fabrike kako je ucrtan u OpenStreetMap-u
-edepro,"EDePro, Leštane (rockets)",44.73060,20.57554,maker,Leštane village; the plant itself is not mapped,"EDePro, Leštane (rakete)",Selo Leštane; sama fabrika nije ucrtana
-trayal,"Trayal, Kruševac (explosives)",43.57102,21.36159,maker,The plant grounds as mapped in OpenStreetMap,"Trajal, Kruševac (eksplozivi)",Krug fabrike kako je ucrtan u OpenStreetMap-u
-kovin,"Kovin industrial zone (tire store)",44.74750,20.97610,industry,Kovin; the burned store is not mapped,"Industrijska zona Kovina (skladište guma)",Kovin; izgorelo skladište nije ucrtano
-zsr,"ZSR, Balıkesir, Turkey",39.72899,27.85420,foreign,The plant grounds as mapped in OpenStreetMap,"ZSR, Balikesir, Turska",Krug fabrike kako je ucrtan u OpenStreetMap-u
-babeni,"Băbeni, Romania",44.97003,24.22676,foreign,Băbeni town; the plant is not mapped,"Bebeni, Rumunija",Grad Bebeni; fabrika nije ucrtana
-arsenal,"Arsenal, Kazanlak, Bulgaria",42.59310,25.39365,foreign,The plant grounds as mapped in OpenStreetMap,"Arsenal, Kazanlak, Bugarska",Krug fabrike kako je ucrtan u OpenStreetMap-u
-pantelimon,"Army laboratory, Pantelimon, Romania",44.45188,26.20356,foreign,Pantelimon; the laboratory is not mapped,"Vojna laboratorija, Pantelimon, Rumunija",Pantelimon; laboratorija nije ucrtana
-cugirarms,"Arms factory, Cugir, Romania",45.84304,23.36807,foreign,The plant grounds as mapped in OpenStreetMap,"Fabrika oružja, Kudžir, Rumunija",Krug fabrike kako je ucrtan u OpenStreetMap-u
-vmz,"VMZ, Sopot, Bulgaria",42.64995,24.74279,foreign,The plant grounds as mapped in OpenStreetMap,"VMZ, Sopot, Bugarska",Krug fabrike kako je ucrtan u OpenStreetMap-u
-mesko,"Mesko, Skarżysko-Kamienna, Poland",51.10289,20.89184,foreign,The plant grounds as mapped in OpenStreetMap,"Mesko, Skaržisko-Kamjena, Poljska",Krug fabrike kako je ucrtan u OpenStreetMap-u
-expal,"Rheinmetall Expal, Murcia, Spain",38.00367,-1.19950,foreign,The plant as mapped in OpenStreetMap,"Rheinmetall Expal, Mursija, Španija",Fabrika kako je ucrtana u OpenStreetMap-u
-ginex,"Ginex, Goražde, Bosnia and Herzegovina",43.67840,18.96487,foreign,The plant as mapped in OpenStreetMap,"Ginex, Goražde, Bosna i Hercegovina",Fabrika kako je ucrtana u OpenStreetMap-u
-cugirum,"Uzina Mecanică, Cugir, Romania",45.82311,23.37661,foreign,The plant as mapped in OpenStreetMap,"Uzina Mecanică, Kudžir, Rumunija",Fabrika kako je ucrtana u OpenStreetMap-u
-karnobat,"EMCO depot, Karnobat, Bulgaria",42.64986,26.98231,foreign,Karnobat town; the depot is not mapped,"EMCO skladište, Karnobat, Bugarska",Grad Karnobat; skladište nije ucrtano
-tryavna,"EMCO site, Tryavna, Bulgaria",42.86741,25.49250,foreign,Tryavna; the site is not mapped,"EMCO lokacija, Trjavna, Bugarska",Trjavna; lokacija nije ucrtana
-tsareva,"EMCO site, Tsareva Livada, Bulgaria",42.93649,25.45673,foreign,Tsareva Livada; the site is not mapped,"EMCO lokacija, Careva Livada, Bugarska",Careva Livada; lokacija nije ucrtana
-belgrade,"Belgrade (exporters, airport)",44.8186,20.3091,hub,"Nikola Tesla airport, where cargo flights loaded","Beograd (izvoznici, aerodrom)","Aerodrom Nikola Tesla, gde su se tovarili teretni letovi"
-sofia,Bulgaria,42.6977,23.3219,via,Capital marks the country,Bugarska,Glavni grad označava zemlju
-prague,Czechia,50.0755,14.4378,via,Capital marks the country,Češka,Glavni grad označava zemlju
-madrid,Spain,40.4168,-3.7038,via,Capital marks the country,Španija,Glavni grad označava zemlju
-washington,United States,38.9072,-77.0369,via,Capital marks the country,Sjedinjene Američke Države,Glavni grad označava zemlju
-warsaw,Poland,52.2297,21.0122,via,Capital marks the country,Poljska,Glavni grad označava zemlju
-riyadh,Saudi Arabia,24.7136,46.6753,via,Capital marks the country,Saudijska Arabija,Glavni grad označava zemlju
-abudhabi,United Arab Emirates,24.4539,54.3773,via,Capital marks the country,Ujedinjeni Arapski Emirati,Glavni grad označava zemlju
-amman,Jordan,31.9454,35.9284,via,Capital marks the country,Jordan,Glavni grad označava zemlju
-baghdad,Iraq,33.3152,44.3661,via,Capital marks the country,Irak,Glavni grad označava zemlju
-ottawa,Canada,45.4215,-75.6972,via,Capital marks the country,Kanada,Glavni grad označava zemlju
-amsterdam,Netherlands,52.3676,4.9041,via,Capital marks the country,Holandija,Glavni grad označava zemlju
-podgorica,Montenegro,42.4304,19.2594,via,Capital marks the country,Crna Gora,Glavni grad označava zemlju
-sarajevo,Bosnia and Herzegovina,43.8563,18.4131,via,Capital marks the country,Bosna i Hercegovina,Glavni grad označava zemlju
-beijing,China,39.9042,116.4074,via,Capital marks the country,Kina,Glavni grad označava zemlju
-zagreb,Croatia,45.8150,15.9819,via,Capital marks the country,Hrvatska,Glavni grad označava zemlju
-dublin,Ireland,53.3498,-6.2603,via,Capital marks the country,Irska,Glavni grad označava zemlju
-rome,Italy,41.9028,12.4964,via,Capital marks the country,Italija,Glavni grad označava zemlju
-ankara,Turkey,39.9334,32.8597,via,Capital marks the country,Turska,Glavni grad označava zemlju
-nevatim,"Nevatim air base, Israel",31.2083,35.0123,via,Where BIRN and Haaretz say the cargo flights landed,"Vazduhoplovna baza Nevatim, Izrael","Gde su, prema BIRN-u i Haaretzu, sletali teretni letovi"
-donbas,Ukraine: eastern front,48.7231,37.5563,war,Kramatorsk marks the front; no single place is reported,Ukrajina: istočni front,Kramatorsk označava front; nijedno mesto nije navedeno
-gaza,Gaza,31.4167,34.3333,war,Gaza Strip,Gaza,Pojas Gaze
-yemen,Yemen: al-Bayda,14.1667,45.5667,war,Where Arms Watch says Islamic State fighters showed Krušik shells; approximate,Jemen: al-Bajda,"Gde su, prema Arms Watchu, borci Islamske države pokazali granate Krušika; približno"
-syria,Syria: Aleppo,36.2021,37.1343,war,Marks the war; approximate,Sirija: Alep,Označava rat; približno
-naypyidaw,Myanmar,19.7633,96.0785,war,Capital marks the country; where the rockets were used is not known,Mjanmar,Glavni grad označava zemlju; gde su rakete upotrebljene nije poznato
-sennar,Sudan: Sennar State,13.5500,33.6167,war,Where Amnesty photographed RSF fighters with Serbian rifles,Sudan: država Senar,Gde je Amnesti fotografisao borce RSF-a sa srpskim puškama
-basra,Iran–Iraq war front: Basra,30.5085,47.7804,war,Marks the front; approximate,Front iransko-iračkog rata: Basra,Označava front; približno
-valjevo,Valjevo,44.2700,19.8900,heard,Blasts heard here,Valjevo,Eksplozije su se čule ovde
-mionica,Mionica,44.2500,20.0833,heard,Blasts heard here,Mionica,Eksplozije su se čule ovde
-pancevo,Pančevo,44.8708,20.6403,heard,Blasts heard here,Pančevo,Eksplozije su se čule ovde
-magurele,"Măgurele, Romania (INCDFP seismology)",44.3500,26.0300,heard,Romania's seismology institute recorded the blasts,"Măgurele, Rumunija (seizmologija INCDFP)",Rumunski seizmološki institut zabeležio je eksplozije
-ukcs,University Clinical Centre of Serbia,44.7983,20.4560,hospital,,Univerzitetski klinički centar Srbije,
-vma,Military Medical Academy,44.7640,20.4552,hospital,,Vojnomedicinska akademija,
-tirsova,"Children's Clinic, Tiršova",44.7986,20.4617,hospital,,"Univerzitetska dečja klinika, Tiršova",
-imd,Institute for Mother and Child,44.8113,20.4121,hospital,,Institut za majku i dete,
-obrenovac,Obrenovac schools (evacuees),44.6550,20.2006,shelter,,Škole u Obrenovcu (evakuisani),
-fair,Belgrade Fair (evacuees),44.7943,20.4345,shelter,,Beogradski sajam (evakuisani),
-aviano,"Aviano Air Base, Italy",46.0318,12.5965,base,Main US strike base in Italy for Allied Force,"Vazduhoplovna baza Avijano, Italija",Glavna američka udarna baza u Italiji za operaciju Saveznička sila
-adriatic,Adriatic Sea: carrier and cruise-missile ships,42.3,16.6,base,"Sea area, approximate: USS Theodore Roosevelt and the ships and submarines that fired Tomahawks",Jadransko more: nosač aviona i brodovi sa krstarećim raketama,"Morska oblast, približno: USS Theodore Roosevelt i brodovi i podmornice koji su ispaljivali tomahavke"
-fairford,"RAF Fairford, England",51.6822,-1.7900,base,"B-52s with cruise missiles (USAF, 25 Mar 1999)","RAF Ferford, Engleska","B-52 sa krstarećim raketama (USAF, 25. mart 1999)"
-whiteman,"Whiteman Air Force Base, Missouri",38.7303,-93.5479,base,B-2s flew nonstop from here and back,"Vazduhoplovna baza Vajtmen, Misuri",B-2 su leteli odavde i nazad bez sletanja
-planta,Block A (position inferred),44.6573,20.2626,site,"BIRN's Plant A: where inspectors found the containers and where dryer T3 stood. Placed on the east compound by matching BIRN's annotated satellite pictures to imagery; taken to be block A of the plant map (Wikimedia Commons, via BBC), an inference",Blok A (položaj procenjen),"BIRN-ov Pogon A: gde su inspektori našli kontejnere i gde je stajala sušara T3. Postavljeno na istočni kompleks poređenjem BIRN-ovih označenih satelitskih snimaka sa snimcima; uzeto kao blok A sa mape fabrike (Wikimedia Commons, preko BBC-ja), što je zaključak"
-plantb,Block B (position inferred),44.65783,20.25042,site,"BIRN's Plant B: buildings behind earth berms, less damaged in 2026. Taken to be block B, the bermed west compound on the plant map (Wikimedia Commons, via BBC), an inference; placed at its center",Blok B (položaj procenjen),"BIRN-ov Pogon B: zgrade iza zemljanih nasipa, manje oštećene 2026. Uzeto kao blok B, zapadni kompleks sa nasipima na mapi fabrike (Wikimedia Commons, preko BBC-ja), što je zaključak; postavljeno u njegovo središte"
+key,name,lat,lon,kind,note,name_sr,note_sr,short,short_sr,country,country_sr
+baric,"Prva Iskra – Namenska, Barič",44.65741,20.25652,plant,"The outline is the plant as mapped in OpenStreetMap (blocks A and B); the point is the center of the two blocks together, not a blast site","Prva iskra – Namenska, Barič","Obris je fabrika kako je ucrtana u OpenStreetMap-u (blokovi A i B); tačka je središte oba bloka zajedno, a ne mesto eksplozije",,,Serbia,Srbija
+krusik,"Krušik, Valjevo (ammunition maker)",44.27973,19.90546,maker,The plant grounds as mapped in OpenStreetMap,"Krušik, Valjevo (proizvođač municije)",Krug fabrike kako je ucrtan u OpenStreetMap-u,"Krušik, Valjevo","Krušik, Valjevo",Serbia,Srbija
+sloboda,"Sloboda, Čačak (ammunition maker)",43.87839,20.31082,maker,The plant grounds as mapped in OpenStreetMap,"Sloboda, Čačak (proizvođač municije)",Krug fabrike kako je ucrtan u OpenStreetMap-u,"Sloboda, Čačak","Sloboda, Čačak",Serbia,Srbija
+kragujevac,"Zastava TERVO, Kragujevac (military vehicles)",44.00622,20.91422,maker,"The Zastava Tervo grounds as mapped in OpenStreetMap, in the old Zastava works; the burned paint shop is not placed","Zastava TERVO, Kragujevac (vojna vozila)","Krug Zastave Tervo kako je ucrtan u OpenStreetMap-u, u staroj Zastavi; izgorela lakirnica nije ucrtana","Zastava, Kragujevac","Zastava, Kragujevac",Serbia,Srbija
+lucani,"Milan Blagojević – Namenska, Lučani (ammunition and powder)",43.84980,20.14736,maker,The plant grounds as mapped in OpenStreetMap,"Milan Blagojević – Namenska, Lučani (municija i barut)",Krug fabrike kako je ucrtan u OpenStreetMap-u,Lučani,Lučani,Serbia,Srbija
+edepro,"EDePro, Leštane (rockets)",44.73060,20.57554,maker,Leštane village; the plant itself is not mapped,"EDePro, Leštane (rakete)",Selo Leštane; sama fabrika nije ucrtana,"EDePro, Leštane","EDePro, Leštane",Serbia,Srbija
+trayal,"Trayal, Kruševac (explosives)",43.57102,21.36159,maker,The plant grounds as mapped in OpenStreetMap,"Trajal, Kruševac (eksplozivi)",Krug fabrike kako je ucrtan u OpenStreetMap-u,"Trayal, Kruševac","Trajal, Kruševac",Serbia,Srbija
+kovin,"Kovin industrial zone (tire store)",44.74750,20.97610,industry,Kovin; the burned store is not mapped,"Industrijska zona Kovina (skladište guma)",Kovin; izgorelo skladište nije ucrtano,,,,
+zsr,"ZSR, Balıkesir, Turkey",39.72899,27.85420,foreign,The plant grounds as mapped in OpenStreetMap,"ZSR, Balikesir, Turska",Krug fabrike kako je ucrtan u OpenStreetMap-u,"ZSR, Balıkesir","ZSR, Balikesir",Turkey,Turska
+babeni,"Băbeni, Romania",44.97003,24.22676,foreign,Băbeni town; the plant is not mapped,"Bebeni, Rumunija",Grad Bebeni; fabrika nije ucrtana,Băbeni,Bebeni,Romania,Rumunija
+arsenal,"Arsenal, Kazanlak, Bulgaria",42.59310,25.39365,foreign,The plant grounds as mapped in OpenStreetMap,"Arsenal, Kazanlak, Bugarska",Krug fabrike kako je ucrtan u OpenStreetMap-u,"Arsenal, Kazanlak","Arsenal, Kazanlak",Bulgaria,Bugarska
+pantelimon,"Army laboratory, Pantelimon, Romania",44.45188,26.20356,foreign,Pantelimon; the laboratory is not mapped,"Vojna laboratorija, Pantelimon, Rumunija",Pantelimon; laboratorija nije ucrtana,Pantelimon,Pantelimon,Romania,Rumunija
+cugirarms,"Arms factory, Cugir, Romania",45.84304,23.36807,foreign,The plant grounds as mapped in OpenStreetMap,"Fabrika oružja, Kudžir, Rumunija",Krug fabrike kako je ucrtan u OpenStreetMap-u,Cugir arms factory,Fabrika oružja Kudžir,Romania,Rumunija
+vmz,"VMZ, Sopot, Bulgaria",42.64995,24.74279,foreign,The plant grounds as mapped in OpenStreetMap,"VMZ, Sopot, Bugarska",Krug fabrike kako je ucrtan u OpenStreetMap-u,"VMZ, Sopot","VMZ, Sopot",Bulgaria,Bugarska
+mesko,"Mesko, Skarżysko-Kamienna, Poland",51.10289,20.89184,foreign,The plant grounds as mapped in OpenStreetMap,"Mesko, Skaržisko-Kamjena, Poljska",Krug fabrike kako je ucrtan u OpenStreetMap-u,"Mesko, Skarżysko","Mesko, Skaržisko",Poland,Poljska
+expal,"Rheinmetall Expal, Murcia, Spain",38.00367,-1.19950,foreign,The plant as mapped in OpenStreetMap,"Rheinmetall Expal, Mursija, Španija",Fabrika kako je ucrtana u OpenStreetMap-u,"Expal, Murcia","Expal, Mursija",Spain,Španija
+ginex,"Ginex, Goražde, Bosnia and Herzegovina",43.67840,18.96487,foreign,The plant as mapped in OpenStreetMap,"Ginex, Goražde, Bosna i Hercegovina",Fabrika kako je ucrtana u OpenStreetMap-u,"Ginex, Goražde","Ginex, Goražde",Bosnia and Herzegovina,Bosna i Hercegovina
+cugirum,"Uzina Mecanică, Cugir, Romania",45.82311,23.37661,foreign,The plant as mapped in OpenStreetMap,"Uzina Mecanică, Kudžir, Rumunija",Fabrika kako je ucrtana u OpenStreetMap-u,"Uzina Mecanică, Cugir","Uzina Mecanică, Kudžir",Romania,Rumunija
+karnobat,"EMCO depot, Karnobat, Bulgaria",42.64986,26.98231,foreign,Karnobat town; the depot is not mapped,"EMCO skladište, Karnobat, Bugarska",Grad Karnobat; skladište nije ucrtano,"EMCO, Karnobat","EMCO, Karnobat",Bulgaria,Bugarska
+tryavna,"EMCO site, Tryavna, Bulgaria",42.86741,25.49250,foreign,Tryavna; the site is not mapped,"EMCO lokacija, Trjavna, Bugarska",Trjavna; lokacija nije ucrtana,"EMCO, Tryavna","EMCO, Trjavna",Bulgaria,Bugarska
+tsareva,"EMCO site, Tsareva Livada, Bulgaria",42.93649,25.45673,foreign,Tsareva Livada; the site is not mapped,"EMCO lokacija, Careva Livada, Bugarska",Careva Livada; lokacija nije ucrtana,"EMCO, Tsareva Livada","EMCO, Careva Livada",Bulgaria,Bugarska
+belgrade,"Belgrade (exporters, airport)",44.8186,20.3091,hub,"Nikola Tesla airport, where cargo flights loaded","Beograd (izvoznici, aerodrom)","Aerodrom Nikola Tesla, gde su se tovarili teretni letovi",,,,
+sofia,Bulgaria,42.6977,23.3219,via,Capital marks the country,Bugarska,Glavni grad označava zemlju,,,,
+prague,Czechia,50.0755,14.4378,via,Capital marks the country,Češka,Glavni grad označava zemlju,,,,
+madrid,Spain,40.4168,-3.7038,via,Capital marks the country,Španija,Glavni grad označava zemlju,,,,
+washington,United States,38.9072,-77.0369,via,Capital marks the country,Sjedinjene Američke Države,Glavni grad označava zemlju,,,,
+warsaw,Poland,52.2297,21.0122,via,Capital marks the country,Poljska,Glavni grad označava zemlju,,,,
+riyadh,Saudi Arabia,24.7136,46.6753,via,Capital marks the country,Saudijska Arabija,Glavni grad označava zemlju,,,,
+abudhabi,United Arab Emirates,24.4539,54.3773,via,Capital marks the country,Ujedinjeni Arapski Emirati,Glavni grad označava zemlju,,,,
+amman,Jordan,31.9454,35.9284,via,Capital marks the country,Jordan,Glavni grad označava zemlju,,,,
+baghdad,Iraq,33.3152,44.3661,via,Capital marks the country,Irak,Glavni grad označava zemlju,,,,
+ottawa,Canada,45.4215,-75.6972,via,Capital marks the country,Kanada,Glavni grad označava zemlju,,,,
+amsterdam,Netherlands,52.3676,4.9041,via,Capital marks the country,Holandija,Glavni grad označava zemlju,,,,
+podgorica,Montenegro,42.4304,19.2594,via,Capital marks the country,Crna Gora,Glavni grad označava zemlju,,,,
+sarajevo,Bosnia and Herzegovina,43.8563,18.4131,via,Capital marks the country,Bosna i Hercegovina,Glavni grad označava zemlju,,,,
+beijing,China,39.9042,116.4074,via,Capital marks the country,Kina,Glavni grad označava zemlju,,,,
+zagreb,Croatia,45.8150,15.9819,via,Capital marks the country,Hrvatska,Glavni grad označava zemlju,,,,
+dublin,Ireland,53.3498,-6.2603,via,Capital marks the country,Irska,Glavni grad označava zemlju,,,,
+rome,Italy,41.9028,12.4964,via,Capital marks the country,Italija,Glavni grad označava zemlju,,,,
+ankara,Turkey,39.9334,32.8597,via,Capital marks the country,Turska,Glavni grad označava zemlju,,,,
+nevatim,"Nevatim air base, Israel",31.2083,35.0123,via,Where BIRN and Haaretz say the cargo flights landed,"Vazduhoplovna baza Nevatim, Izrael","Gde su, prema BIRN-u i Haaretzu, sletali teretni letovi",,,,
+donbas,Ukraine: eastern front,48.7231,37.5563,war,Kramatorsk marks the front; no single place is reported,Ukrajina: istočni front,Kramatorsk označava front; nijedno mesto nije navedeno,,,,
+gaza,Gaza,31.4167,34.3333,war,Gaza Strip,Gaza,Pojas Gaze,,,,
+yemen,Yemen: al-Bayda,14.1667,45.5667,war,Where Arms Watch says Islamic State fighters showed Krušik shells; approximate,Jemen: al-Bajda,"Gde su, prema Arms Watchu, borci Islamske države pokazali granate Krušika; približno",,,,
+syria,Syria: Aleppo,36.2021,37.1343,war,Marks the war; approximate,Sirija: Alep,Označava rat; približno,,,,
+naypyidaw,Myanmar,19.7633,96.0785,war,Capital marks the country; where the rockets were used is not known,Mjanmar,Glavni grad označava zemlju; gde su rakete upotrebljene nije poznato,,,,
+sennar,Sudan: Sennar State,13.5500,33.6167,war,Where Amnesty photographed RSF fighters with Serbian rifles,Sudan: država Senar,Gde je Amnesti fotografisao borce RSF-a sa srpskim puškama,,,,
+basra,Iran–Iraq war front: Basra,30.5085,47.7804,war,Marks the front; approximate,Front iransko-iračkog rata: Basra,Označava front; približno,,,,
+valjevo,Valjevo,44.2700,19.8900,heard,Blasts heard here,Valjevo,Eksplozije su se čule ovde,,,,
+mionica,Mionica,44.2500,20.0833,heard,Blasts heard here,Mionica,Eksplozije su se čule ovde,,,,
+pancevo,Pančevo,44.8708,20.6403,heard,Blasts heard here,Pančevo,Eksplozije su se čule ovde,,,,
+magurele,"Măgurele, Romania (INCDFP seismology)",44.3500,26.0300,heard,Romania's seismology institute recorded the blasts,"Măgurele, Rumunija (seizmologija INCDFP)",Rumunski seizmološki institut zabeležio je eksplozije,,,,
+ukcs,University Clinical Centre of Serbia,44.7983,20.4560,hospital,,Univerzitetski klinički centar Srbije,,,,,
+vma,Military Medical Academy,44.7640,20.4552,hospital,,Vojnomedicinska akademija,,,,,
+tirsova,"Children's Clinic, Tiršova",44.7986,20.4617,hospital,,"Univerzitetska dečja klinika, Tiršova",,,,,
+imd,Institute for Mother and Child,44.8113,20.4121,hospital,,Institut za majku i dete,,,,,
+obrenovac,Obrenovac schools (evacuees),44.6550,20.2006,shelter,,Škole u Obrenovcu (evakuisani),,,,,
+fair,Belgrade Fair (evacuees),44.7943,20.4345,shelter,,Beogradski sajam (evakuisani),,,,,
+aviano,"Aviano Air Base, Italy",46.0318,12.5965,base,Main US strike base in Italy for Allied Force,"Vazduhoplovna baza Avijano, Italija",Glavna američka udarna baza u Italiji za operaciju Saveznička sila,,,,
+adriatic,Adriatic Sea: carrier and cruise-missile ships,42.3,16.6,base,"Sea area, approximate: USS Theodore Roosevelt and the ships and submarines that fired Tomahawks",Jadransko more: nosač aviona i brodovi sa krstarećim raketama,"Morska oblast, približno: USS Theodore Roosevelt i brodovi i podmornice koji su ispaljivali tomahavke",,,,
+fairford,"RAF Fairford, England",51.6822,-1.7900,base,"B-52s with cruise missiles (USAF, 25 Mar 1999)","RAF Ferford, Engleska","B-52 sa krstarećim raketama (USAF, 25. mart 1999)",,,,
+whiteman,"Whiteman Air Force Base, Missouri",38.7303,-93.5479,base,B-2s flew nonstop from here and back,"Vazduhoplovna baza Vajtmen, Misuri",B-2 su leteli odavde i nazad bez sletanja,,,,
+planta,Block A (position inferred),44.6573,20.2626,site,"BIRN's Plant A: where inspectors found the containers and where dryer T3 stood. Placed on the east compound by matching BIRN's annotated satellite pictures to imagery; taken to be block A of the plant map (Wikimedia Commons, via BBC), an inference",Blok A (položaj procenjen),"BIRN-ov Pogon A: gde su inspektori našli kontejnere i gde je stajala sušara T3. Postavljeno na istočni kompleks poređenjem BIRN-ovih označenih satelitskih snimaka sa snimcima; uzeto kao blok A sa mape fabrike (Wikimedia Commons, preko BBC-ja), što je zaključak",,,,
+plantb,Block B (position inferred),44.65783,20.25042,site,"BIRN's Plant B: buildings behind earth berms, less damaged in 2026. Taken to be block B, the bermed west compound on the plant map (Wikimedia Commons, via BBC), an inference; placed at its center",Blok B (položaj procenjen),"BIRN-ov Pogon B: zgrade iza zemljanih nasipa, manje oštećene 2026. Uzeto kao blok B, zapadni kompleks sa nasipima na mapi fabrike (Wikimedia Commons, preko BBC-ja), što je zaključak; postavljeno u njegovo središte",,,,

@@ -108,6 +108,13 @@ a{color:#8fc1ff}
   text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .lab.now{font-size:18px}
 .lab small{display:block;white-space:normal;max-width:220px;font:600 13px sans-serif;color:#d0d3d8}
+.susq{position:absolute;left:0;top:0;pointer-events:none;font:800 72px Georgia,serif;color:#ffb703;text-shadow:0 0 10px #000,0 0 3px #000;animation:susq 1.6s ease-in-out infinite}
+@keyframes susq{0%,100%{margin-top:0;opacity:.75}50%{margin-top:-14px;opacity:1}}
+.susbox{position:absolute;bottom:22px;transform:translateX(-50%);max-width:min(460px,80%);pointer-events:none;background:rgba(14,15,17,.82);border:1px dashed #ffb703;border-radius:6px;padding:8px 12px;text-align:center;color:#fff}
+.susbox b{display:block;font:700 16px sans-serif;color:#ffb703}
+.susbox em{display:block;font:italic 13px/1.35 sans-serif;margin-top:4px}
+.susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
+.lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
@@ -124,7 +131,9 @@ a{color:#8fc1ff}
 #langBtn:hover{background:#1557b0}
 #card .rd{width:100%;height:420px;margin:6px 0 4px;background:#fff;border:1px solid #33373d}#card .rd iframe{width:100%;height:100%;border:0}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
+#card .mi{padding:2px 4px;margin:0 -4px;border-radius:6px;transition:background .4s,box-shadow .4s}#card .hot{background:rgba(255,209,102,.16);box-shadow:0 0 0 2px #ffd166}
 #card .seefrom{font:12px sans-serif;margin:0 0 10px;padding:5px 9px;background:#22252a;color:#4dd8ff;border:1px solid #4dd8ff;border-radius:4px;cursor:pointer}
+#card .satnote{font-size:12px;color:#cfd2d6;margin:2px 0 8px}#card .satnote b{color:#ffd166}
 #card .rough{color:#4dd8ff}#card .rough a{color:#4dd8ff}
 #card .sat{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px}#card .sat button{font:12px sans-serif;text-align:left;padding:5px 8px;background:#22252a;color:#e8eaed;border:1px solid #444a52;border-radius:4px;cursor:pointer}#card .sat button[aria-pressed=true]{background:#ffd166;color:#000;border-color:#ffd166}
 /* NATO strikes on the plant: a flash and its date; the plant's marker shakes. */
@@ -262,7 +271,7 @@ a{color:#8fc1ff}
   <h3>Every step and its sources</h3>
   <table id="srcTable"></table>
   <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Plant outline: © OpenStreetMap contributors. Built on CesiumJS.</p>
-  <p data-l>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished.</p>
+  <p data-l>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished. The drone in the last step is a generic quadcopter drawn by this project; the type of the drones over Barič in 2026 has not been published.</p>
   <p><button id="closeAbout" type="button">Close</button></p>
 </div></div>
 
@@ -278,7 +287,7 @@ var C = Cesium, D = window.DATA;
 // Serbian: the data's Serbian text (the *_sr columns) replaces the English where there is one; the page's
 // fixed text is looked up in i18n-sr.js. The English line label is kept: the distance tags read it.
 if(LANG === 'sr'){
-  Object.keys(D.places).forEach(function(k){ var p = D.places[k]; p.name = p.sr.name || p.name; p.note = p.sr.note || p.note; });
+  Object.keys(D.places).forEach(function(k){ var p = D.places[k]; p.name = p.sr.name || p.name; p.note = p.sr.note || p.note; p.short = p.sr.short || p.short; p.country = p.sr.country || p.country; });
   D.events.forEach(function(e){
     ['shown', 'title', 'text'].forEach(function(f){ if(e.sr[f]){ e[f] = e.sr[f]; } });
     if(e.sr.media){ e.media.forEach(function(m, n){ m.label = e.sr.media[n]; }); }
@@ -293,7 +302,13 @@ $('langBtn').textContent = LANG === 'sr' ? 'English' : 'Srpski';
 $('langBtn').onclick = function(){ setLang(LANG === 'sr' ? 'en' : 'sr'); };
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
-var QUIET = {history:true};                        // these steps run at double speed
+var QUIET = {history:true};
+var FIT = {industry:true, region:true};             // steps of many plants: the view fits them, short labels, the headline slides from mid-map to the top
+var FIT_PAD = 0.12, HEAD_MID_S = 1.6, CLUSTER_PX = 46;
+var FRESH_S = 2.5;   // playing: a plant is named this long after its blast appears, then only its dot stays
+var ANIM_S = 14, ANIM_FROM = Date.UTC(2018, 0, 1), OUT_HOLD_S = 6;   // playing: the plants' blasts appear by date over this long; then the wide view holds
+var CORE = {Serbia:1, Srbija:1, 'Bosnia and Herzegovina':1, 'Bosna i Hercegovina':1, Romania:1, Rumunija:1, Bulgaria:1, Bugarska:1};   // the cluster shown first, before the wide view   // places closer than this on screen share one stacked label
+var PIN_HOLD_S = 10, SAT_HOLD_S = 6, PINS_HOLD_S = 5;   // a step's tour at its end: all the pins, then each pin's footage; or each satellite picture                        // these steps run at double speed
 var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry tags: extra time to read them
 // A route whose last leg is this small a share of it ends close up: the long part draws, the camera
 // closes in on the last leg from above, then it draws.
@@ -352,6 +367,11 @@ var RUN_IN_KM = 6, RUN_OUT_KM = 4;                   // the run starts this far 
 var RUN_ALT_M = [900, 250, 800];                    // height in, over the plant, out (a missile ends in the ground)
 var RUN_VIEW = {km:6.5, pitch:-10, turn:-90, aim_km:1.5};   // aim: this far up the run from the plant         // camera: beside the run, looking across it (degrees off its bearing)
 var RUN_NAMES = {f16:'F-16', tomahawk:'Tomahawk', b52:'B-52', b2:'B-2'};
+// After NATO's lines replay, the 2026 attack as it stands: a suspicion. The camera closes on the plant and a
+// generic drone (models/drone.glb; the type is unpublished) circles it under a question mark, as long as the
+// NATO part took. Its path is no claim: where the drones came from and how they flew is not published.
+var SUSPECT = {twice:true};
+var SUS_R_M = 650, SUS_H_M = 160, SUS_TURNS = 1.25, SUS_VIEW = {km:2.6, pitch:-30, heading:20, south_km:0};
 var RED = '#ff3b30', GRAY = '#9aa0a6', WARN = '#ffb703';
 // One color per meaning. Wars and local flows, as lines.
 var WAR = {
@@ -453,6 +473,15 @@ E.forEach(function(e){
   if(D.flows.some(function(f){ return f.event === e.id && f.tag; })){ d += TAG_HOLD_S; }
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
+  if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
+  if(SUSPECT[e.id]){   // the NATO part: its stages' lines, then any pull back; the suspicion lasts as long
+    e.natoS = (e.stages ? e.stages.length : 1) * (GLIDE_S + DRAW_S) + (e.split || e.finish ? GLIDE_S + DRAW_S : 0);
+    e.susAt = e.natoS + 0.6; d = Math.max(d, e.susAt + e.natoS + 1.5);
+  }
+  // The tour: after the step's own time, each pin and satellite picture in turn, in the map banner.
+  var pinned = e.media.filter(function(m){ return m.at; });   // the tour steps through the card's own buttons: show the pins, then pin by pin; or the satellite pictures
+  e.tour = pinned.length ? [{pins:true}].concat(pinned) : e.media.filter(function(m){ return m.sat; });
+  if(e.tour.length){ e.tourAt = d; d += e.tour.reduce(function(a, m){ return a + holdOf(m); }, 0); }
   spans.push({s:total, d:d}); total += d;
 });
 function stepAt(s){ for(var i = 0; i < spans.length; i++){ if(spans[i].s + spans[i].d > s){ return i; } } return E.length - 1; }
@@ -680,7 +709,7 @@ Object.keys(nodeFirst).forEach(function(k){
 var INC = D.incidents || [], INC_COL = '#ffb000';
 var MONF = new Intl.DateTimeFormat(LANG === 'sr' ? 'sr-Latn-RS' : 'en-GB', {month:'long', year:'numeric', timeZone:'UTC'});
 INC.forEach(function(x){ x.t = Date.UTC(+x.date.slice(0, 4), x.date.length > 4 ? +x.date.slice(5, 7) - 1 : 6, x.date.length > 7 ? +x.date.slice(8, 10) : 1, 12); x.y = +x.date.slice(0, 4); });
-function incNow(){ var t = ended ? Infinity : E[cur].t; return INC.filter(function(x){ return x.t <= t; }); }
+function incNow(){ var t = ended ? Infinity : E[cur].animT != null ? E[cur].animT : E[cur].t; return INC.filter(function(x){ return x.t <= t; }); }
 function incAt(k){ return incNow().filter(function(x){ return x.place === k; }).reverse(); }
 var incKeys = {};
 INC.forEach(function(x){ if(x.place !== 'baric'){ incKeys[x.place] = 1; } });
@@ -729,6 +758,33 @@ RUNS.forEach(function(r, n){
       colorBlendAmount:0.75, silhouetteColor:C.Color.fromCssColorString(WAR.nato[1]), silhouetteSize:2,
       show:new C.CallbackProperty(live, false)}});
 });
+var sus = null;                                       // share of the suspicion played, while it plays
+function susAt(f){
+  var a = 2 * Math.PI * (SUS_TURNS * f + 0.6), r = SUS_R_M * (1 + 0.15 * Math.sin(5 * a));
+  return C.Matrix4.multiplyByPoint(plantFrame, new C.Cartesian3(r * Math.sin(a), r * Math.cos(a), SUS_H_M + 40 * Math.sin(3 * a)), new C.Cartesian3());
+}
+var susOn = function(){ return sus != null; };
+viewer.entities.add({
+  position:new C.CallbackProperty(function(){ return susAt(sus || 0); }, false),
+  orientation:new C.CallbackProperty(function(){
+    var f = sus || 0, a = susAt(f), v = C.Cartesian3.subtract(susAt(f + 0.004), a, new C.Cartesian3());
+    var q = C.Quaternion.fromRotationMatrix(C.Transforms.rotationMatrixFromPositionVelocity(a, C.Cartesian3.normalize(v, v)));
+    return C.Quaternion.normalize(q, q);
+  }, false),
+  model:{uri:'models/drone.glb', scale:1.2, minimumPixelSize:140, color:C.Color.fromCssColorString('#3a3d42'), colorBlendMode:C.ColorBlendMode.MIX,
+    colorBlendAmount:0.5, silhouetteColor:C.Color.fromCssColorString(RED), silhouetteSize:2, show:new C.CallbackProperty(susOn, false)}});
+viewer.entities.add({polyline:{positions:new C.CallbackProperty(function(){
+    var f = sus || 0, pts = [];
+    for(var j = 0; j <= 24; j++){ pts.push(susAt(Math.max(0, f - 0.25 + 0.25 * j / 24))); }
+    return pts;
+  }, false), width:2, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(RED).withAlpha(0.8), dashLength:12}),
+  show:new C.CallbackProperty(susOn, false)}});
+var susQ = document.createElement('div');
+susQ.className = 'susq'; susQ.textContent = '?';
+var susBox = document.createElement('div');
+susBox.className = 'susbox';
+susBox.innerHTML = '<b>' + L('2026: drones. Russia suspected') + '</b><em>' + L('A US intelligence assessment, not proof. Russia denies it. Who flew the drones, from where, and of what type: not published. The drone and its path are illustrations.') + '</em>'
+  + '<span>' + L('1999: NATO, on the record') + ' &nbsp;·&nbsp; ' + L('2026: Russia, suspected') + '</span>';
 function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
 
 // --- HTML over the globe: the plant's toll, labels, the crosshair ----------------
@@ -764,6 +820,8 @@ function labelled(){
   // Close to the plant: its two parts, as BIRN describes them.
   if(viewer.camera.positionCartographic.height < SITE_M){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'site'){ on[k] = true; } }); }
   var ev = E[focus];
+  // The plant steps: while the years play, only the newest blasts are named; after, the countries.
+  if(FIT[ev.id]){ if(!off.incidents){ (animating(ev) ? fresh(ev) : incNow()).forEach(function(x){ if(x.place !== 'baric'){ on[x.place] = true; } }); } return on; }
   on[ev.place] = true;
   (ev.also || []).forEach(function(k){ on[k] = true; });
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
@@ -939,10 +997,11 @@ function placeHead(boxes, r){
   var p = show && P[e.place], at = p && C.Cartesian3.fromDegrees(p.lon, p.lat), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
   // Phones: only the end summary; each step's headline is already under the map.
   if(!w || (NARROW.matches && !fin)){ head.style.display = 'none'; head.dataset.i = ''; return; }
-  var key = fin ? 'end' : String(cur);
+  var clock = !fin && e.animT != null && e.animT < e.t ? MONF.format(new Date(e.animT)) : '';
+  var key = (fin ? 'end' : String(cur)) + clock;
   if(head.dataset.i !== key){
     head.dataset.i = key;
-    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title);
+    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title) + (clock ? '<small>' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : '');
     head.style.display = 'block';
     head.size = [head.offsetWidth, head.offsetHeight];
   }
@@ -951,6 +1010,10 @@ function placeHead(boxes, r){
   var x = Math.max(8, Math.min(W - bw - 8, w.x - bw / 2)), y = Math.max(8, w.y - (e.place === 'baric' ? r : 8) - 14 - bh);
   // Close to the plant the box keeps off it: top of the map.
   if(viewer.camera.positionCartographic.height < SITE_M){ y = 12; }
+  // Many plants: mid-map at first, then it slides to the top, out of their way.
+  var fit = !fin && FIT[e.id];
+  if(fit){ x = (W - bw) / 2; y = (performance.now() - enteredAt) / 1000 < HEAD_MID_S ? (over.clientHeight - bh) / 2 : 12; }
+  head.style.transition = fit ? 'transform .9s ease' : '';
   // Phones: below the buttons at the top right, centered.
   if(NARROW.matches){ var tb = $('tools').getBoundingClientRect(), ob = over.getBoundingClientRect(); x = Math.max(8, (W - bw) / 2); y = tb.bottom - ob.top + 6; }
   head.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
@@ -1040,28 +1103,57 @@ function placeOver(){
   }
   placeHead(boxes, r);
   placeTags(boxes);
+  // The plant blasts' circles are taken space: no label over them.
+  if(!off.incidents){ Object.keys(incKeys).forEach(function(k){
+    var n = incAt(k).length, q = n && onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat));
+    if(q){ var rr = (16 + 4 * Math.sqrt(n)) / 2 + 4; dotBoxes.push([q.x - rr, q.y - rr, q.x + rr, q.y + rr, q.x, q.y]); }
+  }); }
   var close = viewer.camera.positionCartographic.height < SITE_M, mb = mapBounds();
-  var striking = run || (E[cur] && STRIKES[E[cur].id] && !ended && viewer.camera.positionCartographic.height < STRIKE_CLOSE_M);
+  // Many plants: those bunched on screen share one label, their short names stacked, west to east.
+  var clLead = {}, clUnder = {};
+  var byCountry = FIT[E[cur].id] && !animating(E[cur]);
+  if(byCountry){
+    var grps = {};
+    Object.keys(on).filter(function(k){ return k !== 'baric' && P[k] && onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat)); })
+      .sort(function(a2, b2){ return P[a2].lon - P[b2].lon; })
+      .forEach(function(k){ var c = P[k].country || k; (grps[c] = grps[c] || []).push(k); });
+    Object.keys(grps).forEach(function(c){ clLead[grps[c][0]] = grps[c]; grps[c].slice(1).forEach(function(g){ clUnder[g] = true; }); });
+  } else if(FIT[E[cur].id]){
+    var pts = Object.keys(on).filter(function(k){ return k !== 'baric' && P[k]; }).map(function(k){ return {k:k, w:onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat))}; }).filter(function(q){ return q.w; });
+    pts.sort(function(a, b){ return a.w.x - b.w.x; });
+    pts.forEach(function(q){
+      if(clUnder[q.k]){ return; }
+      var grp = [q.k];
+      (function grow(){ pts.forEach(function(o){ if(clUnder[o.k] || grp.indexOf(o.k) >= 0){ return; }
+        if(grp.some(function(g){ var gw = pts.filter(function(z){ return z.k === g; })[0].w; return Math.hypot(gw.x - o.w.x, gw.y - o.w.y) < CLUSTER_PX; })){ grp.push(o.k); grow(); } }); })();
+      if(grp.length > 1){ clLead[grp[0]] = grp; grp.slice(1).forEach(function(g){ clUnder[g] = true; }); }
+    });
+  }
+  var striking = run || sus != null || (E[cur] && STRIKES[E[cur].id] && !ended && viewer.camera.positionCartographic.height < STRIKE_CLOSE_M);
   Object.keys(P).forEach(function(k){
     var el = labels[k];
     // While the crosshair pulses, its own name stands in for the label.
     var hide = k !== 'baric' && pulsing() && hlKey === k;
     if(tagged[k]){ hide = true; }               // its line's tag already names it
+    if(clUnder[k]){ hide = true; }                // named in its cluster's stacked label
     // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
     // The plant and its blocks are named in the opening only, while the view circles them.
     if((k === 'baric' && cur >= INTRO_END) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
-    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k && (E[cur].also || []).indexOf(k) < 0)){ if(el){ el.style.display = 'none'; } return; }
+    if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k && (E[cur].also || []).indexOf(k) < 0 && !(FIT[E[cur].id] && incAt(k).length))){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
     if(!ws){ el.style.display = 'none'; return; }
     var txt = k === 'baric' ? 'Prva Iskra –<br>Namenska<small>' + L('explosives plant,<br>Barič') + '</small>'
+      : clLead[k] ? (byCountry ? countryText(clLead[k]) : stackText(clLead[k]))
+      : byCountry ? countryText([k])
+      : FIT[E[cur].id] && p.short ? esc(p.short) + '<small>' + esc((p.country ? p.country + ' · ' : '') + MONF.format(new Date(incAt(k)[0].t))) + '</small>'
       : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
     if(el.dataset.t !== txt || el.now !== now){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.now = now; el.size = null; }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
-    var gap = k === 'baric' ? r + 6 : 10, bw = el.size[0], bh = el.size[1];
+    var gap = k === 'baric' ? r + 6 : FIT[E[cur].id] && incAt(k).length ? (16 + 4 * Math.sqrt(incAt(k).length)) / 2 + 4 + LAB_PAD + 2 : 10, bw = el.size[0], bh = el.size[1];
     if(k === 'baric' && close && outlineScreen.length){
       var xs = [], ys = [];
       outlineScreen.forEach(function(rg){ rg.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
@@ -1073,6 +1165,26 @@ function placeOver(){
         el.style.transform = 'translate(' + Math.round(lx) + 'px,' + Math.round(ly) + 'px)';
         return;
       }
+    }
+    // A cluster's stacked label: beside the bunch, right or left, a leader from its nearest dot; the bunch's own dots may sit under its leader.
+    if(clLead[k]){
+      var cws = clLead[k].map(function(g){ return onScreen(C.Cartesian3.fromDegrees(P[g].lon, P[g].lat)); }).filter(Boolean);
+      var cxs = cws.map(function(q){ return q.x; }), cys = cws.map(function(q){ return q.y; }), cy = cys.reduce(function(a2, v){ return a2 + v; }, 0) / cys.length;
+      var cspot = null, cside = 1;
+      [1, -1].forEach(function(sd){ [0, -30, 30, -60, 60, -100, 100, -150, 150].forEach(function(dy){
+        if(cspot){ return; }
+        var bx = sd > 0 ? Math.max.apply(null, cxs) + 26 : Math.min.apply(null, cxs) - 26 - bw, by = cy - bh / 2 + dy;
+        var cb = [bx - LAB_PAD, by - LAB_PAD, bx + bw + LAB_PAD, by + bh + LAB_PAD];
+        if(cb[0] < mb[0] + EDGE_PX || cb[2] > mb[1] - EDGE_PX || cb[1] < EDGE_PX || cb[3] > over.clientHeight - EDGE_PX){ return; }
+        if(boxes.concat(dotBoxes).some(function(o){ return cb[0] < o[2] && cb[2] > o[0] && cb[1] < o[3] && cb[3] > o[1]; }) || leaders.some(function(l){ return segHitsBox(l, cb); })){ return; }
+        cspot = cb; cside = sd;
+      }); });
+      if(!cspot){ el.style.display = 'none'; return; }
+      var near = cws.slice().sort(function(a2, b2){ return cside > 0 ? b2.x - a2.x : a2.x - b2.x; })[0];
+      boxes.push(cspot);
+      leaders.push([near.x, near.y, cside > 0 ? cspot[0] + LAB_PAD : cspot[2] - LAB_PAD, (cspot[1] + cspot[3]) / 2]);
+      el.style.transform = 'translate(' + Math.round(cspot[0] + LAB_PAD) + 'px,' + Math.round(cspot[1] + LAB_PAD) + 'px)';
+      return;
     }
     // Labels never overlap: right of the place, else a row above or below, joined by a leader line.
     // Never sideways. No free row: hidden.
@@ -1112,6 +1224,16 @@ function placeOver(){
   });
   drawLeaders(leaders);
   crosshair();
+  placeSus(mb);
+}
+function placeSus(mb){
+  if(sus == null){ susQ.style.display = susBox.style.display = 'none'; return; }
+  if(!susQ.parentNode){ over.appendChild(susQ); over.appendChild(susBox); }
+  var q = onScreen(susAt(Math.min(1, sus + 0.05)));
+  susQ.style.display = q ? 'block' : 'none';
+  if(q){ susQ.style.transform = 'translate(' + Math.round(q.x - 20) + 'px,' + Math.round(q.y - 110) + 'px)'; }
+  susBox.style.display = 'block';
+  susBox.style.left = Math.round((mb[0] + mb[1]) / 2) + 'px';
 }
 scene.postRender.addEventListener(placeOver);
 // A strike: a flash at the plant with its date, and the plant's marks shake.
@@ -1137,7 +1259,7 @@ scene.postRender.addEventListener(function(){
   if(near && !feet && D.buildings.length){ feet = makeFeet(); }
   if(feet){ feet.show = near; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
-  names.show = h > NAMES_KM * 1000 && h < NAMES_MAX_KM * 1000;
+  names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
 });
 // The step's key place: a red crosshair, from the moment the camera sets off, five pulses.
 var hl = document.createElement('div'), hlFrom = -1e9, hlAt = null;
@@ -1145,7 +1267,7 @@ hl.className = 'hl';
 hl.innerHTML = '<i style="background-image:url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#ff3b30" stroke-width="5"><circle cx="48" cy="48" r="30"/><path d="M48 4v24M48 68v24M4 48h24M68 48h24"/></svg>') + '\')"></i><b></b>';
 over.appendChild(hl);
 var hlKey = null;
-function pulse(k){ hlKey = k; hlAt = P[k]; hlFrom = performance.now(); hl.querySelector('b').textContent = P[k].name; hl.querySelector('b').style.display = k === 'baric' ? 'none' : ''; }
+function pulse(k){ hlKey = k; hlAt = P[k]; hlFrom = performance.now(); hl.querySelector('b').textContent = FIT[E[cur].id] && P[k].short ? P[k].short : P[k].name; hl.querySelector('b').style.display = k === 'baric' ? 'none' : ''; }
 function pulsing(){ return hlAt && performance.now() - hlFrom < HL_PULSES * HL_MS; }
 function crosshair(){
   var on = pulsing();
@@ -1202,8 +1324,9 @@ function satApply(){
 function satButtons(e){
   var list = sats(e);
   if(!list.length){ return ''; }
-  return '<div class="sat" role="group" aria-label="' + esc(L('Satellite picture on the map')) + '">' + list.map(function(m, n){ return '<button data-sat="' + n + '" aria-pressed="' + (n === satPick) + '">' + esc(m.label) + '</button>'; }).join('')
-    + '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button></div>';
+  return '<div class="sat" role="group" aria-label="' + esc(L('Satellite picture on the map')) + '">' + list.map(function(m, n){ return '<button data-sat="' + n + '" aria-pressed="' + (n === satPick) + '">' + esc(satHead(m)) + '</button>'; }).join('')
+    + '<button data-sat="-1" aria-pressed="' + (satPick < 0) + '">' + esc(L('No satellite picture')) + '</button></div>'
+    + '<div class="satnote">' + (list[satPick] ? satNote(list[satPick]) : '') + '</div>';
 }
 // Rough spots footage was filmed from (media '@lat,lon,height'): numbered pins while their step is up; a button flies there, eye level, facing block A.
 // Where any of it was filmed is not published: the pins are placed for the story and say so; corrections invited on X.
@@ -1228,22 +1351,48 @@ E.forEach(function(e){
   });
 });
 function showPins(){ viewPins.forEach(function(p){ p.show = p.view.e === E[cur]; }); }
-function seeFrom(m){
-  setPlaying(false); setFollow(false); spin = null; glide = null;
-  var g = new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(m.at[1], m.at[0]), C.Cartographic.fromDegrees(P.planta.lon, P.planta.lat)), h = g.startHeading;
-  var dN = -SEE_BACK_M * Math.cos(h), dE = -SEE_BACK_M * Math.sin(h), up = SEE_UP_M + m.at[2];
-  var lat = m.at[0] + dN / 111320, lon = m.at[1] + dE / (111320 * Math.cos(C.Math.toRadians(m.at[0])));
-  viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(lon, lat, up), duration:SEE_S,
-    orientation:{heading:h, pitch:-Math.atan2(up, g.surfaceDistance + SEE_BACK_M), roll:0}});
+// From behind and above the pin, looking along its sightline at block A (a glide view around block A).
+function seeView(m){
+  var g = new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(m.at[1], m.at[0]), C.Cartographic.fromDegrees(P.planta.lon, P.planta.lat));
+  var up = SEE_UP_M + m.at[2], run = g.surfaceDistance + SEE_BACK_M;
+  return {lon:P.planta.lon, lat:P.planta.lat, km:Math.hypot(up, run) / 1000, pitch:-C.Math.toDegrees(Math.atan2(up, run)), heading:C.Math.toDegrees(g.startHeading)};
+}
+function seeFrom(m){ setPlaying(false); spin = null; setFollow(true); tourShow(E[cur], E[cur].tour.indexOf(m)); }
+function satHead(m){ return m.label.split(' :: ')[0]; }
+// What the picture is, its source and processing, and what it shows: under the buttons.
+function satNote(m){ var bits = m.label.split(' :: '); return '<b>' + esc(bits[0]) + '.</b> ' + esc(bits[1] || ''); }
+function satSync(){
+  $('card').querySelectorAll('[data-sat]').forEach(function(x){ x.setAttribute('aria-pressed', +x.dataset.sat === satPick); });
+  var n = $('card').querySelector('.satnote'), m = sats(E[cur])[satPick];
+  if(n){ n.innerHTML = m ? satNote(m) : ''; }
+  satApply();
+}
+// The tour's item at t seconds into it.
+function holdOf(m){ return m.sat ? SAT_HOLD_S : m.pins ? PINS_HOLD_S : PIN_HOLD_S; }
+function tourAt(e, t){ for(var n = 0; n < e.tour.length; n++){ t -= holdOf(e.tour[n]); if(t < 0){ return n; } } return e.tour.length - 1; }
+function tourShow(e, n){
+  var m = e.tour[n];
+  var card = $('card'), el;
+  card.querySelectorAll('.hot').forEach(function(x){ x.classList.remove('hot'); });
+  card.querySelectorAll('iframe[data-src0]').forEach(function(f){ f.src = f.dataset.src0; f.removeAttribute('data-src0'); });   // the last one stops
+  if(m.sat){ satPick = sats(e).indexOf(m); satSync(); el = card.querySelector('[data-sat="' + satPick + '"]'); }
+  else if(m.pins){ if(follow){ glideTo(PINS_VIEW); } el = card.querySelector('[data-pins]'); }
+  else {
+    if(follow){ glideTo(seeView(m)); }
+    el = card.querySelector('[data-mi="' + e.media.indexOf(m) + '"]');
+    var f = el && el.querySelector('iframe');   // its video plays in the side panel, muted
+    if(f && /youtube/.test(f.src)){ f.dataset.src0 = f.src; f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); f.loading = 'eager'; f.src = f.src + '&autoplay=1&mute=1&playsinline=1' + (m.start ? '&start=' + m.start : ''); }
+  }
+  // The button or item in the side panel: scrolled to, lit yellow.
+  if(el){ el.classList.add('hot'); el.scrollIntoView({block:'center', behavior:'smooth'}); }
 }
 function roughNote(e){
   if(!e.media.some(function(m){ return m.at; })){ return ''; }
   return '<p class="lbl rough"><button class="seefrom" data-pins>📍 ' + esc(L('Show the pins on the map')) + '</button><br>' + esc(L('Numbered pins mark rough locations, added to tell the story: where this footage was filmed has not been published. Know better? Tell me on X:')) + ' <a href="' + FEEDBACK_X + '" target="_blank" rel="noopener">' + FEEDBACK_AT + '</a></p>';
 }
-function seeButton(m, n){ return m.at ? '<button class="seefrom" data-see="' + n + '">📍 ' + esc(L('{n}: see it from here (rough location)', {n:m.pin})) + '</button>' : ''; }
 function media(m, n){
   if(m.sat){ return ''; }   // shown as buttons (satButtons) and on the map
-  return media1(m) + seeButton(m, n);
+  return '<div class="mi" data-mi="' + n + '">' + media1(m) + (m.at ? '<button class="seefrom" data-see="' + n + '">📍 ' + m.pin + ': ' + esc(L('watch it from here')) + '</button>' : '') + '</div>';
 }
 function media1(m){
   if(m.video){ return '<div class="vid"><iframe src="' + YT_EMBED + m.video + '?rel=0" title="' + esc(m.label) + '" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="vlab">' + esc(m.label) + '</div>'; }
@@ -1263,10 +1412,10 @@ function card(){
     + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
     + '<p class="lbl">' + L('Step {n} of {all}', {n:cur + 1, all:E.length}) + '</p>';
   $('card').querySelectorAll('video').forEach(function(v){ var p = v.play(); if(p){ p.catch(function(){}); } });
-  $('card').querySelectorAll('[data-sat]').forEach(function(b){ b.onclick = function(){ satPick = +b.dataset.sat; $('card').querySelectorAll('[data-sat]').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); satApply(); }; });
+  $('card').querySelectorAll('[data-sat]').forEach(function(b){ b.onclick = function(){ satPick = +b.dataset.sat; satSync(); }; });
   satApply();
   showPins();
-  $('card').querySelectorAll('[data-pins]').forEach(function(b){ b.onclick = function(){ setPlaying(false); setFollow(false); spin = null; glide = null; fly(PINS_VIEW, SEE_S); }; });
+  $('card').querySelectorAll('[data-pins]').forEach(function(b){ b.onclick = function(){ setPlaying(false); spin = null; setFollow(true); tourShow(e, 0); }; });
   $('card').querySelectorAll('[data-see]').forEach(function(b){ b.onclick = function(){ seeFrom(e.media[+b.dataset.see]); }; });
   $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
 }
@@ -1535,8 +1684,43 @@ function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return 
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
+  if(FIT[e.id]){ return fitView(fitPts(e, false)); }
   if(pts.length === 1 && e.place === 'baric'){ return VIEWS.plant; }
   return viewOfPts(pts);
+}
+// A plant step's places: all of them, or (first) only the Balkan cluster.
+function fitPts(e, core){
+  var ks = [e.place].concat(e.also || []);
+  var pts = ks.filter(function(k){ return !core || CORE[P[k].country]; }).map(function(k){ return P[k]; });
+  return pts.length > 1 ? pts : ks.map(function(k){ return P[k]; });
+}
+function animating(e){ return e.animT != null && e.animT < e.t; }
+// The blasts of the last few seconds of played time.
+function fresh(e){ var w = (e.t - ANIM_FROM) * FRESH_S / ANIM_S; return incNow().filter(function(x){ return x.t > e.animT - w; }); }
+// The places of the plant blasts so far, and so the frame they need with the Balkan cluster.
+function seenKeys(e){ var o = {}; incNow().forEach(function(x){ if(x.place !== 'baric'){ o[x.place] = 1; } }); return Object.keys(o); }
+function growView(e){
+  var ks = seenKeys(e).filter(function(k){ return !CORE[P[k].country]; });
+  return fitView(fitPts(e, true).concat(ks.map(function(k){ return P[k]; })));
+}
+// After the years play: one label a country, its plants counted (or named, if one).
+function countryText(ks){
+  var c = P[ks[0]].country || '';
+  return esc(c) + '<small>' + (ks.length > 1 ? esc(L('{n} plants', {n:ks.length})) : esc(P[ks[0]].short || P[ks[0]].name)) + '</small>';
+}
+// A cluster's label: by country, each country's name over its plants.
+function stackText(ks){
+  var by = {}, order = [];
+  ks.forEach(function(g){ var c = P[g].country || ''; if(!by[c]){ by[c] = []; order.push(c); } by[c].push(esc(P[g].short || P[g].name)); });
+  return order.map(function(c){ return (c ? '<small class="cty">' + esc(c) + '</small>' : '') + by[c].join('<br>'); }).join('');
+}
+// From straight above, just high enough that these places fill the map, a margin for their labels.
+function fitView(pts){
+  var lo = pts.map(function(p){ return p.lon; }), la = pts.map(function(p){ return p.lat; });
+  var w = Math.max.apply(null, lo) - Math.min.apply(null, lo), h = Math.max.apply(null, la) - Math.min.apply(null, la);
+  var rect = C.Rectangle.fromDegrees(Math.min.apply(null, lo) - w * FIT_PAD, Math.min.apply(null, la) - h * FIT_PAD, Math.max.apply(null, lo) + w * FIT_PAD, Math.max.apply(null, la) + h * FIT_PAD);
+  var c = C.Rectangle.center(rect), at = C.Cartographic.fromCartesian(viewer.camera.getRectangleCameraCoordinates(rect));
+  return {lon:C.Math.toDegrees(c.longitude), lat:C.Math.toDegrees(c.latitude), km:at.height / 1000, pitch:-90, heading:0};
 }
 // A view taking in these places: near ones from above, close; far ones from higher up.
 function viewOfPts(pts, minKm){
@@ -1611,11 +1795,13 @@ function enter(i, animate){
   var was = cur;
   ended = false;
   run = null;
-  if(E[i]){ E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; }
+  if(i !== was){ enteredAt = performance.now(); }
+  if(E[i]){ E[i].tourN = -1; E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
-    if(follow && !inIntro(i)){ glideTo(E[i].stages && playing ? stageView(E[i], 0) : viewOf(E[i], E[i].split && playing)); }
+    if(E[i]){ E[i].animT = FIT[E[i].id] && playing ? ANIM_FROM : null; E[i].fitOut = false; E[i].grownTo = ''; E[i].susClosed = false; }
+    if(follow && !inIntro(i)){ glideTo(FIT[E[i].id] && playing ? fitView(fitPts(E[i], true)) : E[i].stages && playing ? stageView(E[i], 0) : viewOf(E[i], E[i].split && playing)); }
     pulse(E[i].place);
   }
   refresh();
@@ -1624,6 +1810,7 @@ function enter(i, animate){
 // Paused, a step whose ends bunch together is shown close up on its ends.
 function restView(e){ return e.finish && e.finish.close ? backView(e.finish.keys, e.place) : viewOf(e); }
 function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ if(SPIN[E[i].id]){ startSpin(E[i]); } else { glideTo(restView(E[i])); } } }
+var enteredAt = 0;
 var last = performance.now(), testRate = 1;       // testRate: APP.rate() slows playback for checking
 scene.preRender.addEventListener(function(){
   var t = performance.now(), dt = (t - last) / 1000;
@@ -1637,6 +1824,19 @@ scene.preRender.addEventListener(function(){
   // This step's lines draw after the camera's turn.
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = (E[i].stages ? E[i].stages.length : 1) * (GLIDE_S + DRAW_S);
   var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? RIDE_S : DRAW_S)));
+  if(FIT[E[i].id] && E[i].animT != null){
+    E[i].animT = ANIM_FROM + (E[i].t - ANIM_FROM) * Math.max(0, Math.min(1, (u - GLIDE_S) / ANIM_S));
+    var sk = seenKeys(E[i]).filter(function(k2){ return !CORE[P[k2].country]; }).join();
+    if(sk !== E[i].grownTo && u < GLIDE_S + ANIM_S){ E[i].grownTo = sk; if(follow && sk){ glideTo(growView(E[i])); } }
+    if(u >= GLIDE_S + ANIM_S && !E[i].fitOut){ E[i].fitOut = true; if(follow){ glideTo(fitView(fitPts(E[i], false))); } }
+  }
+  if(E[i].susAt != null){
+    var sf = (u - E[i].susAt) / E[i].natoS;
+    sus = sf >= 0 && sf < 1 ? sf : null;
+    if(sus != null && follow && !E[i].susClosed){ E[i].susClosed = true; var sc = C.Cartographic.fromCartesian(C.Matrix4.multiplyByPoint(plantFrame, new C.Cartesian3(0, -SUS_VIEW.south_km * 1000, 0), new C.Cartesian3()));
+      glideTo({lon:C.Math.toDegrees(sc.longitude), lat:C.Math.toDegrees(sc.latitude), km:SUS_VIEW.km, pitch:SUS_VIEW.pitch, heading:SUS_VIEW.heading}); }
+  } else { sus = null; }
+  if(E[i].tourAt != null && u >= E[i].tourAt){ var tn = tourAt(E[i], u - E[i].tourAt); if(tn !== E[i].tourN){ E[i].tourN = tn; tourShow(E[i], tn); } }
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
     // Each stage: the camera widens, then its lines draw.
@@ -1815,7 +2015,7 @@ function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(
 $('introPlay').onclick = begin;
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
-window.APP = {viewer:viewer, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
+window.APP = {viewer:viewer, info:function(id){ var i = E.findIndex(function(e){ return e.id === id; }); return {span:spans[i], natoS:E[i].natoS, susAt:E[i].susAt, s:s, sus:sus}; }, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
   step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
   rate:function(r){ testRate = r; },
   flow:function(id){ var e = byId[id]; setPlaying(false); go(e.i); if(e.flows[0]){ pinFlow(e.flows[0]); } },
