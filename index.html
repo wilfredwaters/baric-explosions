@@ -107,6 +107,8 @@ a{color:#8fc1ff}
 .lab{position:absolute;left:0;top:0;font:700 16px/1.15 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;color:#fff;
   text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .lab.now{font-size:18px}
+.lab.big{font-size:36px}
+.lab.big small{font-size:26px;max-width:440px}   /* the plant's name in the opening: twice the size */
 .lab small{display:block;white-space:normal;max-width:220px;font:600 13px sans-serif;color:#d0d3d8}
 .susq{position:absolute;left:0;top:0;pointer-events:none;font:800 72px Georgia,serif;color:#ffb703;text-shadow:0 0 10px #000,0 0 3px #000;animation:susq 1.6s ease-in-out infinite}
 @keyframes susq{0%,100%{margin-top:0;opacity:.75}50%{margin-top:-14px;opacity:1}}
@@ -622,9 +624,16 @@ function ruleStage(){   // 0 nothing, 1 strip, 2 + T3's ring, 3 + block B's ring
 }
 function ruleStep(){ return ruleStage() >= 4; }
 // The note on the colors only while the plant is near the middle of the map, not over other towns' plants.
+// The buildings, the rule rings and their labels, and the note: only while the plant is the view's focus, near
+// the middle of the map and close (labels drawn through the globe once showed over Gaza). Once a frame.
+var centeredAt = -1, centeredWas = false;
 function plantCentered(){
-  var w = seen(plantAt) && C.SceneTransforms.worldToWindowCoordinates(scene, plantAt), W = over.clientWidth, H = over.clientHeight;
-  return !!w && Math.abs(w.x - W / 2) < W * 0.2 && Math.abs(w.y - H / 2) < H * 0.25;
+  var f = scene.frameState.frameNumber;
+  if(f === centeredAt){ return centeredWas; }
+  centeredAt = f;
+  var w = viewer.camera.positionCartographic.height < FOOT_KM * 1000 && seen(plantAt) && C.SceneTransforms.worldToWindowCoordinates(scene, plantAt), W = over.clientWidth, H = over.clientHeight;
+  centeredWas = !!w && Math.abs(w.x - W / 2) < W * 0.3 && Math.abs(w.y - H / 2) < H * 0.35;
+  return centeredWas;
 }
 // Until the distance step, the note says what the colors are.
 function ruleUnexplained(){ return !ended && !E.some(function(e){ return e.id === 'distance' && e.i <= cur; }); }
@@ -684,7 +693,7 @@ function ringPts(p, m){
   for(var k = 0; k <= 96; k++){ var a = 2 * Math.PI * k / 96; pts.push(p.lon + m * Math.sin(a) / (111320 * Math.cos(p.lat * Math.PI / 180)), p.lat + m * Math.cos(a) / 110574); }
   return C.Cartesian3.fromDegreesArray(pts);
 }
-function ruleShowAt(k){ return new C.CallbackProperty(function(){ return ruleStage() >= k || creepStep(); }, false); }
+function ruleShowAt(k){ return new C.CallbackProperty(function(){ return (ruleStage() >= k || creepStep()) && plantCentered(); }, false); }
 var ruleShow = ruleShowAt(1);
 // Block A's ring names T3 only once the story has reached its building (2018); before, it names the block.
 function t3Built(){ return ended || E.some(function(e){ return e.id === 't3' && e.i <= cur; }); }
@@ -1007,9 +1016,9 @@ function label(k){
 // Which places are labelled: the plant always; others while their step is current or pointed at.
 // In the opening the plant's name keeps out of the way of the regional names: hidden while the camera zooms in,
 // shown once it arrives and for a moment into the turn, then hidden until the turn ends.
-var PLANT_NAME_HOLD_S = 1.5;
+var PLANT_NAME_HOLD_S = 5;
 function plantNamed(){
-  if(!inIntro(cur)){ return true; }
+  if(!inIntro(cur)){ return false; }   // after the opening, never: it turned up in odd places
   var arrive = spans[INTRO_END].s * INTRO_SWEEP;
   return s >= arrive && s < arrive + PLANT_NAME_HOLD_S;
 }
@@ -1368,9 +1377,9 @@ function placeOver(){
     if(clUnder[k]){ hide = true; }                // named in its cluster's stacked label
     // In the strike close-up (runs playing, or paused there) the plant's labels would only clutter the blasts.
     if(striking && (k === 'baric' || P[k].kind === 'site')){ if(el){ el.style.display = 'none'; } return; }
-    // The plant's name: in the opening, from the end of the zoom in to a moment into the turn (plantNamed), at
-    // any height; after the turn, only from far off (close up it kept hunting for room). The blocks are never named.
-    if((k === 'baric' && !(inIntro(cur) ? plantNamed() : viewer.camera.positionCartographic.height >= SITE_M)) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
+    // The plant's name: only in the opening, from the end of the zoom in to 5 s into the turn (plantNamed), large.
+    // The blocks are never named.
+    if((k === 'baric' && !plantNamed()) || P[k].kind === 'site'){ if(el){ el.style.display = 'none'; } return; }
     if(hide || !on[k] || (k !== 'baric' && P[k].kind !== 'site' && P[k].kind !== 'landmark' && !reached(k) && E[cur].place !== k && (E[cur].also || []).indexOf(k) < 0 && !(FIT[E[cur].id] && incAt(k).length))){ if(el){ el.style.display = 'none'; } return; }
     el = label(k);
     var p = P[k], at = C.Cartesian3.fromDegrees(p.lon, p.lat), ws = seen(at) ? C.SceneTransforms.worldToWindowCoordinates(scene, at) : null;
@@ -1381,7 +1390,8 @@ function placeOver(){
       : FIT[E[cur].id] && p.short ? esc(p.short) + '<small>' + esc((p.country ? p.country + ' · ' : '') + MONF.format(new Date(incAt(k)[0].t))) + '</small><small style="color:' + CAUSE[incAt(k)[0].cause][0] + '">' + esc(CAUSE[incAt(k)[0].cause][1]) + '</small>'
       : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
-    if(el.dataset.t !== txt || el.now !== now){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.now = now; el.size = null; }
+    var big = k === 'baric';   // shown only in the opening, where it is large
+    if(el.dataset.t !== txt || el.now !== now || el.big !== big){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.classList.toggle('big', big); el.now = now; el.big = big; el.size = null; }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     var gap = k === 'baric' ? r + 6 : FIT[E[cur].id] && incAt(k).length ? (16 + 4 * Math.sqrt(incAt(k).length)) / 2 + 4 + LAB_PAD + 2 : 10, bw = el.size[0], bh = el.size[1];
@@ -1507,11 +1517,12 @@ scene.postRender.addEventListener(function(){
   ruleNear = h < FOOT_KM * 1000;
   var near = h < FOOT_KM * 1000 && !off.buildings && !satNow;   // a satellite picture on: its own roofs, not the footprints over them
   if(near && !feet && D.buildings.length){ feet = makeFeet(); }
-  if(feet){ feet.show = near; }
+  var focus = plantCentered();
+  if(feet){ feet.show = near && focus; }
   if(near && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
-  if(vil){ vil.show = near && !creepStep(); colorVillage(ruleStep()); }
+  if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStep()); }
   if(near && !gh && GH){ gh = makeGhsl(); ghAt = -1; }
-  if(gh){ gh.show = near && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
+  if(gh){ gh.show = near && focus && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
   if(gh && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(gh); gh = null; }
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
