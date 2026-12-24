@@ -319,4 +319,10 @@ window.SR = {
   "of the land under buildings: {x} times as much": "zemljišta pod zgradama: {x} puta više",
   "almost doubled, where the rules allow none": "skoro duplo, gde pravila ne dozvoljavaju nijednu",
   "{h} more hectares of buildings rose where the 1969 rules allow no homes: about {p} football pitches of roofs, some {q} more every five years.": "{h} hektara zgrada više niklo je tamo gde pravila iz 1969. ne dozvoljavaju kuće: oko {p} fudbalskih terena krovova, po {q} više na svakih pet godina.",
+  "Buildings standing today": "Zgrade koje danas stoje",
+  "Counted on 2026 maps: houses, sheds and garages": "Prebrojane na mapama iz 2026: kuće, šupe i garaže",
+  "in the 100 m strip where no building at all is allowed": "u pojasu od 100 m gde nije dozvoljena nikakva gradnja",
+  "more within 1,200 m of dryer T3, where no homes are allowed": "još unutar 1.200 m od sušare T3, gde kuće nisu dozvoljene",
+  "more within 600 m of block B, behind its earth walls": "još unutar 600 m od bloka B, iza zemljanih nasipa",
+  "{n} buildings in all. Fines in the 1969 rulebook: none. It says the strip \"must be ensured\", not by whom.": "Ukupno {n} zgrada. Kazne u pravilniku iz 1969: nijedna. Kaže da se pojas „mora obezbediti”, ali ne i ko to mora.",
 };
