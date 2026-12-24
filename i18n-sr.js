@@ -311,4 +311,12 @@ window.SR = {
   "The permitted limit is not published. \"Several hundred tonnes over\" is drawn from 200; the striped part is uncertain, capped by the union's account that shipping 480 tonnes would have brought the stock under the limit.": "Dozvoljena granica nije objavljena. „Nekoliko stotina tona preko” nacrtano je od 200; šrafirani deo je nesiguran, ograničen izjavom sindikata da bi otprema 480 tona spustila zalihe ispod granice.",
   "the remainder, worked out by us": "ostatak, naš proračun",
   "under the limit": "ispod granice",
+  "of the land is covered by buildings": "zemljišta je pod zgradama",
+  "{a} hectares": "{a} hektara",
+  "Each red square is 100 m × 100 m of ground inside the circles. The darker the red, the more of it is under roofs. Pale squares: outside the circles. River water is not counted as land.": "Svaki crveni kvadrat je 100 × 100 m tla unutar krugova. Što je crvena tamnija, veći deo je pod krovovima. Bledi kvadrati: van krugova. Voda reke se ne računa kao zemljište.",
+  "Inside the safety circles": "Unutar sigurnosnih krugova",
+  "In the 100 m strip where no building is allowed": "U pojasu od 100 m gde gradnja nije dozvoljena",
+  "of the land under buildings: {x} times as much": "zemljišta pod zgradama: {x} puta više",
+  "almost doubled, where the rules allow none": "skoro duplo, gde pravila ne dozvoljavaju nijednu",
+  "{h} more hectares of buildings rose where the 1969 rules allow no homes: about {p} football pitches of roofs, some {q} more every five years.": "{h} hektara zgrada više niklo je tamo gde pravila iz 1969. ne dozvoljavaju kuće: oko {p} fudbalskih terena krovova, po {q} više na svakih pet godina.",
 };

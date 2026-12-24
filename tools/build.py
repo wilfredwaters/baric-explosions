@@ -270,6 +270,34 @@ def mollweide_inv(x, y):
     return math.degrees(math.pi * x / (2 * R * math.sqrt(2) * math.cos(t))), math.degrees(math.asin((2 * t + math.sin(2 * t)) / math.pi))
 
 
+WATER_KINDS = {'river', 'lake', 'reservoir', 'water'}   # Overture water subtypes taken out of the land; pools stay land
+GH_BOX = (1640400, 5305300, 1645000, 5300700)           # tools/fetch_ghsl.sh's box: ulx uly lrx lry, Mollweide m
+
+
+def water():
+    # Overture water polygons (data/water.csv, tools/fetch_water.sql): a list of [outer, holes...] rings.
+    f = DATA / 'water.csv'
+    if not f.exists():
+        return []
+    out = []
+    for r in rows('water.csv'):
+        if r['subtype'] not in WATER_KINDS:
+            continue
+        g = json.loads(r['g'])
+        for poly in ([g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']):
+            out.append([[tuple(c[:2]) for c in ring] for ring in poly])
+    return out
+
+
+def wet(lon, lat, polys):
+    for poly in polys:
+        xs = [c[0] for c in poly[0]]
+        ys = [c[1] for c in poly[0]]
+        if min(xs) <= lon <= max(xs) and min(ys) <= lat <= max(ys) and inside(lon, lat, poly[0]) and not any(inside(lon, lat, h) for h in poly[1:]):
+            return True
+    return False
+
+
 def ghsl(plant, pl):
     """GHSL built-up surface, 100 m cells, 1975-2020 (data/ghsl_built.csv): each cell's corners and its m2 by
     epoch; and per epoch the built-up m2 outside the plant inside T3's 1,200 m, block B's 600 m and the 100 m strip
@@ -287,6 +315,8 @@ def ghsl(plant, pl):
         cells.setdefault((x, yy), {})[y] = m2
     years.sort()
     out, stats = [], {y: {'in': 0, 'strip': 0, 'all': 0} for y in years}
+    wpolys = water()
+    land = {'in': 0, 'strip': 0}   # m2 of land (water left out) in the cells each zone counts, every cell of the box
     fences = [[(q[0] * kx, q[1] * ky) for q in b['r']] for b in plant]
 
     def seg_d(p, a, b):
@@ -312,7 +342,27 @@ def ghsl(plant, pl):
             if strip:
                 stats[y]['strip'] += v
         out.append({'r': ring, 'v': [by.get(y, 0) for y in years], 'p': 1 if inplant else 0, 'z': 1 if (inside_rule or strip) else 0})
-    return {'years': years, 'cells': out, 'stats': [stats[y] for y in years]}
+    # Land per zone: every 100 m cell of the box (built or not) whose center is in the zone, outside the plant,
+    # less its water, sampled on a 10 m grid. Same cell-center rule as the built-up sums above.
+    ulx, uly, lrx, lry = GH_BOX
+    for x in range(ulx + 50, lrx, 100):
+        for yy in range(lry + 50, uly, 100):
+            lon, lat = mollweide_inv(x, yy)
+            if any(inside(lon, lat, b['r']) for b in plant):
+                continue
+            p = (lon * kx, lat * ky)
+            dA = math.hypot(p[0] - pl['planta']['lon'] * kx, p[1] - pl['planta']['lat'] * ky)
+            dB = math.hypot(p[0] - pl['plantb']['lon'] * kx, p[1] - pl['plantb']['lat'] * ky)
+            strip = min(seg_d(p, f[i], f[i + 1]) for f in fences for i in range(len(f) - 1)) <= STRIP_M
+            inside_rule = dA <= RULE_M['planta'] or dB <= RULE_M['plantb']
+            if not (strip or inside_rule):
+                continue
+            dry = sum(not wet(*mollweide_inv(x - 45 + 10 * i, yy - 45 + 10 * j), wpolys) for i in range(10) for j in range(10)) * 100
+            if inside_rule:
+                land['in'] += dry
+            if strip:
+                land['strip'] += dry
+    return {'years': years, 'cells': out, 'stats': [stats[y] for y in years], 'land': land}
 
 
 def main():
