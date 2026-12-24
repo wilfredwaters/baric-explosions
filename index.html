@@ -39,6 +39,7 @@ a{color:#8fc1ff}
 #follow[aria-pressed="true"]{background:var(--gold);color:#111;border-color:var(--gold)}
 #nav{position:absolute;right:10px;bottom:34px;z-index:5;display:grid;grid-template-columns:repeat(3,34px);gap:3px}
 #nav button{width:34px;height:34px;padding:0;font-size:16px;line-height:1;background:rgba(35,39,45,.92)}
+#baseMenu{position:absolute;right:10px;bottom:34px;z-index:6;background:rgba(20,23,28,.97);border:1px solid #3a4048;border-radius:4px;padding:4px;max-height:70%;overflow:auto;font:12px/1.3 -apple-system,'Segoe UI',Tahoma,Arial,sans-serif}#baseMenu button{display:block;width:100%;text-align:left;background:none;border:0;color:#e8eaed;padding:4px 10px;border-radius:3px;cursor:pointer;white-space:nowrap}#baseMenu button:hover{background:#2a2f36}#baseMenu button[aria-checked=true]{color:#ffb020;font-weight:700}
 #note{position:absolute;top:10px;right:142px;z-index:6;max-width:260px;background:#fff;color:#222;padding:8px 10px;border-radius:6px;font-size:13px}
 #note[hidden]{display:none}
 #tip{position:fixed;z-index:20;pointer-events:none;background:rgba(15,17,20,.95);border:1px solid var(--line);border-radius:5px;padding:4px 8px;font-size:12px;max-width:300px}
@@ -129,6 +130,7 @@ a{color:#8fc1ff}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
 .creepbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;min-width:300px;background:rgba(14,15,17,.86);border:1px solid #ff3b30;border-radius:6px;padding:6px 14px;color:#e8e8e8;font:13px/1.4 sans-serif;text-align:center;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.creepbox.rulesay{left:12px;bottom:12px;transform:none;min-width:0;width:min(340px,46%);font-size:17px;line-height:1.35;padding:10px 14px;text-align:left}.creepbox.rulesay b{font-size:21px;margin-bottom:4px}
 .creepbox b{display:block;font:700 22px Georgia,serif;color:#fff}.creepbox span{display:block}.creepbox i{display:block;color:#9aa0a6;font-size:11px;font-style:normal;margin-top:2px}
 .record{flex:none;background:rgba(255,140,26,.08);border-left:4px solid #ff8c1a;border-radius:3px;padding:7px 10px;margin:6px 0 10px;color:var(--fg,#e8e8e8);font:12px/1.35 sans-serif;display:none}
 .record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
@@ -215,8 +217,9 @@ a{color:#8fc1ff}
     <button type="button" data-nav="left" title="Turn left" aria-label="Turn left">&#8634;</button><button type="button" data-nav="up" title="Pan north" aria-label="Pan up">&#9650;</button><button type="button" data-nav="right" title="Turn right" aria-label="Turn right">&#8635;</button>
     <button type="button" data-nav="west" title="Pan left" aria-label="Pan left">&#9664;</button><button type="button" data-nav="north" title="North up, look down" aria-label="North up">N</button><button type="button" data-nav="east" title="Pan right" aria-label="Pan right">&#9654;</button>
     <button type="button" data-nav="in" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-nav="down" title="Pan south" aria-label="Pan down">&#9660;</button><button type="button" data-nav="out" title="Zoom out" aria-label="Zoom out">&minus;</button>
-    <button type="button" data-nav="tiltup" title="Tilt toward the horizon" aria-label="Tilt up">&#8599;</button><span></span><button type="button" data-nav="tiltdown" title="Look straight down" aria-label="Tilt down">&#8601;</button>
+    <button type="button" data-nav="tiltup" title="Tilt toward the horizon" aria-label="Tilt up">&#8599;</button><button type="button" id="baseBtn" title="Basemap" aria-label="Choose the basemap" aria-haspopup="true" aria-expanded="false">&#9638;</button><button type="button" data-nav="tiltdown" title="Look straight down" aria-label="Tilt down">&#8601;</button>
   </div>
+  <div id="baseMenu" role="menu" aria-label="Basemap" hidden></div>
   <div id="note" role="status" hidden></div>
 </div>
 <div id="tip" hidden></div>
@@ -300,7 +303,7 @@ a{color:#8fc1ff}
   </ul>
   <h3>Every step and its sources</h3>
   <table id="srcTable"></table>
-  <p>Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Buildings: Overture Maps Foundation. Built-up land over time: GHSL, European Commission, Joint Research Centre (CC BY 4.0). Plant outline: © OpenStreetMap contributors. Built on CesiumJS.</p>
+  <p>Basemaps: Esri World Imagery (Esri, Maxar, Earthstar Geographics); Esri Light and Dark Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors) where the story picks them; others from the map's basemap button, each credited on the map. Buildings: Overture Maps Foundation. Built-up land over time: GHSL, European Commission, Joint Research Centre (CC BY 4.0). Plant outline: © OpenStreetMap contributors. Built on CesiumJS.</p>
   <p data-l>Aircraft and missile on the NATO lines: F-16, B-52H and Tomahawk models from the Savage archive, Naval Postgraduate School (Web3D Consortium open-source license, <a href="models/LICENSE-savage.txt">notice and creators</a>); B-2 drawn by this project from a public-domain US Army three-view drawing. Each is the type its base is known for, not the aircraft that struck Barič, which is unpublished. The drone in the last step is a generic quadcopter drawn by this project; the type of the drones over Barič in 2026 has not been published.</p>
   <p><button id="closeAbout" type="button">Close</button></p>
 </div></div>
@@ -334,7 +337,11 @@ var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};
 // The 1969 step: the rules drawn piece by piece; in the opening the camera rises over them.
-var RULE_ID = 'rules1969', RULE_STAGE_S = 1.4, RULE_RANGE_M = 5200, RULE_PITCH = -68, RULE_EASE_S = 1.5;
+var RULE_ID = 'rules1969', RULE_EASE_S = 1.5;
+// Its four parts, long enough to read: the 100 m strip, block A's 1,200 m circle, block B's 600 m circle, today's
+// buildings. In the opening the camera works round each in turn (RULE_CAM, set once P is known).
+var RULE_PART_S = [8, 11, 10, 8], RULE_TR_S = 1.5;   // seconds per part; the camera's move into each part
+var RULE_TOTAL_S = RULE_PART_S.reduce(function(a, b){ return a + b; }, 0);
 var FIT = {industry:true, region:true};             // steps of many plants: the view fits them, short labels, the headline slides from mid-map to the top
 var FIT_PAD = 0.12, HEAD_MID_S = 1.6, CLUSTER_PX = 46;
 var FRESH_S = 2.5;   // playing: a plant is named this long after its blast appears, then only its dot stays
@@ -512,7 +519,7 @@ E.forEach(function(e){
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
-  if(e.id === RULE_ID){ d = Math.max(d, Math.max(GLIDE_S, RULE_EASE_S) + 4 * RULE_STAGE_S + 4 + RULE_EASE_S); }   // strip, two rings, colors, a hold, the way back
+  if(e.id === RULE_ID){ d = Math.max(d, Math.max(GLIDE_S, RULE_EASE_S) + RULE_TOTAL_S + RULE_EASE_S); }   // the four parts, then the way back
   if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.3 + 4); }   // every epoch (GH_EPOCH_S), then a hold on 2020
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
     e.natoS = SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + SUS_PART_S; d = Math.max(d, e.accAt + SUS_PART_S + 1.5);
@@ -564,12 +571,91 @@ hand.minimumTrackBallHeight = Infinity;            // dragging pans the ground a
 hand.tiltEventTypes = [C.CameraEventType.RIGHT_DRAG].concat(hand.tiltEventTypes);
 // Place names; hidden when the camera is low, where their tiles would blow up into a blur.
 var names = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', maximumLevel:13}));
+// Basemaps. "Auto" (the default) lets the story pick: satellite at the plant and in the opening, plain light gray
+// for the 1969 rules and the 2026 counts (rings and colored buildings stand out), dark gray where lines cross
+// countries (colored lines stand out). Any other pick holds until changed; it is kept in this browser.
+var ESRI = 'https://services.arcgisonline.com/ArcGIS/rest/services/';
+var BASEMAPS = [
+  ['imagery', 'Esri World Imagery', ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', 19, 'Esri, Maxar, Earthstar Geographics'],
+  ['light', 'Esri Light Gray Canvas', ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', 16, 'Esri, HERE, Garmin, © OpenStreetMap contributors'],
+  ['dark', 'Esri Dark Gray Canvas', ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', 16, 'Esri, HERE, Garmin, © OpenStreetMap contributors'],
+  ['topo', 'Esri World Topographic', ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', 19, 'Esri, HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors'],
+  ['street', 'Esri World Street Map', ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', 19, 'Esri, HERE, Garmin, USGS, © OpenStreetMap contributors'],
+  ['natgeo', 'Esri National Geographic', ESRI + 'NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}', 16, 'National Geographic, Esri, Garmin, HERE, UNEP-WCMC, USGS, NASA, ESA, METI, NRCAN, GEBCO, NOAA, iPC'],
+  ['osm', 'OpenStreetMap', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 19, '© OpenStreetMap contributors']];
+var baseLayer = viewer.imageryLayers.get(0), baseId = 'imagery', baseFade = null, BASE_FADE_S = 0.8;
+var baseUser = (function(){ try { return localStorage.getItem('baric-basemap') || 'auto'; } catch(e){ return 'auto'; } })();
+function setBasemap(id){
+  if(id === baseId){ return; }
+  var b = BASEMAPS.filter(function(m){ return m[0] === id; })[0] || BASEMAPS[0];
+  if(baseFade){ viewer.imageryLayers.remove(baseFade.old, true); baseFade = null; }
+  var lay = viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:b[2], maximumLevel:b[3], credit:new C.Credit(L('Basemap: {s}', {s:b[4]}), true)}), 1);
+  lay.alpha = 0;
+  baseFade = {old:baseLayer, lay:lay, t0:performance.now()};
+  baseLayer = lay; baseId = b[0];
+}
+scene.postRender.addEventListener(function(){
+  if(!baseFade){ return; }
+  var a = Math.min(1, (performance.now() - baseFade.t0) / (BASE_FADE_S * 1000));
+  baseFade.lay.alpha = a;
+  if(a >= 1){ viewer.imageryLayers.remove(baseFade.old, true); viewer.imageryLayers.lowerToBottom(baseFade.lay); baseFade = null; }
+});
+function autoBase(){
+  var e = E[cur];
+  if(!e || (ended && !lastStep())){ return 'imagery'; }
+  if(ended){ return 'dark'; }                                               // the whole story: every line
+  if(inIntro(cur) && !ruleNow()){ return 'imagery'; }
+  if(e.id === RULE_ID || e.id === 'distance' || e.id === 'creep'){ return 'light'; }
+  if(e.media.some(function(m){ return m.sat; })){ return 'imagery'; }       // its own satellite pictures
+  if(e.flows.length && !FIT[e.id] && viewer.camera.positionCartographic.height > 300000){ return 'dark'; }
+  return 'imagery';
+}
+scene.preRender.addEventListener(function(){ setBasemap(baseUser === 'auto' ? autoBase() : baseUser); });
+(function(){
+  var menu = $('baseMenu'), btn = $('baseBtn');
+  function draw(){
+    menu.innerHTML = [['auto', L('Auto: follows the story')]].concat(BASEMAPS).map(function(m){ return '<button type="button" role="menuitemradio" data-base="' + m[0] + '" aria-checked="' + (m[0] === baseUser) + '">' + esc(L(m[1])) + '</button>'; }).join('');
+  }
+  function shut(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+  btn.addEventListener('click', function(ev){
+    ev.stopPropagation();
+    if(!menu.hidden){ shut(); return; }
+    draw(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    var nb = $('nav').getBoundingClientRect(), ob = menu.offsetParent.getBoundingClientRect();
+    menu.style.right = (ob.right - nb.left + 6) + 'px'; menu.style.bottom = (ob.bottom - nb.bottom) + 'px';
+  });
+  menu.addEventListener('click', function(ev){ var b = ev.target.closest('[data-base]'); if(b){ baseUser = b.dataset.base; try { localStorage.setItem('baric-basemap', baseUser); } catch(e){} shut(); } });
+  document.addEventListener('click', function(ev){ if(!menu.hidden && !menu.contains(ev.target) && ev.target !== btn){ shut(); } });
+  document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && !menu.hidden){ shut(); btn.focus(); } });
+})();
 names.alpha = 0.85;
 
 LANDMARKS.forEach(function(l, n){ P['lm' + n] = {name:l[0], lat:l[1], lon:l[2], kind:'landmark', lo:l[3], hi:l[4]}; });
 var PLANT = P.baric, plantAt = C.Cartesian3.fromDegrees(PLANT.lon, PLANT.lat);
 var MID = {lon:(P.planta.lon + P.plantb.lon) / 2, lat:(P.planta.lat + P.plantb.lat) / 2};
 var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between blocks A and B
+// The 1969 tour, part by part: where the camera looks, how far, how steep, and the turn it makes while the part's
+// text is read. Each part's first RULE_TR_S seconds carry the camera over from the last part's end.
+var RULE_CAM = [
+  {at:siteMid, range:1900, pitch:-55, h0:0, h1:35},                                     // the strip round the fence
+  {at:C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat), range:4300, pitch:-52, h0:35, h1:150},   // block A's 1,200 m
+  {at:C.Cartesian3.fromDegrees(P.plantb.lon, P.plantb.lat), range:2700, pitch:-52, h0:150, h1:250},  // block B's 600 m
+  {at:siteMid, range:5600, pitch:-66, h0:250, h1:330}];                                  // all of it, today's buildings
+function ruleCam(u){
+  var k = 0, t0 = 0;
+  while(k < 3 && u >= t0 + RULE_PART_S[k]){ t0 += RULE_PART_S[k]; k++; }
+  function pose(j, t){ var c = RULE_CAM[j]; return {at:c.at, range:c.range, pitch:c.pitch, head:C.Math.toRadians(c.h0 + (c.h1 - c.h0) * Math.min(1, t / RULE_PART_S[j]))}; }
+  var now = pose(k, u - t0);
+  if(k === 0 || u - t0 >= RULE_TR_S){ return now; }
+  var was = pose(k - 1, RULE_PART_S[k - 1]), x = (u - t0) / RULE_TR_S; x = x * x * (3 - 2 * x);
+  return {at:C.Cartesian3.lerp(was.at, now.at, x, new C.Cartesian3()), range:was.range + (now.range - was.range) * x, pitch:was.pitch + (now.pitch - was.pitch) * x,
+    head:was.head + Math.atan2(Math.sin(now.head - was.head), Math.cos(now.head - was.head)) * x};
+}
+// The opening's zoom in ends here: its share of the opening, but done, and the plant's name shown, before 1969.
+function introArrive(){
+  var T = spans[INTRO_END].s, ri = E.findIndex(function(e){ return e.id === RULE_ID; });
+  return Math.min(T * INTRO_SWEEP, ri >= 0 && ri < INTRO_END ? spans[ri].s - PLANT_NAME_HOLD_S - 1 : Infinity);
+}
 var VIEWS = {
   plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},
   sat:{lon:20.257, lat:44.6575, km:3.4, pitch:-80},
@@ -616,13 +702,17 @@ function ruleStage(){   // 0 nothing, 1 strip, 2 + T3's ring, 3 + block B's ring
   if(creepStep() || !E[cur]){ return 0; }
   if(E[cur].id === RULE_ID && !ended){
     if(!playing){ return 4; }
-    var u = s - spans[cur].s - (inIntro(cur) ? RULE_EASE_S : GLIDE_S);   // the first piece once the camera is up
-    return u < 0 ? 0 : Math.min(4, 1 + Math.floor(u / RULE_STAGE_S));
+    var u = ruleU();
+    if(u < 0){ return 0; }
+    for(var k = 0, t = 0; k < 4; k++){ t += RULE_PART_S[k]; if(u < t){ return k + 1; } }
+    return 4;
   }
   if(E[cur].id === 'distance' && !ended){ return 4; }
   return ruleAfter() && ruleNear ? 4 : 0;
 }
 function ruleStep(){ return ruleStage() >= 4; }
+function ruleU(){ return s - spans[cur].s - (inIntro(cur) ? RULE_EASE_S : GLIDE_S); }   // seconds into the parts
+function ruleNow(){ return !!(E[cur] && E[cur].id === RULE_ID && !ended); }
 // The note on the colors only while the plant is near the middle of the map, not over other towns' plants.
 // The buildings, the rule rings and their labels, and the note: only while the plant is the view's focus, near
 // the middle of the map and close (labels drawn through the globe once showed over Gaza). Once a frame.
@@ -631,6 +721,7 @@ function plantCentered(){
   var f = scene.frameState.frameNumber;
   if(f === centeredAt){ return centeredWas; }
   centeredAt = f;
+  if(ruleNow()){ return (centeredWas = viewer.camera.positionCartographic.height < FOOT_KM * 1000); }
   var w = viewer.camera.positionCartographic.height < FOOT_KM * 1000 && seen(plantAt) && C.SceneTransforms.worldToWindowCoordinates(scene, plantAt), W = over.clientWidth, H = over.clientHeight;
   centeredWas = !!w && Math.abs(w.x - W / 2) < W * 0.3 && Math.abs(w.y - H / 2) < H * 0.35;
   return centeredWas;
@@ -672,6 +763,22 @@ creepBox.className = 'creepbox';
 var ruleNote = document.createElement('div');
 ruleNote.className = 'creepbox';
 ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by the distances the 1969 rules require')) + '</span><i>' + esc(L('Red: inside the 100 m no-build strip · orange: within 1,200 m of dryer T3 (block A, built 2018) · yellow: within 600 m of block B')) + '</i>';
+// In the 1969 step the note carries the explanation, one part at a time, in plain words.
+var RULE_SAY = [
+  [L('1969: safety rules for explosives plants'), L('Rule 1: nothing may be built within 100 m of the plant\'s fence. The red line marks that 100 m. Buildings inside it turn red.')],
+  [L('Rule 2: homes far from explosive'), L('Where up to 50 tonnes of explosive are kept, the most the rules list, homes must be at least 1,200 m away. The orange circle is 1,200 m around block A. Buildings inside it turn orange.')],
+  [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. Block B sits behind earth walls, so its circle is 600 m. Buildings inside it turn yellow.')],
+  [L('The buildings are today\'s'), L('Mapped in 2026. By these rules none of the colored buildings should stand this close to the plant. The white ones are outside the circles.')]];
+var ruleSaid = -1, ruleNoteHtml = null;
+function ruleSay(){
+  if(!ruleNow()){ if(ruleSaid !== -1){ ruleSaid = -1; ruleNote.innerHTML = ruleNoteHtml; ruleNote.classList.remove('rulesay'); } return; }
+  var k = Math.max(0, ruleStage() - 1);
+  if(k === ruleSaid){ return; }
+  if(ruleNoteHtml == null){ ruleNoteHtml = ruleNote.innerHTML; }
+  ruleSaid = k;
+  ruleNote.classList.add('rulesay');
+  ruleNote.innerHTML = '<b>' + esc(RULE_SAY[k][0]) + '</b><span>' + esc(RULE_SAY[k][1]) + '</span>';
+}
 function makeVillage(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:(D.village || []).map(function(b, n){
@@ -680,12 +787,16 @@ function makeVillage(){
     }),
     appearance:new C.PerInstanceColorAppearance({translucent:false, closed:true})}));
 }
-function colorVillage(on){
-  if(!vil || !vil.ready || vilLit === on){ return; }
-  vilLit = on;
+// lv: the rule stage; each zone takes its color once its part is shown (strip 1, block A 2, block B 3).
+var ZONE_AT = {s:1, a:2, b:3, '':9};
+var VIL_ON_LIGHT = '#6f7681';   // on the light gray basemap white buildings vanish: gray instead
+function colorVillage(lv){
+  if(!vil || !vil.ready || vilLit === lv + baseId){ return; }
+  vilLit = lv + baseId;
+  var plain = baseId === 'light' ? VIL_ON_LIGHT : VIL_COL;
   (D.village || []).forEach(function(b, n){
     var a = vil.getGeometryInstanceAttributes('v' + n);
-    if(a){ a.color = C.ColorGeometryInstanceAttribute.toValue(C.Color.fromCssColorString(on ? ZONE_COL[b.z] : VIL_COL)); }
+    if(a){ a.color = C.ColorGeometryInstanceAttribute.toValue(C.Color.fromCssColorString(lv >= ZONE_AT[b.z] ? ZONE_COL[b.z] : plain)); }
   });
 }
 function ringPts(p, m){
@@ -698,13 +809,21 @@ var ruleShow = ruleShowAt(1);
 // Block A's ring names T3 only once the story has reached its building (2018); before, it names the block.
 function t3Built(){ return ended || E.some(function(e){ return e.id === 't3' && e.i <= cur; }); }
 var T3_LABEL = new C.CallbackProperty(function(){ return t3Built() ? L('1,200 m from dryer T3') : L('1,200 m from block A (dryer T3 since 2018)'); }, false);
-[['planta', D.rule.m.planta, ZONE_COL.a, T3_LABEL, 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, L('600 m from block B (berms)'), 3]].forEach(function(r){
+// In the 1969 step each label says its rule, large, in short stacked lines; elsewhere a one-line name.
+// Only the part being explained carries its big label; at the summary the circles go back to their short names.
+function ruleTalk(k){ return ruleNow() && ruleStage() === k; }
+function ruleFont(k){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? '700 26px sans-serif' : '700 13px sans-serif'; }, false); }
+function ruleText(k, short, long){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? long() : (typeof short === 'function' ? short() : short); }, false); }
+function ruleLabelShow(k){ return new C.CallbackProperty(function(){ return (ruleNow() ? ruleTalk(k) || ruleStage() === 4 : ruleStage() >= k || creepStep()) && plantCentered(); }, false); }
+var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){ return L('1,200 m circle') + '\n' + L('No homes inside') + '\n' + L('around block A'); });
+var B_TEXT = ruleText(3, L('600 m from block B (berms)'), function(){ return L('600 m circle') + '\n' + L('Behind earth walls:') + '\n' + L('half the distance') + '\n' + L('No homes inside'); });
+[['planta', D.rule.m.planta, ZONE_COL.a, T3_TEXT, 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, B_TEXT, 3]].forEach(function(r){
   var ringShow = ruleShowAt(r[4]);
   viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ringShow}});
   var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
-  viewer.entities.add({position:C.Cartesian3.fromDegrees(P[r[0]].lon, P[r[0]].lat + (south ? -1 : 1) * r[1] / 110574), label:{text:r[3], font:'700 13px sans-serif', fillColor:C.Color.fromCssColorString(r[2]),
+  viewer.entities.add({position:C.Cartesian3.fromDegrees(P[r[0]].lon, P[r[0]].lat + (south ? -1 : 1) * r[1] / 110574), label:{text:r[3], font:ruleFont(r[4]), fillColor:C.Color.fromCssColorString(r[2]),
     outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
-    verticalOrigin:south ? C.VerticalOrigin.TOP : C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, south ? 6 : -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ringShow}});
+    verticalOrigin:south ? C.VerticalOrigin.TOP : C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, south ? 6 : -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ruleLabelShow(r[4])}});
 });
 // The 100 m strip outside the fence: the fence ring pushed out 100 m (mitered, capped at sharp corners), the plant a hole in it.
 function grow(r, m){
@@ -723,6 +842,18 @@ function grow(r, m){
 (D.plant || []).forEach(function(b){
   viewer.entities.add({polygon:{hierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], grow(b.r, D.rule.strip))), [new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r.slice(0, -1))))]),
     material:C.Color.fromCssColorString(ZONE_COL.s).withAlpha(0.3), classificationType:C.ClassificationType.TERRAIN, show:ruleShow}});
+  // Its outer edge, a solid red line: what lies inside it is in the strip.
+  var edge = grow(b.r, D.rule.strip);
+  viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:4,
+    material:C.Color.fromCssColorString(ZONE_COL.s), show:ruleShow}});
+  if(b.block === 'A'){   // the strip's label, in the 1969 step only: below block A's strip
+    var low = edge.reduce(function(m, q){ return q[1] < m[1] ? q : m; });
+    viewer.entities.add({position:C.Cartesian3.fromDegrees(low[0], low[1]), label:{text:L('100 m strip') + '\n' + L('No buildings') + '\n' + L('allowed here'), font:'700 26px sans-serif',
+      fillColor:C.Color.fromCssColorString(ZONE_COL.s), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true,
+      backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8), verticalOrigin:C.VerticalOrigin.TOP, pixelOffset:new C.Cartesian2(0, 8),
+      heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity,
+      show:new C.CallbackProperty(function(){ return ruleTalk(1) && plantCentered(); }, false)}});
+  }
 });
 function makeFeet(){
   return scene.primitives.add(new C.Primitive({
@@ -1019,7 +1150,7 @@ function label(k){
 var PLANT_NAME_HOLD_S = 5;
 function plantNamed(){
   if(!inIntro(cur)){ return false; }   // after the opening, never: it turned up in odd places
-  var arrive = spans[INTRO_END].s * INTRO_SWEEP;
+  var arrive = introArrive();
   return s >= arrive && s < arrive + PLANT_NAME_HOLD_S;
 }
 function labelled(){ var on = labelledAll(); if(!plantNamed()){ on.baric = false; } return on; }
@@ -1520,14 +1651,15 @@ scene.postRender.addEventListener(function(){
   var focus = plantCentered();
   if(feet){ feet.show = near && focus; }
   if(near && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
-  if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStep()); }
+  if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
   if(near && !gh && GH){ gh = makeGhsl(); ghAt = -1; }
   if(gh){ gh.show = near && focus && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
   if(gh && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(gh); gh = null; }
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
   if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
-  ruleNote.style.display = ruleStep() && near && ruleUnexplained() && plantCentered() ? 'block' : 'none';
+  ruleSay();
+  ruleNote.style.display = (ruleNow() ? playing || ruleStep() : ruleStep() && near && ruleUnexplained()) && plantCentered() ? 'block' : 'none';
   if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
@@ -2188,27 +2320,31 @@ scene.preRender.addEventListener(function(){
   // The end: every line, the globe around the plant, the summary.
   if(inIntro(i)){
     glide = null;
-    var f = Math.min(1, s / spans[INTRO_END].s), g, ease = function(x){ return x * x * (3 - 2 * x); };
+    var T = spans[INTRO_END].s, A = introArrive(), g, ease = function(x){ return x * x * (3 - 2 * x); };
     var range, pitch, head = 0, at = null;
-    if(f < INTRO_SWEEP){
-      g = ease(f / INTRO_SWEEP);
+    if(s < A){
+      g = ease(s / A);
       range = Math.exp(Math.log(INTRO_FROM_M) + (Math.log(INTRO_TO_M) - Math.log(INTRO_FROM_M)) * g);
       pitch = INTRO_PITCH0 + (INTRO_PITCH1 - INTRO_PITCH0) * Math.min(1, g * 1.4);
       at = C.Cartesian3.lerp(plantAt, siteMid, g, new C.Cartesian3());
     } else {
-      g = ease((f - INTRO_SWEEP) / (1 - INTRO_SWEEP));
+      g = ease(Math.min(1, (s - A) / (T - A)));
       var dip = Math.sin(Math.PI * 2 * g);
       head = 2 * Math.PI * g;
       range = INTRO_TO_M - (INTRO_TO_M - FLY_NEAR_M) * Math.abs(dip);
       pitch = INTRO_PITCH1 + FLY_DIP_DEG * Math.sin(Math.PI * 4 * g);
       at = siteMid;
     }
-    // The 1969 step: the camera eases up and out so the rings drawn in turn fit the frame, then back into the turn.
+    // The 1969 step: the camera leaves the turn for the rules' own tour (ruleCam), then eases back into it.
     var ri = E.findIndex(function(e){ return e.id === RULE_ID; });
     if(ri >= 0 && ri < INTRO_END){
-      var sp = spans[ri], w = Math.max(0, Math.min(1, (s - sp.s) / RULE_EASE_S, (sp.s + sp.d - s) / RULE_EASE_S));
-      w = ease(w);
-      if(w > 0){ range = range + (RULE_RANGE_M - range) * w; pitch = pitch + (RULE_PITCH - pitch) * w; at = C.Cartesian3.lerp(at || plantAt, siteMid, w, new C.Cartesian3()); }
+      var sp = spans[ri], w = ease(Math.max(0, Math.min(1, (s - sp.s) / RULE_EASE_S, (sp.s + sp.d - s) / RULE_EASE_S)));
+      if(w > 0){
+        var rc = ruleCam(Math.max(0, Math.min(RULE_TOTAL_S, s - sp.s - RULE_EASE_S)));
+        var dh = Math.atan2(Math.sin(rc.head - head), Math.cos(rc.head - head));   // the short way round
+        range = range + (rc.range - range) * w; pitch = pitch + (rc.pitch - pitch) * w; head = head + dh * w;
+        at = C.Cartesian3.lerp(at || plantAt, rc.at, w, new C.Cartesian3());
+      }
     }
     viewer.camera.lookAt(at || plantAt, new C.HeadingPitchRange(head, C.Math.toRadians(pitch), range));
     viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
