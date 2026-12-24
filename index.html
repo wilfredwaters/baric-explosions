@@ -128,7 +128,7 @@ a{color:#8fc1ff}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
 .creepbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;min-width:300px;background:rgba(14,15,17,.86);border:1px solid #ff3b30;border-radius:6px;padding:6px 14px;color:#e8e8e8;font:13px/1.4 sans-serif;text-align:center;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
 .creepbox b{display:block;font:700 22px Georgia,serif;color:#fff}.creepbox span{display:block}.creepbox i{display:block;color:#9aa0a6;font-size:11px;font-style:normal;margin-top:2px}
-.record{position:absolute;left:12px;bottom:12px;z-index:3;max-width:300px;background:rgba(14,15,17,.85);border-left:4px solid #ff8c1a;border-radius:4px;padding:6px 10px;color:#e8e8e8;font:12px/1.35 sans-serif;pointer-events:none;display:none}
+.record{flex:none;background:rgba(255,140,26,.08);border-left:4px solid #ff8c1a;border-radius:3px;padding:7px 10px;margin:6px 0 10px;color:var(--fg,#e8e8e8);font:12px/1.35 sans-serif;display:none}
 .record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
 .record .plant b{color:#ffd400}.record .inspectors b{color:#ff8c1a}.record .homes b{color:#ff3b30}
@@ -368,7 +368,8 @@ var CRAFT = {f16:{uri:'models/f16.glb', m:15.1}, tomahawk:{uri:'models/tomahawk.
              b52:{uri:'models/b52.glb', m:56.4}, b2:{uri:'models/b2.glb', m:52.4}};
 var CRAFT_PX = 56, CRAFT_BODY = C.Color.fromCssColorString('#eef1f4');   // light bodies, outlined in the line's color
 var DIVE_KM = 0.6, DIVE_PITCH = -24, DIVE_HOLD_S = 2;                              // but every step holds this long after the camera's turn
-var GLIDE_S = 2.2, DRAW_S = 2.2;                   // the camera's turn, then the lines draw
+var GLIDE_S = 2.2, DRAW_S = 2.2, STAGE_HOLD_S = 5;
+function stageLen(e){ return GLIDE_S + DRAW_S + (e.stageHold || 0); }                   // the camera's turn, then the lines draw
 var ARC_RISE = 0.16, STEPS = 64, LANE = 0.03;      // arc height and side-by-side spacing, both shares of a leg's length
 var ARC_PX = 6, THIN_PX = 4, ARROW_PX = 24, THIN_ALPHA = 0.7;
 var TOLL_MIN = 8, TOLL_K = 3.5;                     // the plant's circle: radius TOLL_MIN + TOLL_K * sqrt(dead) px
@@ -491,12 +492,14 @@ E.forEach(function(e){
   e.split = splits(e);
   e.stages = stagesOf(e);
   e.finish = e.stages ? null : finishOf(e);
-  if(e.stages){ d += (e.stages.length - 1) * (GLIDE_S + DRAW_S); }
+  // Where the blasts were heard: each ring of distances holds on screen before the camera widens to the next.
+  e.stageHold = (e.stages || e.split) && D.flows.filter(function(f){ return f.event === e.id; }).every(function(f){ return f.war === 'heard'; }) ? STAGE_HOLD_S : 0;
+  if(e.stages){ d += (e.stages.length - 1) * stageLen(e) + e.stageHold; }
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
   if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
   e.ride = !!(e.finish && !e.finish.close && e.dive);
   if(e.ride){ d += RIDE_S - DRAW_S + RIDE_LAND_S; }
-  if(e.split || e.finish){ d += GLIDE_S + DRAW_S; }
+  if(e.split || e.finish){ d += GLIDE_S + DRAW_S + (e.split ? e.stageHold : 0); }
   if(STRIKES[e.id]){ d += STRIKES[e.id].length * RUN_S + 1.5; }
   if(QUIET[e.kind]){ d /= 2; }
   if(D.flows.some(function(f){ return f.event === e.id && f.tag; })){ d += TAG_HOLD_S; }
@@ -990,11 +993,11 @@ var RECORD = [
   {from:2026, text:'Storage, buildings and fire protection faulted, per inspectors (31 measures)', by:'inspectors'}];
 var rec = document.createElement('div');
 rec.className = 'record';
-$('map').appendChild(rec);
+$('side').insertBefore(rec, document.querySelector('#side .tabs'));   // the left panel, under the title, above the legend tabs: off the map, where it is read
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
 function showRecord(){
   var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
-  if(!on.length || NARROW.matches || (E[cur] && E[cur].id === 'creep' && !ended)){ rec.style.display = 'none'; return; }   // the creep step has its own box there
+  if(!on.length){ rec.style.display = 'none'; return; }
   var key = y + ':' + dist;
   if(rec.dataset.k !== key){
     rec.dataset.k = key;
@@ -1197,7 +1200,8 @@ var TAGGED = {heard:true}, tags = {}, TAG_AT = 0.94;
 function tagText(fl){
   if(fl.f.tag){ return fl.f.tag; }
   var km = Math.round(fl.legs.reduce(function(a, l){ return a + l.len; }, 0) / 1000);
-  return L(/^Recorded/.test(fl.f.label_en || fl.f.label) ? 'Recorded {n} km away' : 'Heard {n} km away', {n:num(km)});
+  var to = P[fl.f.legs[fl.f.legs.length - 1]], name = to.name.replace(/ \(.*$/, '');   // the place named, so two lines the same way are not confused
+  return L(/^Recorded/.test(fl.f.label_en || fl.f.label) ? '{p}: recorded {n} km away' : '{p}: heard {n} km away', {p:name, n:num(km)});
 }
 function onScreen(p){
   var w = seen(p) && C.SceneTransforms.worldToWindowCoordinates(scene, p);
@@ -1851,6 +1855,12 @@ new C.ScreenSpaceEventHandler(scene.canvas).setInputAction(function(m){
 
 // --- Camera: where each step looks ---------------------------------------------------
 
+// Where it was heard, close: the plant and the near towns, from the south and tilted, so the arcs show their rise.
+function nearView(e){
+  var pts = pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }), far = Math.max.apply(null, pts.map(function(p){ return farKmP(e, p); }));
+  var lo = pts.map(function(p){ return p.lon; }), la = pts.map(function(p){ return p.lat; });
+  return {lon:(Math.min.apply(null, lo) + Math.max.apply(null, lo)) / 2, lat:(Math.min.apply(null, la) + Math.max.apply(null, la)) / 2, km:far * 3.2, pitch:-48, heading:0};
+}
 function farKmP(e, p){ return new C.EllipsoidGeodesic(C.Cartographic.fromDegrees(P[e.place].lon, P[e.place].lat), C.Cartographic.fromDegrees(p.lon, p.lat)).surfaceDistance / 1000; }
 function pointsOf(e){
   var ks = {};
@@ -2001,7 +2011,7 @@ function enter(i, animate){
   if(i !== was || animate){
     setDone(i, animate && playing);
     if(E[i]){ E[i].animT = FIT[E[i].id] && playing ? ANIM_FROM : null; E[i].fitOut = false; E[i].grownTo = ''; E[i].susClosed = false; }
-    if(follow && !inIntro(i)){ glideTo(FIT[E[i].id] && playing ? fitView(fitPts(E[i], true)) : E[i].stages && playing ? stageView(E[i], 0) : viewOf(E[i], E[i].split && playing)); }
+    if(follow && !inIntro(i)){ glideTo(FIT[E[i].id] && playing ? fitView(fitPts(E[i], true)) : E[i].stages && playing ? stageView(E[i], 0) : (E[i].split && E[i].stageHold && playing ? nearView(E[i]) : viewOf(E[i], E[i].split && playing))); }   // where it was heard: the near towns fill the map first
     pulse(E[i].place);
   }
   refresh();
@@ -2022,7 +2032,7 @@ scene.preRender.addEventListener(function(){
   var i = stepAt(s);
   if(i !== cur){ enter(i, true); }
   // This step's lines draw after the camera's turn.
-  var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = (E[i].stages ? E[i].stages.length : 1) * (GLIDE_S + DRAW_S);
+  var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = E[i].stages ? E[i].stages.length * stageLen(E[i]) : stageLen(E[i]);   // near lines drawn, held, then the pull back
   var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? RIDE_S : DRAW_S)));
   if(FIT[E[i].id] && E[i].animT != null){
     E[i].animT = ANIM_FROM + (E[i].t - ANIM_FROM) * Math.max(0, Math.min(1, (u - GLIDE_S) / ANIM_S));
@@ -2045,9 +2055,9 @@ scene.preRender.addEventListener(function(){
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
     // Each stage: the camera widens, then its lines draw.
-    var st = Math.min(E[i].stages.length - 1, Math.floor(u / (GLIDE_S + DRAW_S)));
+    var st = Math.min(E[i].stages.length - 1, Math.floor(u / stageLen(E[i])));
     if(st > E[i].stageAt){ E[i].stageAt = st; if(follow){ glideTo(stageView(E[i], st)); } }
-    E[i].flows.forEach(function(fl){ var n = stageOf(fl), t0 = n * (GLIDE_S + DRAW_S) + GLIDE_S; fl.done = Math.max(0, Math.min(1, (u - t0) / DRAW_S)); });
+    E[i].flows.forEach(function(fl){ var n = stageOf(fl), t0 = n * stageLen(E[i]) + GLIDE_S; fl.done = Math.max(0, Math.min(1, (u - t0) / DRAW_S)); });
   } else {
     E[i].flows.forEach(function(fl){ fl.done = fl.late ? k2 : fl.cut < 1 ? (u < GLIDE_S + DRAW_S ? k * fl.cut : fl.cut + (1 - fl.cut) * k2) : k; });
   }

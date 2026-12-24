@@ -145,6 +145,8 @@ window.SR = {
   "behind earth berms": "iza zemljanih nasipa",
   "Recorded {n} km away": "Zabeleženo {n} km daleko",
   "Heard {n} km away": "Čulo se {n} km daleko",
+  "{p}: recorded {n} km away": "{p}: zabeleženo {n} km daleko",
+  "{p}: heard {n} km away": "{p}: čulo se {n} km daleko",
   "<span class=\"big\" id=\"introN\"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.": "<span class=\"big\" id=\"introN\"></span><br>ljudi poginulo je u eksplozijama u fabrici Prva iskra od 1953, najmanje, prema štampi i zvaničnim izveštajima.",
   "<b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.": "<b>Crveno</b> su eksplozije i ljudi koje su povredile. Krug na fabrici raste sa brojem mrtvih.",
   "<b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Thick</b>: on the record or investigative reporting. <b>Thin and paler</b>: alleged, inferred or unsourced. Only the current step's lines show.": "<b>Obojene linije</b> prate srpsku municiju ka ratovima, prema zemljama koje navode novinari i zvaničnici. <b>Debele</b>: zvanično potvrđeno ili istraživačko novinarstvo. <b>Tanke i bleđe</b>: navodno, pretpostavljeno ili bez izvora. Prikazane su samo linije trenutnog koraka.",
