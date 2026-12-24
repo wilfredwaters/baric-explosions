@@ -604,7 +604,16 @@ var ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':'#cfc6b4'}, VIL_COL = 
 // buildings inside them, for something to see while the early decades play.
 var RULE_INTRO_S = 1.2;
 function introRule(){ return inIntro(cur) && INTRO_END > 0 && s >= spans[INTRO_END].s * INTRO_SWEEP + RULE_INTRO_S; }
-function ruleStep(){ return !!(E[cur] && E[cur].id === 'distance' && !ended) || introRule(); }
+// After the opening, whenever the camera is back at the plant (any step, until the GHSL creep step takes over),
+// so the rings and colored buildings are a constant there; the distance step explains them.
+var ruleNear = false;
+function ruleStep(){
+  if(creepStep()){ return false; }
+  if(inIntro(cur)){ return introRule(); }
+  return ruleNear || !!(E[cur] && E[cur].id === 'distance' && !ended);
+}
+// Before the distance step, the note says what the colors are.
+function ruleUnexplained(){ return !ended && !E.some(function(e){ return e.id === 'distance' && e.i <= cur; }); }
 function creepStep(){ return !!(E[cur] && E[cur].id === 'creep' && !ended); }
 // GHSL's 100 m squares, 1975-2020: the share of each under buildings, one epoch after another on the creep step
 // (red inside the distances the rules require, pale outside them; the plant's own squares left out).
@@ -1451,6 +1460,7 @@ scene.postRender.addEventListener(function(){
 });
 scene.postRender.addEventListener(function(){
   var h = viewer.camera.positionCartographic.height;
+  ruleNear = h < FOOT_KM * 1000;
   var near = h < FOOT_KM * 1000 && !off.buildings && !satNow;   // a satellite picture on: its own roofs, not the footprints over them
   if(near && !feet && D.buildings.length){ feet = makeFeet(); }
   if(feet){ feet.show = near; }
@@ -1462,7 +1472,7 @@ scene.postRender.addEventListener(function(){
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   creepBox.style.display = creepStep() && gh && gh.ready ? 'block' : 'none';
   if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
-  ruleNote.style.display = introRule() && near ? 'block' : 'none';
+  ruleNote.style.display = ruleStep() && near && ruleUnexplained() ? 'block' : 'none';
   if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
