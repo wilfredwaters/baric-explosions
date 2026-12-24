@@ -139,6 +139,11 @@ a{color:#8fc1ff}
 .record{flex:none;background:rgba(255,140,26,.08);border-left:4px solid #ff8c1a;border-radius:3px;padding:7px 10px;margin:6px 0 10px;color:var(--fg,#e8e8e8);font:12px/1.35 sans-serif;display:none}
 .record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
+.record.recPulse{animation:recPulse 1.6s ease-in-out infinite}
+@keyframes recPulse{0%,100%{box-shadow:inset 0 0 0 3px #ffd400}50%{box-shadow:inset 0 0 0 3px rgba(255,212,0,.15)}}
+.recArrow{position:fixed;z-index:1200;display:none;background:#ffd400;color:#111;font:800 18px/1.2 sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;animation:recNudge .8s ease-in-out infinite}
+.recArrow.up{font-size:15px;animation:recNudgeUp .8s ease-in-out infinite}
+@keyframes recNudge{0%,100%{margin-left:0}50%{margin-left:-10px}}@keyframes recNudgeUp{0%,100%{margin-top:0}50%{margin-top:-6px}}
 .record .plant b{color:#ffd400}.record .inspectors b{color:#ff8c1a}.record .homes b{color:#ff3b30}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 13px sans-serif;color:#fff;text-shadow:0 0 3px #000}
@@ -776,7 +781,7 @@ var RULE_SAY = [
   [L('1969: safety rules for explosives plants'), L('Rule 1: nothing may be built within 100 m of the plant\'s fence. The red line marks that 100 m. Buildings inside it turn red.')],
   [L('Rule 2: homes far from explosive'), L('Where up to 50 tonnes of explosive are kept, the most the rules list, homes must be at least 1,200 m away. The orange circle is 1,200 m around block A. Buildings inside it turn orange.')],
   [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. Block B sits behind earth walls, so its circle is 600 m. Buildings inside it turn yellow.')],
-  [L('The buildings are today\'s'), L('Mapped in 2026. By these rules none of the colored buildings should stand this close to the plant. The white ones are outside the circles.')]];
+  [L('The buildings are today\'s'), L('Mapped in 2026, and only those inside the circles. By these rules none of them should stand this close to the plant.')]];
 var ruleSaid = -1, ruleNoteHtml = null;
 function ruleSay(){
   if(!ruleNow()){ if(ruleSaid !== -1){ ruleSaid = -1; ruleNote.innerHTML = ruleNoteHtml; ruleNote.classList.remove('rulesay'); } return; }
@@ -787,13 +792,15 @@ function ruleSay(){
   ruleNote.classList.add('rulesay');
   ruleNote.innerHTML = '<b>' + esc(RULE_SAY[k][0]) + '</b><span>' + esc(RULE_SAY[k][1]) + '</span>';
 }
+// Only the buildings inside the rules' circles and strip are drawn (Wil): about 1,900 of 3,000, as flat footprints,
+// 2 m up (Wil: footprints, not 3D).
 function makeVillage(){
   return scene.primitives.add(new C.Primitive({
-    geometryInstances:(D.village || []).map(function(b, n){ return [b, n]; }).filter(function(x){ return !PHONE || x[0].z; }).map(function(x){ var b = x[0], n = x[1];
+    geometryInstances:(D.village || []).map(function(b, n){ return [b, n]; }).filter(function(x){ return x[0].z; }).map(function(x){ var b = x[0], n = x[1];
       return new C.GeometryInstance({id:'v' + n, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
-        extrudedHeight:PHONE ? undefined : b.h || FOOT_H, height:PHONE ? 2 : 0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
+        height:2}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
     }),
-    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:!PHONE})}));
+    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:false, flat:true})}));
 }
 // lv: the rule stage; each zone takes its color once its part is shown (strip 1, block A 2, block B 3).
 var ZONE_AT = {s:1, a:2, b:3, '':9};
@@ -1195,10 +1202,28 @@ var RECORD = [
 var rec = document.createElement('div');
 rec.className = 'record';
 $('side').insertBefore(rec, document.querySelector('#side .tabs'));   // the left panel, under the title, above the legend tabs: off the map, where it is read
+var recShown = false, recArrowFrom = -1e9, REC_ARROW_S = 6;
+var recArrow = document.createElement('div');
+recArrow.className = 'recArrow';
+document.body.appendChild(recArrow);
+function placeRecArrow(){
+  var on = rec.style.display === 'block' && performance.now() - recArrowFrom < REC_ARROW_S * 1000;
+  recArrow.style.display = on ? 'block' : 'none';
+  if(!on){ return; }
+  var r = rec.getBoundingClientRect(), phone = innerWidth <= PHONE_PX;
+  recArrow.classList.toggle('up', phone);
+  recArrow.textContent = phone ? '▲ ' + L('The years start counting') : '◀ ' + L('The years start counting');
+  if(phone){ recArrow.style.left = Math.max(8, r.right - recArrow.offsetWidth - 8) + 'px'; recArrow.style.top = (r.bottom + 4) + 'px'; }
+  else { recArrow.style.left = (r.right + 10) + 'px'; recArrow.style.top = (r.top + r.height / 2 - recArrow.offsetHeight / 2) + 'px'; }
+}
+scene.postRender.addEventListener(placeRecArrow);
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
 function showRecord(){
   var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
-  if(!on.length){ rec.style.display = 'none'; return; }
+  if(!on.length){ rec.style.display = 'none'; rec.classList.remove('recPulse'); recShown = false; return; }
+  // The first time it appears in a played story: a yellow arrow points it out, then its border pulses yellow from then on.
+  if(!recShown){ recShown = true; if(playing && !ended){ recArrowFrom = performance.now(); if(NARROW.matches){ rec.scrollIntoView({block:'nearest', behavior:'smooth'}); } } }
+  rec.classList.add('recPulse');
   var key = y + ':' + dist;
   if(rec.dataset.k !== key){
     rec.dataset.k = key;
@@ -1659,7 +1684,7 @@ scene.postRender.addEventListener(function(){
   var focus = plantCentered();
   // Phones: no plant buildings, the village flat, all of it built only once the plant is in focus (iOS closed the
   // page when everything was built at once on the way in).
-  if(near && focus && !PHONE && !feet && D.buildings.length){ feet = makeFeet(); }
+  // The plant's own buildings are not drawn (Wil: only the buildings the rules catch).
   if(feet){ feet.show = near && focus; }
   if(near && focus && (!PHONE || h < VIL_PHONE_KM * 1000) && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
   if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
