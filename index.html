@@ -260,7 +260,7 @@ a{color:#8fc1ff}
   <h2 id="introH">Barič</h2>
   <p data-l><span class="big" id="introN"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.</p>
   <p>On 12 December 2026 the plant blew up: at least 20 dead, 1,772 hurt, a village emptied. It was not the first time.</p>
-  <p>It has been struck from the air twice by a power at war: by NATO in 1999 and, US intelligence assesses, by Russia in 2026, which denies it.</p>
+  <p>NATO bombed it in 1999. What set off the 2026 blasts is not established. It may have been an industrial accident: the fire began in the dryer, where explosive is heated, the plant held hundreds of tonnes over its limit, and its storage had been faulted for years. Or it may have been drones: US intelligence blames Russia, which denies it, and no evidence has been made public.</p>
   <ul>
     <li data-l><b>Red</b> is explosions and the people they hurt. The circle on the plant grows with the dead.</li>
     <li data-l><b>Colored lines</b> follow Serbian munitions toward wars, by the countries reporters and officials name. <b>Thick</b>: on the record or investigative reporting. <b>Thin and paler</b>: alleged, inferred or unsourced. Only the current step's lines show.</li>
@@ -1160,7 +1160,7 @@ var ended = true;
 function summary(){
   var wars = {};
   flows.forEach(function(fl){ if(['injured', 'evacuated', 'heard', 'industry', 'nato'].indexOf(fl.f.war) < 0){ wars[fl.f.war] = 1; } });
-  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + L('{b} explosions, at least {d} dead and {h} hurt. Serbian munitions reached {w} wars. Struck from the air by NATO in 1999 and, US intelligence assesses, by Russia in 2026.',
+  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + L('{b} explosions, at least {d} dead and {h} hurt. Serbian munitions reached {w} wars. Bombed by NATO in 1999. The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.',
     {b:blasts(E.length - 1).length, d:num(deadTo(E.length - 1)), h:num(hurtTo(E.length - 1)), w:Object.keys(wars).length});
 }
 function placeHead(boxes, r){
@@ -1173,7 +1173,7 @@ function placeHead(boxes, r){
   var key = (fin ? 'end' : String(cur)) + clock + (FIT[e.id] && !clock ? causeTally() : '');
   if(head.dataset.i !== key){
     head.dataset.i = key;
-    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title) + (clock ? '<small class="clock" style="min-width:' + clockW() + 'px">' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : FIT[e.id] && !off.incidents ? '<small class="tally">' + esc(causeTally()) + '</small>' + '<small style="color:#ff4fa3">' + esc(L('Barič itself: bombed by NATO in 1999; a drone attack suspected in 2026')) + '</small>' : '');
+    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title) + (clock ? '<small class="clock" style="min-width:' + clockW() + 'px">' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : FIT[e.id] && !off.incidents ? '<small class="tally">' + esc(causeTally()) + '</small>' + '<small style="color:#ff4fa3">' + esc(L('Barič itself: bombed by NATO in 1999; in 2026, an accident or drones, neither proven')) + '</small>' : '');
     head.style.display = 'block';
     head.size = [head.offsetWidth, head.offsetHeight];
   }
