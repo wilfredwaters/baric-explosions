@@ -113,6 +113,7 @@ a{color:#8fc1ff}
   text-shadow:0 0 3px #000,0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .lab.now{font-size:18px}
 .lab.big{font-size:36px}
+.lab.lmbig{font-size:64px}.lab.lmbig small{font-size:52px;max-width:none}   /* LM_SCALE x 16 px */
 .lab.big small{font-size:26px;max-width:440px}   /* the plant's name in the opening: twice the size */
 .lab small{display:block;white-space:normal;max-width:220px;font:600 13px sans-serif;color:#d0d3d8}
 .susq{position:absolute;left:0;top:0;pointer-events:none;font:800 72px Georgia,serif;color:#ffb703;text-shadow:0 0 10px #000,0 0 3px #000;animation:susq 1.6s ease-in-out infinite}
@@ -391,6 +392,7 @@ var INTRO_ZOOM_S = 10;   // the zoom in from space takes this long (Wil: it was 
 // The fly-around: one full turn round the point between blocks A and B, so both stay in frame,
 // dipping closer and rising again so the buildings show from several angles.
 var FLY_NEAR_M = 1150, FLY_DIP_DEG = 8;
+var LM_SCALE = 4;   // the fly-in's landmark names and their leaders: this many times their usual size (Wil, 2026-12-25)
 var LANDMARKS = [
   [L('Europe'), 50, 15, 3.5e6, 2e7], [L('The Balkans'), 43.2, 21, 1.1e6, 5e6], [L('Serbia'), 43.9, 20.9, 2.2e5, 1.6e6],
   [L('Danube'), 44.9, 20.65, 4e4, 4e5], [L('Belgrade'), 44.817, 20.457, 1.2e4, 6e5], [L('Obrenovac'), 44.655, 20.2, 3e3, 6e4],
@@ -1436,8 +1438,9 @@ function drawLeaders(lines){
   cx.clearRect(0, 0, W, H);
   lines.forEach(function(l){
     cx.beginPath(); cx.moveTo(l[0], l[1]); cx.lineTo(l[2], l[3]);
-    cx.strokeStyle = '#000'; cx.lineWidth = 5; cx.stroke();
-    cx.strokeStyle = l[4] || '#fff'; cx.lineWidth = 2.5; cx.stroke();   // a plant's leader wears its cause's color
+    var lw = inIntro(cur) ? LM_SCALE : 1;   // the fly-in: leaders as thick as its names are large
+    cx.strokeStyle = '#000'; cx.lineWidth = 5 * lw; cx.stroke();
+    cx.strokeStyle = l[4] || '#fff'; cx.lineWidth = 2.5 * lw; cx.stroke();   // a plant's leader wears its cause's color
   });
 }
 var leaders = [];
@@ -1619,7 +1622,8 @@ function placeOver(){
     var big = k === 'baric';   // shown only in the opening, where it is large
     var lc = labCol(clLead[k] || [k]) || '';
     if(el.style.color !== lc){ el.style.color = lc; }
-    if(el.dataset.t !== txt || el.now !== now || el.big !== big){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.classList.toggle('big', big); el.now = now; el.big = big; el.size = null; }
+    var lmBig = p.kind === 'landmark' && inIntro(cur);   // the fly-in's region, city and river names: LM_SCALE times the size
+    if(el.dataset.t !== txt || el.now !== now || el.big !== big || el.lmBig !== lmBig){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.classList.toggle('big', big); el.classList.toggle('lmbig', lmBig); el.now = now; el.big = big; el.lmBig = lmBig; el.size = null; }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     var gap = k === 'baric' ? r + 6 : FIT[E[cur].id] && incAt(k).length ? (16 + 4 * Math.sqrt(incAt(k).length)) / 2 + 4 + LAB_PAD + 2 : 10, bw = el.size[0], bh = el.size[1];
