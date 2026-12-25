@@ -767,7 +767,7 @@ function fly(v, dur){
   viewer.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(v.lon, v.lat), 0), {offset:new C.HeadingPitchRange(0, C.Math.toRadians(v.pitch), v.km * 1000), duration:dur == null ? 2 : dur});
 }
 
-// --- Buildings: Overture footprints, extruded, close up only --------------------
+// --- Buildings: Overture footprints, flat, close up only --------------------
 
 // Built only when the camera comes close and dropped when it leaves, so the
 // globe views (and phones) never hold them in memory.
@@ -1037,9 +1037,9 @@ function makeFeet(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:D.buildings.map(function(b){
       return new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
-        extrudedHeight:b.h || FOOT_H, height:0}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
+        height:2}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});   // flat footprints, no 3D (Wil)
     }),
-    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:true})}));
+    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:false, flat:true})}));
 }
 
 // --- Lines: each flow, leg by leg ------------------------------------------------
