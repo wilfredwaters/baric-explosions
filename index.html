@@ -626,7 +626,7 @@ E.forEach(function(e){
   if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.8 + 12); }   // every epoch (GH_EPOCH_S), then the summary (GH_END_S)
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
     // Narration on: the drones part lasts exactly its line (the drone circles faster), no waiting for it (Wil); the accident's four points each appear as their line starts (Wil).
-    var nz = narrLen(e.id); e.natoS = nz ? Math.max(3, nz + NARR_PAD_S - GLIDE_S) : SUS_PART_S;   // the line starts with the step, the drone after the glide: its circuit ends as the line does (Wil) e.susAt = GLIDE_S; e.accAt = e.susAt + e.natoS;
+    var nz = narrLen(e.id); e.natoS = nz ? Math.max(3, nz + NARR_PAD_S - GLIDE_S) : SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + e.natoS;   // the line starts with the step, the drone after the glide: its circuit ends as the line does (Wil)
     e.accPts = []; var at0 = 0;
     for(var an = 0; an < 4; an++){ e.accPts.push(at0); at0 += Math.max(SUS_PART_S * 0.2, narrLen(e.id + '.acc' + an) + 0.4); }
     e.accLen = Math.max(SUS_PART_S, at0 + 1.5); d = Math.max(d, e.accAt + e.accLen + 1.5);
@@ -1663,7 +1663,7 @@ head.className = 'head';
 over.appendChild(head);
 // The headline sits above its place, kept on screen; the labels then avoid it.
 // At the end the box holds the story's summary, in bold, over the plant.
-var ended = true;
+var ended = true, finReady = false;   // finReady: the end box only once the story has played to its end, not on the page's opening state (Wil: phones showed it at load)
 // The end: a few big points in one box, no lists and no scrolling (Wil, as in Beirut); then Beirut, with a link.
 function summary(){
   var wars = {};
@@ -1682,7 +1682,7 @@ function summary(){
 var finEl = document.createElement('div'), finShut = false, finBox = null;   // the end box; closed with its button until the story leaves the end
 finEl.className = 'finbox';
 function placeFin(){
-  var on = ended && lastStep() && hotEvent == null;
+  var on = finReady && ended && lastStep() && hotEvent == null;
   if(!on){ finShut = false; }
   finBox = null;
   if(!on || finShut){ finEl.style.display = 'none'; return; }
@@ -1701,7 +1701,7 @@ function placeFin(){
   finEl.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) scale(' + k.toFixed(3) + ')';
 }
 function placeHead(boxes, r){
-  var fin = ended && lastStep() && hotEvent == null;
+  var fin = finReady && ended && lastStep() && hotEvent == null;
   if(fin){ head.style.display = 'none'; head.dataset.i = ''; placeFin(); if(finBox){ boxes.push(finBox); } return; }
   placeFin();
   var e = fin ? {place:'baric', flows:[]} : E[cur], show = fin || (e && !e.flows.length && hotEvent == null && !(ended && lastStep()));
@@ -3037,7 +3037,7 @@ scene.preRender.addEventListener(function(){
     viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
   }
   // After the opening the plant view holds still: no circling.
-  if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; if(follow){ glideTo(VIEWS.world); } refresh(); endClose(); }
+  if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; finReady = true; if(follow){ glideTo(VIEWS.world); } refresh(); endClose(); }
 });
 
 // --- Held buttons and keys: one steady loop per frame ------------------------------------
