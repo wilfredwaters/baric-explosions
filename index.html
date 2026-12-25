@@ -131,6 +131,7 @@ a{color:#8fc1ff}
 .accbox em{font-style:normal;opacity:0;transform:translateY(4px);transition:opacity .6s,transform .6s}
 .accbox em.on{opacity:1;transform:none}
 .accbox span{text-align:center}
+.accbox{counter-reset:acc}.accbox em.on{counter-increment:acc;padding-left:1.5em;text-indent:-1.5em}.accbox em.on::before{content:counter(acc) ". ";display:inline-block;width:1.5em;text-indent:0;font-weight:700;color:#ffb000}   /* the accident's points: a numbered list that grows (Wil) */
 .susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
