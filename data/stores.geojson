@@ -1,0 +1,73 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "T3",
+    "note": "Dryer T3, about 100 t, no earth wall reported. T3's own walls are not mapped: this is the Overture footprint (112d4c1f-6299-4c30-87cd-71dd8f1df1e7) 5 m from T3's inferred point."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       20.2627613,
+       44.6573206
+      ],
+      [
+       20.2627549,
+       44.6574099
+      ],
+      [
+       20.2626574,
+       44.6574064
+      ],
+      [
+       20.2626638,
+       44.657317
+      ],
+      [
+       20.2627613,
+       44.6573206
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "yard",
+    "note": "The container yard north of block A's road: the box round the rows of containers on Esri World Imagery (Maxar, 6 March 2025), marked by eye. Inspectors found explosive over the limit here, some in the open (October 2025)."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       20.261589,
+       44.657258
+      ],
+      [
+       20.262174,
+       44.657258
+      ],
+      [
+       20.262174,
+       44.657913
+      ],
+      [
+       20.261589,
+       44.657913
+      ],
+      [
+       20.261589,
+       44.657258
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
