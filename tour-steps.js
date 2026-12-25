@@ -28,6 +28,6 @@ var STEPS = [
   {at:'#aboutBtn', say:'Where every number comes from, and what is missing.'}
 ];
 
-function start(){ document.getElementById('intro').style.display = 'none'; Tour.start(STEPS, {seen:'baric-tour-seen', done:function(){ APP.reset(); setTimeout(function(){ dock.demo(function(){}); }, 1500); }}); }   // then the panels: how to resize them
+function start(){ document.getElementById('intro').style.display = 'none'; Tour.start(STEPS, {seen:'baric-tour-seen', done:function(){ APP.reset(); setTimeout(function(){ if(window.innerWidth <= 700){ APP.phoneDemo(); } else { dock.demo(function(){}); } }, 1500); }}); }   // then the panels: how to resize them (phones: scroll and drag)
 ['tourBtn', 'introTour', 'tourTop'].forEach(function(id){ document.getElementById(id).addEventListener('click', start); });
 })();

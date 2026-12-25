@@ -13,7 +13,7 @@
 <script src="dock.js?v=f0934e4b"></script>
 <script src="data.js?v=e2cb2d13"></script>
 <script src="tour.js?v=dee46069" defer></script>
-<script src="tour-steps.js?v=41dcb107" defer></script>
+<script src="tour-steps.js?v=59c97aee" defer></script>
 <style>
 :root{--bg:#0f1114;--fg:#eceae4;--muted:#a3a7ad;--line:#33373d;--gold:#ffb703;--red:#ff3b30;--panelH:210px;--mapH:52svh}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
@@ -3193,10 +3193,11 @@ function phoneDemo(after){
     });
   });
 }
-$('introPlay').onclick = function(){ narrUnlock(); $('intro').style.display = 'none'; phoneDemo(begin); };
+// The story starts at once, on phones too; the panel demo runs only from the App tutorial, as on desktop (Wil).
+$('introPlay').onclick = function(){ narrUnlock(); $('intro').style.display = 'none'; begin(); };
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
-window.APP = {viewer:viewer, info:function(id){ var i = E.findIndex(function(e){ return e.id === id; }); return {span:spans[i], natoS:E[i].natoS, susAt:E[i].susAt, s:s, sus:sus}; }, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
+window.APP = {phoneDemo:function(){ phoneDemo(function(){}); }, viewer:viewer, info:function(id){ var i = E.findIndex(function(e){ return e.id === id; }); return {span:spans[i], natoS:E[i].natoS, susAt:E[i].susAt, s:s, sus:sus}; }, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
   step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
   rate:function(r){ testRate = r; },
   flow:function(id){ var e = byId[id]; setPlaying(false); go(e.i); if(e.flows[0]){ pinFlow(e.flows[0]); } },
