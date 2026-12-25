@@ -2441,10 +2441,13 @@ function lookNow(){
 }
 // The point below the camera moves along the great circle while the camera climbs over the
 // middle, to at least CLIMB of the distance: the region shows on the way.
+var PLANT_KEEP_HEAD_M = 20000;
 function glideTo(v, fall){
   var a = lookNow(), path = new C.EllipsoidGeodesic(new C.Cartographic(a.lon, a.lat), C.Cartographic.fromDegrees(v.lon, v.lat));
   // Heading turns the short way round; most views face north.
-  var h1 = v.heading != null ? C.Math.toRadians(v.heading) : v === VIEWS.plant ? a.heading : 0, dh = C.Math.negativePiToPi(h1 - a.heading);
+  // The plant view keeps the heading only when already close; from far off (the plants step's west-facing pose,
+  // a war zone) it turns back to north (Wil).
+  var h1 = v.heading != null ? C.Math.toRadians(v.heading) : v === VIEWS.plant && a.range < PLANT_KEEP_HEAD_M ? a.heading : 0, dh = C.Math.negativePiToPi(h1 - a.heading);
   glide = {path:path, r0:a.range, r1:v.km * 1000, p0:a.pitch, p1:C.Math.toRadians(v.pitch), h0:a.heading, dh:dh, top:fall ? 0 : path.surfaceDistance * CLIMB, from:performance.now(), dur:fall ? FALL_S : GLIDE_S, fall:!!fall};
 }
 var spin = null;
