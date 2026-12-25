@@ -924,8 +924,7 @@ function grow(r, m){
   return out;
 }
 (D.plant || []).forEach(function(b){
-  viewer.entities.add({polygon:{hierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], grow(b.r, D.rule.strip))), [new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r.slice(0, -1))))]),
-    material:C.Color.fromCssColorString(ZONE_COL.s).withAlpha(0.3), classificationType:C.ClassificationType.TERRAIN, show:ruleShow}});
+  // The strip has no fill (Wil): its red outer line marks it, so the red footprints inside stand out.
   // Its outer edge, a solid red line: what lies inside it is in the strip.
   var edge = grow(b.r, D.rule.strip);
   viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:4,
