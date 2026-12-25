@@ -8,10 +8,10 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=89fdb57b"></script>
+<script src="i18n-sr.js?v=5c71cb47"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=12263ac4"></script>
+<script src="data.js?v=7c718017"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=41dcb107" defer></script>
 <style>
@@ -188,9 +188,9 @@ a{color:#8fc1ff}
 #card .vid.crop{aspect-ratio:8/9;overflow:hidden}   /* a vertical video pillarboxed in a 16:9 frame: show its middle only */
 #card .vid.crop iframe{width:200%;left:-50%}
 #card .pic{display:block;margin:6px 0 4px}#card .pic img{display:block;max-width:100%;height:auto;margin:0 auto;background:#111}
-#langBtn{float:right;width:max-content;justify-self:end;margin:0 0 6px 10px;padding:6px 14px 6px 11px;min-height:36px;font:700 15px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:#1a73e8;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 3px rgba(26,115,232,.45),0 2px 8px rgba(0,0,0,.4);cursor:pointer;opacity:1}
-#langBtn::before{content:'\1F310\00A0'}
-#langBtn:hover{background:#1557b0}
+#langBtn,#introLang{float:right;width:max-content;justify-self:end;margin:0 0 6px 10px;padding:6px 14px 6px 11px;min-height:36px;font:700 15px/1.2 -apple-system,'Segoe UI',Arial,sans-serif;color:#fff;background:#1a73e8;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 3px rgba(26,115,232,.45),0 2px 8px rgba(0,0,0,.4);cursor:pointer;opacity:1}
+#langBtn::before,#introLang::before{content:'\1F310\00A0'}
+#langBtn:hover,#introLang:hover{background:#1557b0}
 #card .rd{width:100%;height:420px;margin:6px 0 4px;background:#fff;border:1px solid #33373d}#card .rd iframe{width:100%;height:100%;border:0}
 #card .vlab{font-size:12px;color:#9aa0a6;margin:0 0 8px}
 #card .mi{padding:2px 4px;margin:0 -4px;border-radius:6px;transition:background .4s,box-shadow .4s}#card .hot{background:rgba(255,209,102,.16);box-shadow:0 0 0 2px #ffd166}
@@ -305,6 +305,7 @@ a{color:#8fc1ff}
 </div>
 
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introH"><div class="box">
+  <button id="introLang" type="button"></button>
   <h2 id="introH">Barič</h2>
   <p data-l><span class="big" id="introN"></span><br>people killed in explosions at the Prva Iskra plant since 1953, at least, by press and government reports.</p>
   <p>On 12 December 2026 the plant blew up: at least 20 dead, 1,772 hurt, a village emptied. It was not the first time.</p>
@@ -332,8 +333,8 @@ a{color:#8fc1ff}
   <ul>
     <li data-l><b>The record box</b> counts the years from the first year each problem is on record to the year shown. Complaints by the plant itself (storage short: raised with the defense ministry in 2014, said publicly in 2018) are kept apart from findings by inspectors (explosive over the limit: October 2025; storage, buildings and fire protection: orders of January and March 2026). No source says any of them was put right before December 2026.</li>
     <li data-l><b>The required distance</b> comes from the 1969 rulebook on safety at work in making explosives (Službeni list SFRJ 55/1969, amended 2021), still in force: <a href="https://reg.pravno-informacioni-sistem.rs/api/viewdoc?uuid=4d1ede5e-58e3-416a-a377-ee1efdae484a&amp;regactid=433093&amp;doctype=reg" target="_blank" rel="noopener">official text</a> on the Pravno-informacioni sistem, the Serbian government's legal database. It is the database's consolidated text, not a scan of the gazette; its header gives the 2021 amendment as Službeni list SFRJ 109/2021, its table notes as Službeni glasnik RS 109/2021. Its table 1b gives the distance from a building holding explosive to inhabited buildings: 1,200 m at 50 tonnes, the largest quantity it lists. Dryer T3 held about 100. Behind an earth embankment the distance may be halved. Article 30 bars any building within 100 m of the plant's outer fence. We applied 1,200 m to block A, where T3 stood (no embankment reported), and 600 m to block B (behind berms, per BIRN).</li>
-    <li data-l><b>Where it is measured from</b>: the rulebook measures between the nearest outer walls (article 13). The walls of T3 and of block B's stores are not public, so the rings start from the blocks' positions as inferred from BIRN's annotated satellite pictures. They may be off by 100 m or more, either way.</li>
-    <li data-l><b>The building count</b> uses Overture Maps footprints (release 2026-11-18, from OpenStreetMap and Microsoft's machine-mapped buildings): 2,999 outside the fence within 1.4 km. A footprint counts as inside if any corner is within the distance, so buildings on a line are counted. Each is counted once, in the first zone it falls in: the 100 m strip, then T3's 1,200 m, then block B's 600 m. Footprints include sheds and garages, so this counts buildings, not homes. Heights are Overture's where given, otherwise 8 m.</li>
+    <li data-l><b>Where it is measured from</b>: the rulebook measures between the nearest outer walls (article 13). T3's walls are not public, so its ring starts from its position as inferred from BIRN's annotated satellite pictures, and may be off by 100 m or more, either way. The 600 m line is measured from the footprints of the stores that stand inside their own earth walls: 21 buildings, 12 in block B and 9 in block A, marked by eye on satellite pictures and on Belgrade's planning portal (BIRN's Radmilo: the berms surround single buildings, not the plant).</li>
+    <li data-l><b>The building count</b> uses Overture Maps footprints (release 2026-11-18, from OpenStreetMap and Microsoft's machine-mapped buildings): 2,989 outside the fence within reach of the rules. A footprint counts as inside if any corner is within the distance, so buildings on a line are counted. Each is counted once, in the first zone it falls in: the 100 m strip, then T3's 1,200 m, then block B's 600 m. Footprints include sheds and garages, so this counts buildings, not homes. Heights are Overture's where given, otherwise 8 m.</li>
     <li data-l><b>Growth over time</b> uses GHSL, the European Commission's Global Human Settlement Layer (built-up surface, release R2023A, CC BY 4.0): an estimate, from satellite pictures, of the square meters under buildings in each 100 m square, every five years from 1975 to 2020. The 2025 and 2030 layers are projections and are not used. A square counts inside a distance if its center is; squares inside the plant are left out. At 100 m the squares are coarse next to the footprints: they show the trend, not single houses.</li>
     <li data-l><b>To check or redo it</b>: tools/build.py makes every count from the files in data/: overture_plant.csv (from tools/fetch_buildings.sql) and ghsl_built.csv (from tools/fetch_ghsl.sh, read from the copy of GHSL on AWS). PROVENANCE.md lists every source.</li>
   </ul>
@@ -376,6 +377,8 @@ translatePage(document.body);
 document.title = L(document.title);
 $('langBtn').textContent = LANG === 'sr' ? 'English' : 'Srpski';
 $('langBtn').onclick = function(){ setLang(LANG === 'sr' ? 'en' : 'sr'); };
+$('introLang').textContent = $('langBtn').textContent; $('introLang').lang = $('langBtn').lang; $('introLang').title = $('langBtn').title;   // the splash screen's own switch (Wil, 2026-12-25)
+$('introLang').onclick = $('langBtn').onclick;
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
 var QUIET = {history:true};
@@ -737,7 +740,7 @@ var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between blocks A 
 var RULE_CAM = [
   {at:siteMid, range:1900, pitch:-55, h0:0, h1:35},                                     // the strip round the fence
   {at:C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat), range:4300, pitch:-52, h0:35, h1:150},   // block A's 1,200 m
-  {at:C.Cartesian3.fromDegrees(P.plantb.lon, P.plantb.lat), range:2700, pitch:-52, h0:150, h1:250},  // block B's 600 m
+  {at:C.Cartesian3.fromDegrees(P.plantb.lon + 0.002, P.plantb.lat), range:3800, pitch:-55, h0:150, h1:250},  // the bermed stores' 600 m
   {at:siteMid, range:5600, pitch:-66, h0:250, h1:330}];                                  // all of it, today's buildings
 function ruleCam(u){
   var k = 0, t0 = 0;
@@ -883,7 +886,7 @@ function distBoxes(shown){
   return '<b>' + esc(L('Buildings standing today')) + '</b><div class="czs">' + esc(L('Counted on 2026 maps: houses, sheds and garages')) + '</div>'
     + '<div class="czs2">' + box('s', n.s, L('in the 100 m strip where no building at all is allowed'))
     + box('a', n.a, L('more within 1,200 m of dryer T3, where no homes are allowed'))
-    + box('b', n.b, L('more within 600 m of block B, behind its earth walls')) + '</div>'
+    + box('b', n.b, L('more within 600 m of a store inside earth walls')) + '</div>'
     + (shown < DIST_ZONES.length ? '' : '<p class="czend">' + esc(L('{n} buildings in all. Fines in the 1969 rulebook: none. It says the strip "must be ensured", not by whom.', {n:num(n.all)})) + '</p>');
 }
 // Two big boxes, one per zone: the share of its land under buildings that year, and the hectares.
@@ -909,12 +912,12 @@ creepBox.className = 'creepbox';
 // In the opening the colored buildings are today's, not the decade's: say so while they show.
 var ruleNote = document.createElement('div');
 ruleNote.className = 'creepbox';
-ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by the distances the 1969 rules require')) + '</span><i>' + esc(L('Red: inside the 100 m no-build strip · orange: within 1,200 m of dryer T3 (block A, built 2018) · yellow: within 600 m of block B')) + '</i>';
+ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by the distances the 1969 rules require')) + '</span><i>' + esc(L('Red: inside the 100 m no-build strip · orange: within 1,200 m of dryer T3 (block A, built 2018) · yellow: within 600 m of a store inside earth walls')) + '</i>';
 // In the 1969 step the note carries the explanation, one part at a time, in plain words.
 var RULE_SAY = [
   [L('1969: safety rules for explosives plants'), L('Rule 1: nothing may be built within 100 m of the plant\'s fence. The red line marks that 100 m. Buildings inside it turn red.')],
   [L('Rule 2: homes far from explosive'), L('Where up to 50 tonnes of explosive are kept, the most the rules list, homes must be at least 1,200 m away. The orange circle is 1,200 m around block A. Buildings inside it turn orange.')],
-  [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. Block B sits behind earth walls, so its circle is 600 m. Buildings inside it turn yellow.')],
+  [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. Some stores, in both blocks, sit inside their own earth walls, outlined in yellow; around each, 600 m. Buildings inside that line turn yellow.')],
   [L('The buildings are today\'s'), L('Mapped in 2026, and only those inside the circles. By these rules none of them should stand this close to the plant.')]];
 var ruleSaid = -1, ruleNoteHtml = null, ruleNoteAt = -1;   // ruleNoteAt: the one step after 1969 that shows the colors' note
 function ruleSay(){
@@ -999,11 +1002,25 @@ function ruleFont(k){ return new C.CallbackProperty(function(){ return ruleTalk(
 function ruleText(k, short, long){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? long() : (typeof short === 'function' ? short() : short); }, false); }
 function ruleLabelShow(k){ return new C.CallbackProperty(function(){ return (ruleNow() ? ruleTalk(k) || ruleStage() === 4 : ruleStage() >= k || creepStep()) && plantCentered(); }, false); }
 var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){ return L('1,200 m circle') + '\n' + L('around block A:') + '\n' + L('no homes allowed') + '\n' + L('inside the line'); });
-var B_TEXT = ruleText(3, L('600 m from block B (berms)'), function(){ return L('600 m circle') + '\n' + L('Behind earth walls:') + '\n' + L('half the distance.') + '\n' + L('No homes allowed') + '\n' + L('inside the line'); });
-[['planta', D.rule.m.planta, ZONE_COL.a, T3_TEXT, 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, B_TEXT, 3]].forEach(function(r){
+var B_TEXT = ruleText(3, L('600 m from the bermed stores'), function(){ return L('600 m line') + '\n' + L('Stores inside earth walls:') + '\n' + L('half the distance.') + '\n' + L('No homes allowed') + '\n' + L('inside the line'); });
+// The bermed stores (data/berms.csv): each footprint outlined in yellow from rule 3 on; the 600 m zone round them all
+// (tools/build.py berm_rings) is a dashed line, its label at its north edge, over the Sava.
+var bermShow = ruleShowAt(3);
+(D.berms || []).forEach(function(b){
+  viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], b.r)), clampToGround:true, width:4, material:C.Color.fromCssColorString(ZONE_COL.b), show:bermShow}});
+});
+(D.rule.berm || []).forEach(function(edge, n){
+  viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(ZONE_LINE.b), dashLength:16}), show:bermShow}});
+  if(n){ return; }
+  var top = edge.reduce(function(m, q){ return q[1] > m[1] ? q : m; });
+  viewer.entities.add({position:C.Cartesian3.fromDegrees(top[0], top[1]), label:{text:B_TEXT, font:ruleFont(3), fillColor:C.Color.fromCssColorString(ZONE_COL.b),
+    outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
+    verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ruleLabelShow(3)}});
+});
+[['planta', D.rule.m.planta, ZONE_COL.a, T3_TEXT, 2]].forEach(function(r){
   var ringShow = ruleShowAt(r[4]);
   viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[0] === 'planta' ? ZONE_LINE.a : ZONE_LINE.b), dashLength:16}), show:ringShow}});
-  var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
+  var south = true;   // T3's label below its ring (the headline sits above)
   viewer.entities.add({position:C.Cartesian3.fromDegrees(P[r[0]].lon, P[r[0]].lat + (south ? -1 : 1) * r[1] / 110574), label:{text:r[3], font:ruleFont(r[4]), fillColor:C.Color.fromCssColorString(r[2]),
     outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
     verticalOrigin:south ? C.VerticalOrigin.TOP : C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, south ? 6 : -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ruleLabelShow(r[4])}});
@@ -1358,7 +1375,7 @@ function labelledAll(){
 }
 // Labels set on a clear patch of map instead of beside their place: Block B's name sits on the Sava,
 // north of the compound, where buildings don't swallow it; a leader runs south to the place.
-var LABEL_AT = {plantb:{lat:44.6635, lon:20.2504}};
+var LABEL_AT = {plantb:{lat:44.6632, lon:20.2557}};
 var ROWS = [0, -1, 1, -2, 2, -3, 3, -4, 4], LAB_GAP = 3, LAB_PAD = 2, OFF_PX = 90, EDGE_PX = 8;
 // Phones: names sit nearer their places, and a label whose leader would be long is hidden instead.
 var NARROW = matchMedia('(max-width:700px)');
@@ -1784,7 +1801,7 @@ function placeOver(){
       : clLead[k] ? (byCountry ? countryText(clLead[k]) : stackText(clLead[k]))
       : byCountry ? countryText([k])
       : FIT[E[cur].id] && incAt(k).length ? plantLine(k)
-      : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
+      : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'stores inside earth walls')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
     var big = k === 'baric';   // shown only in the opening, where it is large
     var lc = labCol(clLead[k] || [k]) || '';

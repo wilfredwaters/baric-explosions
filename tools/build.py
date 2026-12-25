@@ -229,9 +229,49 @@ def footprints(plant):
 
 # The 1969 rulebook (Sl. list SFRJ 55/1969, amended 2021), table 1b: from a building holding explosive to inhabited
 # buildings, 1,200 m at its largest quantity (50 t; T3 held about 100 t), halved behind an earth embankment.
-# Block A's dryer T3: no embankment reported, 1,200 m. Block B, behind earth berms (BIRN): 600 m. Art. 30: no
-# building within 100 m of the plant's outer fence. Measured from the places' inferred positions.
-RULE_M = {'planta': 1200, 'plantb': 600}
+# Dryer T3 in block A: no embankment reported, 1,200 m from its inferred position. The buildings with their own
+# earth walls (data/berms.csv, marked by eye on satellite pictures; BIRN's Radmilo: berms round single buildings,
+# none round the plant): 600 m from each one's footprint. Art. 30: no building within 100 m of the outer fence.
+RULE_M = {'planta': 1200, 'plantb': 600}   # 'plantb': the bermed buildings' distance (key kept for the page)
+BERM_GRID_M = 8   # the 600 m zone's outline: traced on a grid this fine
+
+
+def berms():
+    # The bermed buildings' footprints: Overture's, by id; a box where Overture has none.
+    f = DATA / 'berms.csv'
+    if not f.exists():
+        return []
+    want = {r['id']: r for r in rows('berms.csv')}
+    out = []
+    for r in rows('overture_plant.csv'):
+        if r['id'] in want:
+            g = json.loads(r['g'])
+            ring = (g['coordinates'] if g['type'] == 'Polygon' else g['coordinates'][0])[0]
+            out.append({'id': r['id'], 'block': want[r['id']]['block'], 'r': [[round(x, COORD_DP), round(y, COORD_DP)] for x, y in ring]})
+    for i, r in want.items():
+        if i.startswith('manual'):
+            lon, lat = float(r['lon']), float(r['lat'])
+            dx, dy = 7 / (111320 * math.cos(math.radians(lat))), 5 / 110574
+            out.append({'id': i, 'block': r['block'], 'r': [[round(lon - dx, COORD_DP), round(lat - dy, COORD_DP)], [round(lon + dx, COORD_DP), round(lat - dy, COORD_DP)],
+                        [round(lon + dx, COORD_DP), round(lat + dy, COORD_DP)], [round(lon - dx, COORD_DP), round(lat + dy, COORD_DP)], [round(lon - dx, COORD_DP), round(lat - dy, COORD_DP)]]})
+    missing = set(want) - {b['id'] for b in out}
+    if missing:
+        fail(f'berms.csv: not in overture_plant.csv: {sorted(missing)}')
+    return out
+
+
+def berm_d(p, bm, kx, ky):
+    # Meters from point p (x, y in m) to the nearest bermed footprint (0 inside one).
+    best = 1e18
+    for b in bm:
+        q = [(x * kx, y * ky) for x, y in b['r']]
+        if inside(p[0], p[1], q):
+            return 0
+        for a, c in zip(q, q[1:]):
+            dx, dy = c[0] - a[0], c[1] - a[1]
+            t = 0 if dx == dy == 0 else max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+            best = min(best, math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy))
+    return best
 STRIP_M = 100
 
 
@@ -239,22 +279,29 @@ STRIP_GRID_M = 4   # the strip's outline: traced on a grid this fine, then simpl
 
 
 def strip_ring(plant):
+    return outline([b['r'] for b in plant], STRIP_M, STRIP_GRID_M)[0] if plant else []
+
+
+def berm_rings(bm):
+    """The 600 m zone round the bermed buildings: its outline, one ring per separate piece."""
+    return outline([b['r'] for b in bm], RULE_M['plantb'], BERM_GRID_M) if bm else []
+
+
+def outline(rings_ll, dist, grid):
     """The 100 m no-build strip's outer edge as one ring: every point within STRIP_M of either block's fence or
     inside a block, traced with marching squares on a STRIP_GRID_M grid and simplified (Wil: one polygon, no loops,
     the two blocks inside). The counts (village) use the same distance rule."""
-    if not plant:
-        return []
-    lat0 = plant[0]['r'][0][1]
+    lat0 = rings_ll[0][0][1]
     kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
     segs = []
-    for b in plant:
-        q = [(x * kx, y * ky) for x, y in b['r']]
+    for r in rings_ll:
+        q = [(x * kx, y * ky) for x, y in r]
         segs += list(zip(q, q[1:]))
-    rings = [[(x * kx, y * ky) for x, y in b['r']] for b in plant]
+    rings = [[(x * kx, y * ky) for x, y in r] for r in rings_ll]
     xs = [p[0] for s in segs for p in s]; ys = [p[1] for s in segs for p in s]
-    pad = STRIP_M + 3 * STRIP_GRID_M
+    pad = dist + 3 * grid
     x0, y0 = min(xs) - pad, min(ys) - pad
-    nx, ny = int((max(xs) + pad - x0) / STRIP_GRID_M) + 1, int((max(ys) + pad - y0) / STRIP_GRID_M) + 1
+    nx, ny = int((max(xs) + pad - x0) / grid) + 1, int((max(ys) + pad - y0) / grid) + 1
 
     def seg_d(px, py, a, b):
         (ax, ay), (bx, by) = a, b
@@ -264,11 +311,11 @@ def strip_ring(plant):
 
     near = [[False] * nx for _ in range(ny)]
     for j in range(ny):
-        py = y0 + j * STRIP_GRID_M
-        sj = [s for s in segs if min(s[0][1], s[1][1]) - STRIP_M <= py <= max(s[0][1], s[1][1]) + STRIP_M]
+        py = y0 + j * grid
+        sj = [s for s in segs if min(s[0][1], s[1][1]) - dist <= py <= max(s[0][1], s[1][1]) + dist]
         for i in range(nx):
-            px = x0 + i * STRIP_GRID_M
-            near[j][i] = any(seg_d(px, py, a, b) <= STRIP_M for a, b in sj) or any(inside(px, py, r) for r in rings)
+            px = x0 + i * grid
+            near[j][i] = any(seg_d(px, py, a, b) <= dist for a, b in sj) or any(inside(px, py, r) for r in rings)
     # Marching squares: the boundary's pieces, cell edge midpoints, joined into loops; the longest is the edge.
     nxt = {}
     def mid(i, j, e):   # e: 0 bottom, 1 right, 2 top, 3 left of cell (i, j)
@@ -287,7 +334,7 @@ def strip_ring(plant):
         while p != st and p in nxt:
             loop.append(p); p = nxt.pop(p)
         loops.append(loop)
-    ring = max(loops, key=len)
+    loops = sorted([l for l in loops if len(l) * grid > 4 * dist], key=len, reverse=True)   # drop holes' specks
 
     def dp(pts, tol):   # Douglas-Peucker
         if len(pts) < 3:
@@ -299,12 +346,15 @@ def strip_ring(plant):
             if d > dm:
                 k, dm = n, d
         return dp(pts[:k + 1], tol)[:-1] + dp(pts[k:], tol) if dm > tol else [a, b]
-    pts = [(x0 + i * STRIP_GRID_M, y0 + j * STRIP_GRID_M) for i, j in ring]
-    pts = dp(pts + [pts[0]], STRIP_GRID_M * 0.4)
-    return [[round(x / kx, 6), round(y / ky, 6)] for x, y in pts]
+    out = []
+    for ring in loops:
+        pts = [(x0 + i * grid, y0 + j * grid) for i, j in ring]
+        pts = dp(pts + [pts[0]], grid * 0.4)
+        out.append([[round(x / kx, 6), round(y / ky, 6)] for x, y in pts])
+    return out
 
 
-def village(plant, pl):
+def village(plant, pl, bm):
     """Overture footprints outside the plant within reach of the rules, each with its zone:
     's' inside the 100 m no-build strip, 'a' within T3's 1,200 m, 'b' within block B's 600 m only, '' outside both.
     A building on a line counts as inside it (any corner within the distance)."""
@@ -324,7 +374,7 @@ def village(plant, pl):
         return math.hypot(px - ax - t * dx, py - ay - t * dy)
 
     fences = [[xy(q) for q in b['r']] for b in plant]
-    centres = {k: xy([pl[k]['lon'], pl[k]['lat']]) for k in RULE_M}
+    t3 = xy([pl['planta']['lon'], pl['planta']['lat']])
     out, n = [], {'s': 0, 'a': 0, 'b': 0, 'all': 0}
     for r in rows('overture_plant.csv'):
         g = json.loads(r['g'])
@@ -335,7 +385,10 @@ def village(plant, pl):
             if any(inside(cx, cy, b['r']) for b in plant):
                 continue
             pts = [xy(q) for q in ring]
-            near = {k: min(math.hypot(p[0] - c[0], p[1] - c[1]) for p in pts) for k, c in centres.items()}
+            near = {'planta': min(math.hypot(p[0] - t3[0], p[1] - t3[1]) for p in pts)}
+            if near['planta'] > 1400 + 800:
+                continue
+            near['plantb'] = min(berm_d(p, bm, kx, ky) for p in pts)
             if min(near.values()) > 1400:
                 continue
             fence = min(seg_d(p, f[i], f[i + 1]) for p in pts for f in fences for i in range(len(f) - 1))
@@ -382,7 +435,7 @@ def wet(lon, lat, polys):
     return False
 
 
-def ghsl(plant, pl):
+def ghsl(plant, pl, bm):
     """GHSL built-up surface, 100 m cells, 1975-2020 (data/ghsl_built.csv): each cell's corners and its m2 by
     epoch; and per epoch the built-up m2 outside the plant inside T3's 1,200 m, block B's 600 m and the 100 m strip
     (a cell counts by its center)."""
@@ -414,7 +467,7 @@ def ghsl(plant, pl):
         inplant = any(inside(lon, lat, b['r']) for b in plant)
         p = (lon * kx, lat * ky)
         dA = math.hypot(p[0] - pl['planta']['lon'] * kx, p[1] - pl['planta']['lat'] * ky)
-        dB = math.hypot(p[0] - pl['plantb']['lon'] * kx, p[1] - pl['plantb']['lat'] * ky)
+        dB = berm_d(p, bm, kx, ky)
         strip = not inplant and min(seg_d(p, f[i], f[i + 1]) for f in fences for i in range(len(f) - 1)) <= STRIP_M
         inside_rule = not inplant and (dA <= RULE_M['planta'] or dB <= RULE_M['plantb'])
         for y in years:
@@ -436,7 +489,7 @@ def ghsl(plant, pl):
                 continue
             p = (lon * kx, lat * ky)
             dA = math.hypot(p[0] - pl['planta']['lon'] * kx, p[1] - pl['planta']['lat'] * ky)
-            dB = math.hypot(p[0] - pl['plantb']['lon'] * kx, p[1] - pl['plantb']['lat'] * ky)
+            dB = berm_d(p, bm, kx, ky) if dA > RULE_M['planta'] else 0
             strip = min(seg_d(p, f[i], f[i + 1]) for f in fences for i in range(len(f) - 1)) <= STRIP_M
             inside_rule = dA <= RULE_M['planta'] or dB <= RULE_M['plantb']
             if not (strip or inside_rule):
@@ -471,10 +524,11 @@ def main():
     fl = flows(pl, ev)
     plant = boundary()
     fp = footprints(plant)
-    vil, vn = village(plant, pl)
-    gh = ghsl(plant, pl)
+    bm = berms()
+    vil, vn = village(plant, pl, bm)
+    gh = ghsl(plant, pl, bm)
     narr = narration()
-    body = json.dumps({'narr': narr, 'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M, 'ring': strip_ring(plant)}, 'ghsl': gh, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
+    body = json.dumps({'narr': narr, 'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M, 'ring': strip_ring(plant), 'berm': berm_rings(bm)}, 'ghsl': gh, 'plant': plant, 'berms': bm}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     stamp_scripts()
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')

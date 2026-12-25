@@ -10,13 +10,23 @@ Where every input came from, how the output was made, and how to check it. Writt
 | `data/flows.csv` | 38 lines: route, evidence tier, war | 16 Dec 2026 | `8f5d874018b3b4846fc2d2b0a160885547ccd9abd7f8e70581d51d1d7ae5f3da` |
 | `data/places.csv` | 41 places. Countries marked by their capitals; fronts and provinces approximate (see the note column) | 16 Dec 2026 | `9044f778224107f23ddbe71106f47b2a4a0b28744256ba263d1c92b6eab1cdcb` |
 | `data/overture_plant.csv` | Overture Maps buildings, release `2026-11-18.0`, a 3 x 3 km box around the plant | 16 Dec 2026 | `fc786831ff2a2977377d0f1bcbcdc316e402ddfaa900cd836dd97ae4f9421442` |
-| `data/plant_boundary.geojson` | Plant outline, OpenStreetMap relation 23093542 (API `relation/23093542/full`) | 17 Dec 2026 | `ec7c30bc7e2d7858e191ded2fcd63b669155f6ada0a17ed4de3d8b55883e49d8` |
+| `data/plant_boundary.geojson` | Plant outline, OpenStreetMap relation 23093542, eastern ring, split along the creek into blocks A and B | 25 Dec 2026 | `53a7d2b23fa85a7f13f986827b0f412f420c97bf12fb054f4d68984f5db52624` |
+| `data/berms.csv` | 21 stores inside their own earth walls: Overture ids, marked by eye on satellite pictures | 25 Dec 2026 | `31a1945e67e59ee395746a8b3430fbfcebf7b7730720256708bf29d34ad9486b` |
 
-The plant's outline is OpenStreetMap relation 23093542, "Прва Искра" (two blocks, 16 and 41 ha; tagged
-damaged by explosion, 12 Dec 2026), © OpenStreetMap contributors, ODbL. Block names A and B follow
-Wikimedia Commons File:Map_of_Prva_iskra.svg (ImStevan, CC BY-SA 4.0). The plant's marker is at
-44.65741 N, 20.25652 E, the area-weighted center of blocks A and B together (it falls in the west half of block A). Only Overture buildings whose center lies inside the outline
-are drawn (227 of 3,526); the rest of the 3 x 3 km box is the village.
+The plant's outline is the larger, eastern ring of OpenStreetMap relation 23093542, "Прва Искра" (tagged
+damaged by explosion, 12 Dec 2026), © OpenStreetMap contributors, ODbL. Corrected 2026-12-25 after review by
+BIRN's Radmilo: the relation's western ring (16 ha) is a neighboring plant, not Prva Iskra, and dropped; the
+eastern ring (40.5 ha) holds both blocks. It is split along the creek that crosses it, traced by eye on Esri
+World Imagery: block B west of the creek (18.7 ha), block A east of it (21.8 ha). A was BIRN's Plant A
+(containers, dryer T3), so it is the east half. The plant's marker is its center, 44.65724 N, 20.25892 E. Only
+Overture buildings whose center lies inside the outline are drawn (213 of 3,526); the rest of the box is the village.
+
+Belgrade's planning portal (Direkcija za građevinsko zemljište i izgradnju Beograda, gis.beoland.com, ArcGIS
+service DKP_RGZ_UTM: the national cadastre's parcels and buildings, from the Republic Geodetic Authority; marked
+for information only) was read on 2026-12-25 for the 3.2 x 1.6 km around the plant: 987 parcels, 979 buildings.
+Not used for the map: it has 67 buildings inside the plant against Overture's 213, no parcels over block A, and no
+line between the blocks. Its parcel lines confirm the plant's western fence. Its 3D buildings cover central
+Belgrade only.
 
 ## Sources that could not be read or confirmed
 
@@ -91,7 +101,7 @@ accident, sabotage (suspected), attack (suspected) or empty (none given), as the
 ## Distance rules and the village (2026-12-24)
 
 - Rule: Pravilnik o zaštiti na radu pri izradi eksploziva i baruta i manipulisanju eksplozivima i barutima, Sl. list SFRJ 55/1969, amended 2021 (consolidated text, Pravno-informacioni sistem RS). Table 1b: outside the fence, to inhabited buildings, 1,200 m at 50,000 kg (the table's largest row); halved behind an earth embankment. Art. 13: measured between the nearest outer walls. Art. 30: outer fence at least 50 m from hazardous buildings; no construction in a 100 m strip around it. Dates (from the text's header and art. 416): signed by the Federal Council for Labor on 12 Nov 1969, published in Sl. list SFRJ 55 on 25 Dec 1969, in force on the eighth day after; the 1969 step uses the publication date.
-- Applied: 1,200 m from block A (dryer T3, about 100 t, no embankment reported), 600 m from block B (behind berms per BIRN), from the places' inferred positions, not the buildings' walls. Buildings: Overture 2026-11-18 footprints outside the plant (data/overture_plant.csv); a footprint counts if any corner is within the distance. Counts are footprints, sheds and garages included.
+- Applied: 1,200 m from dryer T3 (about 100 t, no embankment reported), from its inferred position. 600 m from each store inside its own earth walls, measured from its footprint (data/berms.csv): 21 buildings, 12 in block B and 9 in block A, marked by eye on Esri World Imagery (2026-12-25) and checked against Belgrade's planning portal imagery; one has no Overture footprint and is a 14 x 10 m box at its center. BIRN's Radmilo: berms surround single buildings, none the whole plant (this replaces a 600 m circle round all of block B). The zone's outline is traced on an 8 m grid (`tools/build.py`, `berm_rings`). Buildings: Overture 2026-11-18 footprints outside the plant (data/overture_plant.csv); a footprint counts if any corner is within the distance. Counts are footprints, sheds and garages included.
 - Record box: complaints by the plant (storage, since 2014: Odgovornost; 2018: RTV via BIRN) kept apart from inspectors' findings (October 2025: BIRN; January and March 2026 orders: Blic via B92 and Mondo).
 - Built-up land over time: GHSL GHS-BUILT-S R2023A (JRC, CC BY 4.0), 100 m, Mollweide, epochs 1975-2020 (2025 and 2030 are projections, not used). Clipped from the cloud-optimized GeoTIFFs in the AWS jrc-ghsl bucket by tools/fetch_ghsl.sh (JRC's own server was down until 4 January 2027) into data/ghsl_built.csv. A square counts inside a distance by its center. Estimates from satellite pictures; coarse at this scale.
 
