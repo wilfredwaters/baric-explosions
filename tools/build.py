@@ -449,6 +449,22 @@ def ghsl(plant, pl):
     return {'years': years, 'cells': out, 'stats': [stats[y] for y in years], 'land': land}
 
 
+def stamp_scripts():
+    """Give each local script in index.html a ?v= of its content's hash: GitHub Pages lets browsers keep a file
+    10 minutes, and a new page with an old i18n-sr.js showed English (Wil, phone)."""
+    import hashlib, re
+    page = ROOT / 'index.html'
+    if not page.exists():
+        return
+    html = page.read_text(encoding='utf-8')
+    def sub(m):
+        f = ROOT / m.group(1)
+        return m.group(0) if not f.exists() else f'<script src="{m.group(1)}?v={hashlib.md5(f.read_bytes()).hexdigest()[:8]}"'
+    new = re.sub(r'<script src="([\w./-]+\.js)(?:\?v=\w+)?"', sub, html)
+    if new != html:
+        page.write_text(new, encoding='utf-8')
+
+
 def main():
     pl = places()
     ev = events(pl)
@@ -460,6 +476,7 @@ def main():
     narr = narration()
     body = json.dumps({'narr': narr, 'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M, 'ring': strip_ring(plant)}, 'ghsl': gh, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
+    stamp_scripts()
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
     print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least; village {len(vil)} buildings, inside the rules {vn}')
     if gh:

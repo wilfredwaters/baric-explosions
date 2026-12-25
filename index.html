@@ -8,12 +8,12 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js"></script>
-<script src="i18n.js"></script>
-<script src="dock.js"></script>
-<script src="data.js"></script>
-<script src="tour.js" defer></script>
-<script src="tour-steps.js" defer></script>
+<script src="i18n-sr.js?v=89fdb57b"></script>
+<script src="i18n.js?v=4384c458"></script>
+<script src="dock.js?v=f0934e4b"></script>
+<script src="data.js?v=12263ac4"></script>
+<script src="tour.js?v=dee46069" defer></script>
+<script src="tour-steps.js?v=41dcb107" defer></script>
 <style>
 :root{--bg:#0f1114;--fg:#eceae4;--muted:#a3a7ad;--line:#33373d;--gold:#ffb703;--red:#ff3b30;--panelH:210px;--mapH:52svh}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
@@ -124,7 +124,7 @@ a{color:#8fc1ff}
 .accring{position:absolute;left:0;top:0;width:60px;height:60px;pointer-events:none;display:none}
 .accring i{position:absolute;inset:0;border:3px solid #ffb000;border-radius:50%;animation:accPulse 1.2s ease-in-out infinite}
 .accring.left b{left:auto;right:68px}
-.accring b{position:absolute;left:68px;top:18px;white-space:nowrap;font:700 14px sans-serif;color:#ffb000;background:rgba(14,15,17,.85);padding:2px 6px;border-radius:3px}
+.accring b{position:absolute;left:68px;top:50%;transform:translateY(-50%);white-space:nowrap;line-height:1.25;font:700 14px sans-serif;color:#ffb000;background:rgba(14,15,17,.85);padding:2px 6px;border-radius:3px}
 @keyframes accPulse{0%,100%{transform:scale(.75);opacity:1}50%{transform:scale(1.2);opacity:.45}}
 .accbox em{display:none}.accbox em.on{display:block}
 .accbox{border-color:#ffb000;max-width:min(520px,80%);text-align:left}
@@ -152,6 +152,7 @@ a{color:#8fc1ff}
 .record small{display:block;font:700 13px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
 .record.recmap{position:absolute;z-index:4;margin:0;box-sizing:border-box;background:rgba(10,12,15,.82);border:0;border-left:4px solid var(--red);border-top:1px solid rgba(255,255,255,.18);border-radius:0 0 4px 4px;font-size:14px;pointer-events:none;animation:none}.record.recmap small{font-size:13px}
+@media (max-width:700px){.record.recmap{font-size:12px;padding:6px 8px}.record.recmap small{font-size:11px}}
 .endvid{position:relative;margin:0 0 12px;background:rgba(10,12,15,.94);border:1px solid #3a3f45;border-left:4px solid var(--red);border-radius:6px;padding:8px 10px 6px}   /* the close: N1's report, top of the right panel, once the narration ends (Wil) */
 .endvid .endframe{position:relative;padding-top:56.25%}.endvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .endvid p{margin:6px 0 0;font:12px/1.35 sans-serif;color:#c9ccd1}.endvid a{color:#8fc1ff}
@@ -1299,7 +1300,7 @@ accBox.innerHTML = '<b>' + L('Or an industrial accident') + '</b>' + ACC_LINES.m
 var T3_AT = {lon:20.26486, lat:44.65714};
 var accShown = -1, acc = null, accRing = document.createElement('div'), accAt = C.Cartesian3.fromDegrees(T3_AT.lon, T3_AT.lat, 2);
 accRing.className = 'accring';
-accRing.innerHTML = '<i></i><b>' + esc(L('T3, the dryer (position inferred from infrared): the fire starts here')) + '</b>';
+accRing.innerHTML = '<i></i><b>' + wrap(L('T3, the dryer (position inferred from infrared): the fire starts here')) + '</b>';   // three words a line (Wil: off screen on phones)
 function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
 
 // --- HTML over the globe: the plant's toll, labels, the crosshair ----------------
@@ -1387,7 +1388,7 @@ function placeRecArrow(){
 scene.postRender.addEventListener(placeRecArrow);
 // At the story's end the record leaves the left panel for the map, centered under the summary box (Wil); phones keep it in the panel.
 function placeRecEnd(){
-  var fin = ended && lastStep() && hotEvent == null && !NARROW.matches && head.style.display !== 'none' && rec.style.display === 'block';
+  var fin = ended && lastStep() && hotEvent == null && head.style.display !== 'none' && rec.style.display === 'block';   // phones too: on the map (Wil)
   if(fin){
     if(rec.parentNode !== $('map')){ $('map').appendChild(rec); rec.classList.add('recmap'); }
     var m = $('map').getBoundingClientRect(), h = head.getBoundingClientRect();
@@ -1932,7 +1933,7 @@ var flashes = [];
 function strike(text, kind){
   var el = document.createElement('div');
   el.className = 'strike';
-  el.innerHTML = '<i></i><b>' + L('NATO strike: {d}', {d:esc(text)}) + '</b>' + (kind ? '<em>' + L('{k} shown: type not published', {k:esc(kind)}) + '</em>' : '');
+  el.innerHTML = '<i></i><b>' + L('NATO strike: {d}', {d:esc(text)}) + '</b>' + (kind ? '<em>' + wrap(L('{k} shown: type not published', {k:kind})) + '</em>' : '');
   var mp = $('map'); mp.classList.remove('quake'); void mp.offsetWidth; mp.classList.add('quake');
   over.appendChild(el);
   flashes.push(el);
@@ -1988,7 +1989,7 @@ hl.className = 'hl';
 hl.innerHTML = '<i style="background-image:url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#ff3b30" stroke-width="5"><circle cx="48" cy="48" r="30"/><path d="M48 4v24M48 68v24M4 48h24M68 48h24"/></svg>') + '\')"></i><b></b>';
 over.appendChild(hl);
 var hlKey = null;
-function pulse(k){ hlKey = k; hlAt = P[k]; hlFrom = performance.now(); hl.querySelector('b').textContent = FIT[E[cur].id] && P[k].short ? P[k].short : P[k].name; hl.querySelector('b').style.display = k === 'baric' ? 'none' : ''; }
+function pulse(k){ hlKey = k; hlAt = P[k]; hlFrom = performance.now(); hl.querySelector('b').innerHTML = wrap(FIT[E[cur].id] && P[k].short ? P[k].short : P[k].name); hl.querySelector('b').style.display = k === 'baric' ? 'none' : ''; }
 function pulsing(){ return hlAt && performance.now() - hlFrom < HL_PULSES * HL_MS; }
 function crosshair(){
   var on = pulsing();
@@ -2593,7 +2594,7 @@ function countryCount(c){
   var n = {accident:0, sabotage:0, '':0}, all = 0;
   incNow().forEach(function(x){ if(P[x.place] && P[x.place].country === c){ all++; n[x.cause === 'attack' ? 'sabotage' : (x.cause in n ? x.cause : '')]++; } });
   var NAME = {accident:['{n} accident', '{n} accidents'], sabotage:['{n} sabotage suspected', '{n} sabotage suspected'], '':['{n} cause not given', '{n} cause not given']};
-  return '<b>' + esc(c) + ' ' + all + '</b><small>' + ['accident', 'sabotage', ''].filter(function(x){ return n[x]; }).map(function(x){
+  return '<b>' + wrap(c + ' ' + all) + '</b><small>' + ['accident', 'sabotage', ''].filter(function(x){ return n[x]; }).map(function(x){
     return '<span style="color:' + CAUSE[x][0] + '">' + esc(L(NAME[x][n[x] === 1 ? 0 : 1], {n:n[x]})) + '</span>'; }).join('<br>') + '</small>';
 }
 function countryText(ks){
@@ -2693,6 +2694,20 @@ if(window.speechSynthesis){ pickSrVoice(); speechSynthesis.addEventListener('voi
 function narrLang(){ return LANG === 'sr' ? 'sr' : 'en'; }
 function narrRate(){ return Math.max(0.5, Math.min(2, speed())); }
 function narrStop(){ narrAudio.pause(); narrSpeaking = false; if(window.speechSynthesis){ speechSynthesis.cancel(); } }
+// iOS lets an audio element play from code only after one play() inside a tap. The phone demo runs before the
+// story, so the first line starts outside the tap: unlock the element in the tap itself (Wil: English stayed silent).
+var narrUnlocked = false, narrProbing = false;
+function narrUnlock(){
+  if(narrUnlocked){ return; } narrUnlocked = true;
+  if(narrAudio.src && !narrAudio.paused){ return; }   // already playing: unlocked
+  var probe = 'audio/' + narrLang() + '/' + (E[0] ? E[0].id : 'end') + '.mp3';   // a real clip, muted, paused at once
+  narrProbing = true; narrAudio.muted = true; narrAudio.src = probe;
+  var p = narrAudio.play();
+  function done(){ if(narrProbing){ narrAudio.pause(); narrAudio.muted = false; } narrProbing = false; }   // a real line started meanwhile: leave it
+  if(p && p.then){ p.then(done, function(){ if(narrProbing){ narrAudio.muted = false; narrUnlocked = false; } narrProbing = false; }); } else { done(); }
+}
+document.addEventListener('touchend', narrUnlock, {once:true, capture:true});   // any first tap unlocks it too
+document.addEventListener('click', narrUnlock, {once:true, capture:true});
 function narrPlay(i){ narrAt = i; narrSay(E[i] && E[i].id); }
 // Speak one line of the script by its id; done() once it ends (at once if there is nothing to say).
 function narrSay(id, done){
@@ -2704,7 +2719,7 @@ function narrSay(id, done){
     u.onend = u.onerror = function(){ narrSpeaking = false; if(done){ done(); } };
     narrSpeaking = true; speechSynthesis.speak(u); return;
   }
-  narrAudio.src = 'audio/' + narrLang() + '/' + id + '.mp3';
+  narrProbing = false; narrAudio.muted = false; narrAudio.src = 'audio/' + narrLang() + '/' + id + '.mp3';
   narrAudio.playbackRate = narrRate();
   if(done){ narrAudio.onended = function(){ narrAudio.onended = null; done(); }; }
   narrAudio.play().catch(function(){ if(done){ done(); } });
@@ -3061,7 +3076,7 @@ function phoneDemo(after){
     });
   });
 }
-$('introPlay').onclick = function(){ $('intro').style.display = 'none'; phoneDemo(begin); };
+$('introPlay').onclick = function(){ narrUnlock(); $('intro').style.display = 'none'; phoneDemo(begin); };
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
 window.APP = {viewer:viewer, info:function(id){ var i = E.findIndex(function(e){ return e.id === id; }); return {span:spans[i], natoS:E[i].natoS, susAt:E[i].susAt, s:s, sus:sus}; }, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
