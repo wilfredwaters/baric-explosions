@@ -150,10 +150,18 @@ a{color:#8fc1ff}
 .record{flex:none;background:rgba(255,140,26,.08);border-left:4px solid #ff8c1a;border-radius:3px;padding:7px 10px;margin:6px 0 10px;color:var(--fg,#e8e8e8);font:12px/1.35 sans-serif;display:none}
 .record small{display:block;font:700 13px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
-.record.recmap{position:absolute;z-index:4;margin:0;transform:translateX(-50%);width:max-content;max-width:min(440px,70%);background:rgba(14,15,17,.88);border:1px solid #ff8c1a;border-left-width:4px;font-size:14px;pointer-events:none}.record.recmap small{font-size:15px}   /* the end: under the summary, mid-map (Wil) */
+.record.recmap{position:absolute;z-index:4;margin:0;box-sizing:border-box;background:rgba(10,12,15,.82);border:0;border-left:4px solid var(--red);border-top:1px solid rgba(255,255,255,.18);border-radius:0 0 4px 4px;font-size:14px;pointer-events:none;animation:none}.record.recmap small{font-size:13px}
+.endvid{position:absolute;z-index:20;left:16px;bottom:16px;width:min(400px,36%);background:rgba(10,12,15,.94);border:1px solid #3a3f45;border-left:4px solid var(--red);border-radius:6px;padding:8px 10px 6px;box-shadow:0 8px 30px rgba(0,0,0,.7)}
+.endvid .endframe{position:relative;padding-top:56.25%}.endvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.endvid p{margin:6px 0 0;font:12px/1.35 sans-serif;color:#c9ccd1}.endvid a{color:#8fc1ff}
+.endvid button{position:absolute;top:-12px;right:-12px;width:28px;height:28px;border-radius:50%;border:1px solid #555;background:#111;color:#fff;font:18px/1 sans-serif;cursor:pointer}   /* the close: N1's report, playing by itself (Wil) */
+@media (max-width:700px){.endvid{left:6px;right:6px;bottom:6px;width:auto}}
+.head.joined{border-radius:4px 4px 0 0;animation:none}   /* the end: summary and record one box (Wil) */
 .record.recPulse{animation:recPulse 1.6s ease-in-out infinite}
+.record.recmap.recPulse{animation:none;box-shadow:none;border-color:var(--red);border-top-color:rgba(255,255,255,.18)}
 @keyframes recPulse{0%,100%{box-shadow:inset 0 0 0 3px #ffd400}50%{box-shadow:inset 0 0 0 3px rgba(255,212,0,.15)}}
 .recArrow{position:fixed;z-index:1200;display:none;background:#ffd400;color:#111;font:800 18px/1.2 sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;animation:recNudge .8s ease-in-out infinite}
+.recFly{position:fixed;z-index:1250;margin:0;display:block;background:rgba(14,15,17,.95);font-size:13px;pointer-events:none;transform-origin:top left;box-shadow:0 0 0 4px rgba(255,212,0,.5),0 8px 30px rgba(0,0,0,.7);transition:left .9s ease-in-out,top .9s ease-in-out,transform .9s ease-in-out}   /* the record's first showing: mid-map, then into the panel (Wil) */
 .recArrow.up{font-size:15px;animation:recNudgeUp .8s ease-in-out infinite}
 @keyframes recNudge{0%,100%{margin-left:0}50%{margin-left:-10px}}@keyframes recNudgeUp{0%,100%{margin-top:0}50%{margin-top:-6px}}
 .chart{margin:10px 0 12px;padding:8px 10px 6px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px}
@@ -259,6 +267,7 @@ a{color:#8fc1ff}
   <div id="row">
     <button id="play" type="button">&#9654; Play</button>
     <button id="restart" type="button" aria-label="Start again" title="Start again">&#8634;</button>
+    <button id="narr" type="button" aria-pressed="true">&#128266;</button>
     <button id="back" type="button" aria-label="Previous step" title="Previous step">&#9664;</button>
     <button id="next" type="button" aria-label="Next step" title="Next step">&#9654;</button>
     <span class="lbl" id="chartKey"></span>
@@ -409,7 +418,10 @@ var LANDMARKS = [
 // A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
 // below and ahead of it, then dives into the ground soon after the line lands.
 // No pause at the landing: the camera keeps going, straight down, faster and faster, like a falling munition.
-var RIDE_FAST = {israel:4};   // rides run this many times faster: Gaza's (Wil, 2026-12-24; doubled again 2026-12-25)
+var RIDE_FAST = {};   // rides run this many times faster (Gaza's ride went with its step into the wars step)
+// The wars step (Wil): one stop for every war Serbian arms reached, drawn war by war, the globe turning to each,
+// every line and its war zone's name kept on; then a view of them all.
+var WARS_ID = 'wars';
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0, FALL_S = 1.1;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
@@ -500,6 +512,7 @@ function lastShare(f){
 // Stages: lines that all end at the step's place, grouped by how far they start.
 function stagesOf(e){
   var f = D.flows.filter(function(x){ return x.event === e.id; });
+  if(e.id === WARS_ID){ var wg = [], wb = {}; f.forEach(function(x){ if(!wb[x.war]){ wb[x.war] = []; wg.push(wb[x.war]); } wb[x.war].push(x); }); return wg.length > 1 ? wg : null; }   // one stage a war, in the file's (date) order
   if(f.length < 3 || f.some(function(x){ return x.legs[x.legs.length - 1] !== e.place; })){ return null; }
   var by = f.map(function(x){ return {f:x, km:kmBetween(x.legs[0], e.place)}; }).sort(function(a, b){ return a.km - b.km; });
   var out = [[by[0]]];
@@ -512,6 +525,7 @@ function stagesOf(e){
 function stageOf(fl){ for(var n = 0; n < fl.ev.stages.length; n++){ if(fl.ev.stages[n].indexOf(fl.f) >= 0){ return n; } } return 0; }
 // The view for stage n: every line drawn so far, and the place they meet.
 function stageView(e, n){
+  if(e.id === WARS_ID){ var wk = {}; (n < e.stages.length ? [e.stages[n]] : e.stages).forEach(function(g){ g.forEach(function(f){ f.legs.forEach(function(k){ wk[k] = 1; }); }); }); return viewOfKeys(Object.keys(wk)); }   // this war's lines; past the last, all of them
   var ks = {}; ks[e.place] = 1;
   for(var m = 0; m <= n; m++){ e.stages[m].forEach(function(f){ f.legs.forEach(function(k){ ks[k] = 1; }); }); }
   return viewOfKeys(Object.keys(ks));
@@ -547,6 +561,7 @@ E.forEach(function(e){
   // Where the blasts were heard: each ring of distances holds on screen before the camera widens to the next.
   e.stageHold = (e.stages || e.split) && D.flows.filter(function(f){ return f.event === e.id; }).every(function(f){ return f.war === 'heard'; }) ? STAGE_HOLD_S : 0;
   if(e.stages){ d += (e.stages.length - 1) * stageLen(e) + e.stageHold; }
+  if(e.id === WARS_ID && e.stages){ d += stageLen(e) + 3; }   // the view of them all, held
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
   if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
   e.ride = !!(e.finish && !e.finish.close && e.dive);
@@ -742,7 +757,9 @@ var VIL_COL = '#fbfaf6', ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':V
 var ZONE_LINE = {s:'#8e0a12', a:'#b35400', b:'#9a7a00'};   // the strip's edge and the rings: darker than their buildings, so a line never reads as a row of buildings (Wil)
 var VIL_EDGE = '#1d1f22';   // on the light basemap each footprint gets this outline: yellow on pale gray is otherwise lost (Wil)
 // The distance step names one zone at a time (Wil): red, then orange, then yellow; each zone's buildings pulse and its box joins.
-var DIST_ZONES = ['s', 'a', 'b'], DIST_ZONE_S = 4, DIST_PULSE_S = 2.4, DIST_PULSES = 4;   // near white: stands out on the satellite picture
+var DIST_ZONES = ['s', 'a', 'b'], DIST_ZONE_S = 4, DIST_PULSE_S = 2.4, DIST_PULSES = 4;
+var HALO_M = 7;   // a pulsing zone: each footprint gets a ring this wide in its own color, blinking (Wil: thin black edges hid the color); after, thin black edges again
+var vilHalo = null;   // near white: stands out on the satellite picture
 // The rules come in with the 1969 step: the 100 m strip, then the 1,200 m ring, then the 600 m ring, then the
 // buildings take their zone colors. From then on they show whenever the camera is near the plant, until the GHSL
 // creep step takes over; the distance step, in 2026, gives the counts. Before 1969 the buildings stay white.
@@ -888,6 +905,14 @@ function makeVillageEdges(){
     }),
     appearance:new C.PerInstanceColorAppearance({translucent:false, flat:true})}));
 }
+function makeVillageHalo(){   // drawn under the footprints: each one grown by HALO_M, in its zone's color
+  return scene.primitives.add(new C.Primitive({
+    geometryInstances:(D.village || []).map(function(b, n){ return [b, n]; }).filter(function(x){ return x[0].z; }).map(function(x){ var b = x[0], n = x[1], g = grow(b.r, HALO_M);
+      return new C.GeometryInstance({id:'h' + n, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], g))), height:1.6}),
+        attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(ZONE_COL[b.z])), show:new C.ShowGeometryInstanceAttribute(false)}});
+    }),
+    appearance:new C.PerInstanceColorAppearance({translucent:false, closed:false, flat:true})}));
+}
 function distOn(){ return !!(E[cur] && E[cur].id === 'distance' && !ended); }
 function distU(){ return distOn() && playing ? s - spans[cur].s - GLIDE_S : 1e9; }
 function distShown(){ var u = distU(); return u < 0 ? 0 : Math.min(DIST_ZONES.length, 1 + Math.floor(u / DIST_ZONE_S)); }   // zones named so far; all when paused or elsewhere
@@ -901,7 +926,7 @@ var ZONE_AT = {s:1, a:2, b:3, '':9};
 var VIL_ON_LIGHT = '#6f7681';
 var VIL_PHONE_KM = 6;   // phones build the village only this close, and only the buildings the rules color   // on the light gray basemap white buildings vanish: gray instead
 function colorVillage(lv){
-  var shown = distShown(), pz = distPulse(), edges = !!(vilEdge && vilEdge.ready), key = lv + baseId + shown + (edges ? 'E' : '') + (pz ? pz.z + Math.round(pz.f * 12) : '');
+  var shown = distShown(), pz = distPulse(), edges = !!(vilEdge && vilEdge.ready), key = lv + baseId + shown + (edges ? 'E' : '') + (vilHalo && vilHalo.ready ? 'H' : '') + (pz ? pz.z + (pz.f > 0.35 ? 1 : 0) : '');
   if(!vil || !vil.ready || vilLit === key){ return; }
   vilLit = key;
   var plain = baseId === 'light' ? VIL_ON_LIGHT : VIL_COL, dark = C.Color.fromCssColorString(VIL_EDGE);
@@ -909,11 +934,13 @@ function colorVillage(lv){
     var a = vil.getGeometryInstanceAttributes('v' + n);
     if(!a){ return; }
     var col = C.Color.fromCssColorString(lv >= ZONE_AT[b.z] ? ZONE_COL[b.z] : plain), on = DIST_ZONES.indexOf(b.z) < shown;
-    if(pz && b.z === pz.z){ col = C.Color.lerp(col, dark, pz.f * 0.85, new C.Color()); }   // just named: it beats dark and bright
+    var beat = !!(pz && b.z === pz.z);   // just named: a thick ring in its own color blinks round it, its edge its own color too
     a.color = C.ColorGeometryInstanceAttribute.toValue(col);
     a.show = C.ShowGeometryInstanceAttribute.toValue(on);
     var e = edges && vilEdge.getGeometryInstanceAttributes('e' + n);
-    if(e){ e.show = C.ShowGeometryInstanceAttribute.toValue(on); }
+    if(e){ e.show = C.ShowGeometryInstanceAttribute.toValue(on); e.color = C.ColorGeometryInstanceAttribute.toValue(beat ? col : dark); }
+    var hh = vilHalo && vilHalo.ready && vilHalo.getGeometryInstanceAttributes('h' + n);
+    if(hh){ hh.show = C.ShowGeometryInstanceAttribute.toValue(on && beat && pz.f > 0.35); }
   });
 }
 function ringPts(p, m){
@@ -932,8 +959,8 @@ function ruleTalk(k){ return ruleNow() && ruleStage() === k; }
 function ruleFont(k){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? (NARROW.matches ? '700 17px sans-serif' : '700 26px sans-serif') : '700 13px sans-serif'; }, false); }   // phones: 17 px, or it fills the map
 function ruleText(k, short, long){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? long() : (typeof short === 'function' ? short() : short); }, false); }
 function ruleLabelShow(k){ return new C.CallbackProperty(function(){ return (ruleNow() ? ruleTalk(k) || ruleStage() === 4 : ruleStage() >= k || creepStep()) && plantCentered(); }, false); }
-var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){ return L('1,200 m circle') + '\n' + L('No homes inside') + '\n' + L('around block A'); });
-var B_TEXT = ruleText(3, L('600 m from block B (berms)'), function(){ return L('600 m circle') + '\n' + L('Behind earth walls:') + '\n' + L('half the distance') + '\n' + L('No homes inside'); });
+var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){ return L('1,200 m circle') + '\n' + L('around block A:') + '\n' + L('no homes allowed') + '\n' + L('inside the line'); });
+var B_TEXT = ruleText(3, L('600 m from block B (berms)'), function(){ return L('600 m circle') + '\n' + L('Behind earth walls:') + '\n' + L('half the distance.') + '\n' + L('No homes allowed') + '\n' + L('inside the line'); });
 [['planta', D.rule.m.planta, ZONE_COL.a, T3_TEXT, 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, B_TEXT, 3]].forEach(function(r){
   var ringShow = ruleShowAt(r[4]);
   viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[0] === 'planta' ? ZONE_LINE.a : ZONE_LINE.b), dashLength:16}), show:ringShow}});
@@ -956,13 +983,12 @@ function grow(r, m){
   });
   return out;
 }
-(D.plant || []).forEach(function(b){
+[D.rule.ring && D.rule.ring.length ? D.rule.ring : null].filter(Boolean).forEach(function(edge){
   // The strip has no fill (Wil): its red outer line marks it, so the red footprints inside stand out.
-  // Its outer edge, a solid red line: what lies inside it is in the strip.
-  var edge = grow(b.r, D.rule.strip);
+  // Its outer edge, one ring round both blocks (tools/build.py strip_ring: no loops), a solid line.
   viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:4,
     material:C.Color.fromCssColorString(ZONE_LINE.s), show:ruleShow}});
-  if(b.block === 'A'){   // the strip's label, in the 1969 step only: below block A's strip
+  {   // the strip's label, in the 1969 step only: below the strip
     var low = edge.reduce(function(m, q){ return q[1] < m[1] ? q : m; });
     viewer.entities.add({position:C.Cartesian3.fromDegrees(low[0], low[1]), label:{text:L('100 m strip') + '\n' + L('No buildings') + '\n' + L('allowed here'), font:'700 26px sans-serif',
       fillColor:C.Color.fromCssColorString(ZONE_COL.s), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true,
@@ -1282,6 +1308,7 @@ function labelledAll(){
   var ev = E[focus];
   // The plant steps: while the years play, only the newest blasts are named; after, the countries.
   if(FIT[ev.id]){ if(!off.incidents){ incNow().forEach(function(x){ if(x.place !== 'baric'){ on[x.place] = true; } }); } return on; }
+  if(ev.id === WARS_ID){ ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ on[fl.f.legs[fl.f.legs.length - 1]] = true; } }); return on; }   // only the war zones: the routes' stops would crowd them
   on[ev.place] = true;
   (ev.also || []).forEach(function(k){ on[k] = true; });
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
@@ -1296,7 +1323,7 @@ var NARROW = matchMedia('(max-width:700px)');
 // The record of breaches, year by year as the story reaches them: what the plant itself said was short, what
 // inspectors found, and the homes inside the distance the rules require. Complaints and findings kept apart.
 var RECORD = [
-  {from:2014, text:'Storage space short, by the plant’s own account', by:'plant'},
+  {from:2014, text:'Storage space inadequate, by the plant’s own account', by:'plant'},
   {from:2025, text:'Explosive over the permitted quantity, per inspectors', by:'inspectors'},
   {from:2026, text:'Storage, buildings and fire protection faulted, per inspectors (31 measures)', by:'inspectors'}];
 var rec = document.createElement('div');
@@ -1310,7 +1337,7 @@ function placeRecArrow(){
   var on = rec.style.display === 'block' && performance.now() - recArrowFrom < REC_ARROW_S * 1000;
   recArrow.style.display = on ? 'block' : 'none';
   if(!on){ return; }
-  var r = rec.getBoundingClientRect(), phone = innerWidth <= PHONE_PX;
+  var it = recArrowK != null && !NARROW.matches && rec.querySelector('[data-k="' + recArrowK + '"]'), r = (it || rec).getBoundingClientRect(), phone = innerWidth <= PHONE_PX;   // the line just added
   recArrow.classList.toggle('up', phone);
   recArrow.textContent = phone ? '▲ ' + L('The years start counting') : '◀ ' + L('The years start counting');
   if(phone){ recArrow.style.left = Math.max(8, r.right - recArrow.offsetWidth - 8) + 'px'; recArrow.style.top = (r.bottom + 4) + 'px'; }
@@ -1323,9 +1350,10 @@ function placeRecEnd(){
   if(fin){
     if(rec.parentNode !== $('map')){ $('map').appendChild(rec); rec.classList.add('recmap'); }
     var m = $('map').getBoundingClientRect(), h = head.getBoundingClientRect();
-    rec.style.left = Math.round(h.left + h.width / 2 - m.left) + 'px'; rec.style.top = Math.round(h.bottom - m.top + 8) + 'px';
+    head.classList.add('joined');
+    rec.style.width = Math.round(h.width) + 'px'; rec.style.left = Math.round(h.left - m.left) + 'px'; rec.style.top = Math.round(h.bottom - m.top) + 'px';
   } else if(rec.parentNode === $('map')){
-    rec.classList.remove('recmap'); rec.style.left = rec.style.top = '';
+    rec.classList.remove('recmap'); rec.style.left = rec.style.top = rec.style.width = ''; head.classList.remove('joined');
     $('side').insertBefore(rec, document.querySelector('#side .tabs'));
   }
 }
@@ -1333,19 +1361,50 @@ scene.postRender.addEventListener(placeRecEnd);
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
 function showRecord(){
   var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
+  Object.keys(recSeen).forEach(function(k){ if(k === 'homes' ? !dist : !on.some(function(r){ return String(RECORD.indexOf(r)) === k; })){ delete recSeen[k]; } });   // gone again (an earlier step): it flies in again next time
   if(!on.length){ rec.style.display = 'none'; rec.classList.remove('recPulse'); recShown = false; return; }
   // The first time it appears in a played story: a yellow arrow points it out, then its border pulses yellow from then on.
-  if(!recShown){ recShown = true; if(playing && !ended){ recArrowFrom = performance.now(); if(NARROW.matches){ rec.scrollIntoView({block:'nearest', behavior:'smooth'}); } } }
+  if(!recShown){ recShown = true; if(playing && !ended && NARROW.matches){ recArrowFrom = performance.now(); rec.scrollIntoView({block:'nearest', behavior:'smooth'}); } }
   rec.classList.add('recPulse');
   var key = y + ':' + dist;
   if(rec.dataset.k !== key){
     rec.dataset.k = key;
     rec.innerHTML = '<small>' + esc(L('Out of line, on the record, to {y}', {y:y})) + '</small>' + on.map(function(r){
       var n = y - r.from + 1;
-      return '<div class="' + r.by + '"><b>' + esc(L(n === 1 ? '{n} year' : '{n} years', {n:n})) + '</b> ' + esc(L(r.text)) + ' <i>' + esc(L('since {y}', {y:r.from})) + '</i></div>';
-    }).join('') + (dist ? '<div class="homes"><b>' + esc(num(D.villageN.all)) + '</b> ' + esc(L('buildings inside the distance the 1969 rules require')) + '</div>' : '');
+      return '<div data-k="' + RECORD.indexOf(r) + '" class="' + r.by + '"><b>' + esc(L(n === 1 ? '{n} year' : '{n} years', {n:n})) + '</b> ' + esc(L(r.text)) + ' <i>' + esc(L('since {y}', {y:r.from})) + '</i></div>';
+    }).join('') + (dist ? '<div data-k="homes" class="homes"><b>' + esc(num(D.villageN.all)) + '</b> ' + esc(L('buildings inside the distance the 1969 rules require to be empty land')) + '</div>' : '');
   }
   rec.style.display = 'block';
+  // Each line new to the record flies in from the middle of the map (desktop, while playing); paused or on phones it just appears.
+  Array.prototype.forEach.call(rec.querySelectorAll('[data-k]'), function(d){
+    var k = d.dataset.k;
+    if(recSeen[k]){ if(recFlying[k]){ d.style.visibility = 'hidden'; } return; }
+    recSeen[k] = true;
+    if(playing && !ended && !NARROW.matches){ flyRecord(d); }
+  });
+}
+// Desktop: a line new to the record shows large in the middle of the map for REC_MID_S, then slides into its place
+// in the left panel's stack, where the yellow arrow then points at it (Wil: so people notice each one).
+var recSeen = {}, recFlying = {}, recArrowK = null, REC_MID_S = 3, REC_SCALE = 1.6;
+function flyRecord(d){
+  var k = d.dataset.k, rr = rec.getBoundingClientRect(), m = $('map').getBoundingClientRect(), f = document.createElement('div');
+  f.className = 'record recPulse recFly';
+  f.innerHTML = '<small>' + esc(L('Out of line, on the record')) + '</small>' + d.outerHTML;
+  f.style.width = (rr.width - 14) + 'px';
+  document.body.appendChild(f);
+  var fh = f.offsetHeight;
+  f.style.left = Math.round(m.left + m.width / 2 - rr.width * REC_SCALE / 2) + 'px'; f.style.top = Math.round(m.top + m.height / 2 - fh * REC_SCALE / 2) + 'px';
+  f.style.transform = 'scale(' + REC_SCALE + ')';
+  recFlying[k] = true; d.style.visibility = 'hidden';
+  setTimeout(function(){
+    var t = (rec.querySelector('[data-k="' + k + '"]') || rec).getBoundingClientRect(), head = f.querySelector('small').offsetHeight + 3;
+    f.style.left = (rr.left) + 'px'; f.style.top = (t.top - 7 - head) + 'px'; f.style.transform = 'scale(1)'; f.style.opacity = '0.95';
+    setTimeout(function(){
+      f.remove(); delete recFlying[k];
+      var now = rec.querySelector('[data-k="' + k + '"]'); if(now){ now.style.visibility = ''; }
+      recArrowK = k; recArrowFrom = performance.now();
+    }, 950);
+  }, REC_MID_S * 1000);
 }
 // The plant's outline on screen, refreshed each frame: no label goes inside it.
 var outlineScreen = [];
@@ -1777,7 +1836,16 @@ function placeOver(){
       var lead = ROWS[n] || off ? [ws.x, ws.y, side > 0 ? b[0] + LAB_PAD : b[2] - LAB_PAD, (b[1] + b[3]) / 2] : null;
       if(fits(b, ws.x, ws.y) && clearOf(b, lead, boxes, [ws.x, ws.y])){ spot = b; row = ROWS[n]; }
     }
-    if(!spot && FIT[E[cur].id] && incAt(k).length){ spot = [x0 - LAB_PAD, ws.y - bh / 2 - LAB_PAD, x0 + bw + LAB_PAD, ws.y + bh / 2 + LAB_PAD]; row = 0; }   // no clear spot: beside its dot anyway (Wil: labels stay on)
+    var keep = (FIT[E[cur].id] && incAt(k).length) || E[cur].id === WARS_ID;
+    if(!spot && keep){   // kept-on labels: try the other side before giving up on a clear spot
+      var xl = side > 0 ? Math.max(mb[0] + EDGE_PX, ws.x - gap - bw) : Math.min(mb[1] - bw - EDGE_PX, ws.x + gap);
+      for(var n2 = 0; n2 < ROWS.length && !spot; n2++){
+        var y2 = ws.y - bh / 2 + ROWS[n2] * (bh + LAB_GAP), b2 = [xl - LAB_PAD, y2 - LAB_PAD, xl + bw + LAB_PAD, y2 + bh + LAB_PAD];
+        var ld2 = [ws.x, ws.y, xl < ws.x ? b2[2] - LAB_PAD : b2[0] + LAB_PAD, (b2[1] + b2[3]) / 2];
+        if(fits(b2, ws.x, ws.y) && clearOf(b2, ld2, boxes, [ws.x, ws.y])){ spot = b2; row = 1; side = xl < ws.x ? -1 : 1; }
+      }
+    }
+    if(!spot && keep){ spot = [x0 - LAB_PAD, ws.y - bh / 2 - LAB_PAD, x0 + bw + LAB_PAD, ws.y + bh / 2 + LAB_PAD]; row = 0; }   // no clear spot: beside its dot anyway (Wil: labels stay on)
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
     if(row || off){ leaders.push([ws.x, ws.y, side > 0 ? spot[0] + LAB_PAD : spot[2] - LAB_PAD, (spot[1] + spot[3]) / 2, labCol([k])]); }
@@ -1834,9 +1902,10 @@ scene.postRender.addEventListener(function(){
   // page when everything was built at once on the way in).
   // The plant's own buildings are not drawn (Wil: only the buildings the rules catch).
   if(feet){ feet.show = near && focus; }
-  if(near && focus && (!PHONE || h < VIL_PHONE_KM * 1000) && !vil && D.village && D.village.length){ vil = makeVillage(); vilEdge = makeVillageEdges(); vilLit = null; }
+  if(near && focus && (!PHONE || h < VIL_PHONE_KM * 1000) && !vil && D.village && D.village.length){ vil = makeVillage(); vilEdge = makeVillageEdges(); vilHalo = makeVillageHalo(); vilLit = null; }
   if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
   if(vilEdge){ vilEdge.show = !!(vil && vil.show && baseId === 'light'); }
+  if(vilHalo){ vilHalo.show = !!(vil && vil.show && distOn()); }
   if(near && creepStep() && !gh && GH){ gh = makeGhsl(); ghAt = -1; }   // only for its own step
   if(gh){ gh.show = near && focus && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
   if(gh && (h > FOOT_DROP_KM * 1000 || !creepStep())){ scene.primitives.remove(gh); gh = null; }
@@ -1854,7 +1923,7 @@ scene.postRender.addEventListener(function(){
   var noteBack = ruleStep() && near && ruleUnexplained() && plantCentered();
   if(noteBack && !ruleNow() && ruleNoteAt < 0){ ruleNoteAt = cur; }
   ruleNote.style.display = !distNow && (ruleNow() ? playing || ruleStep() : noteBack && cur === ruleNoteAt) && plantCentered() ? 'block' : 'none';
-  if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; if(vilEdge){ scene.primitives.remove(vilEdge); vilEdge = null; } }
+  if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; if(vilEdge){ scene.primitives.remove(vilEdge); vilEdge = null; } if(vilHalo){ scene.primitives.remove(vilHalo); vilHalo = null; } }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
 });
@@ -2542,14 +2611,78 @@ function stepGlide(t){
 // --- Playback ----------------------------------------------------------------------------
 
 var speed = dock.speed($('play'), 1, {demo:false});   // the panel demo only from the app tutorial (tour-steps.js), not over the opening
-function setPlaying(on){ playing = on; $('play').innerHTML = on ? '&#10074;&#10074; ' + L('Pause') : '&#9654; ' + L(pinned ? 'Back to story' : 'Play'); }
+// --- Narration -----------------------------------------------------------------------------
+// Each step's line is spoken as the step begins (data/narration.csv, voiced by tools/narrate.py); the story holds
+// at the step's end until the line is done. English: the recorded clip. Serbian: the device's own Serbian voice
+// if it has one (Edge's online voices, Android's), else the recorded clip (macOS's Croatian voice).
+var NARR = D.narr || {}, narrOn = localStorage.getItem('narr') !== 'off', narrAt = -1, narrAudio = new Audio(), narrSpeaking = false, srVoice = null;
+narrAudio.preload = 'auto';
+function pickSrVoice(){
+  var v = speechSynthesis.getVoices().filter(function(x){ return /^sr/i.test(x.lang); });
+  v.sort(function(a, b){ return (/natural|online|neural/i.test(b.name) ? 1 : 0) - (/natural|online|neural/i.test(a.name) ? 1 : 0); });
+  srVoice = v[0] || null;
+}
+if(window.speechSynthesis){ pickSrVoice(); speechSynthesis.addEventListener('voiceschanged', pickSrVoice); }
+function narrLang(){ return LANG === 'sr' ? 'sr' : 'en'; }
+function narrRate(){ return Math.max(0.5, Math.min(2, speed())); }
+function narrStop(){ narrAudio.pause(); narrSpeaking = false; if(window.speechSynthesis){ speechSynthesis.cancel(); } }
+function narrPlay(i){ narrAt = i; narrSay(E[i] && E[i].id); }
+// Speak one line of the script by its id; done() once it ends (at once if there is nothing to say).
+function narrSay(id, done){
+  narrStop(); narrAudio.onended = null;
+  var n = narrOn && id && NARR[id] && NARR[id][narrLang()];
+  if(!n){ if(done){ done(); } return; }
+  if(narrLang() === 'sr' && srVoice){
+    var u = new SpeechSynthesisUtterance(n[0]); u.voice = srVoice; u.lang = srVoice.lang; u.rate = narrRate();
+    u.onend = u.onerror = function(){ narrSpeaking = false; if(done){ done(); } };
+    narrSpeaking = true; speechSynthesis.speak(u); return;
+  }
+  narrAudio.src = 'audio/' + narrLang() + '/' + id + '.mp3';
+  narrAudio.playbackRate = narrRate();
+  if(done){ narrAudio.onended = function(){ narrAudio.onended = null; done(); }; }
+  narrAudio.play().catch(function(){ if(done){ done(); } });
+}
+// The close (Wil): when the story plays to its end, the closing line (the students' demand that the country follow
+// its laws), then, in English, N1's English report on the student movement plays by itself over the map. No Serbian
+// clip was found whose words could be checked, so Serbian ends on the spoken line alone.
+var END_VIDEO = {en:{id:'SFh8DX8CQSI', by:'N1', title:'In Serbia, students aren’t just marching: they are fighting for core principles of democracy'}};
+var endVid = null;
+function endClose(){
+  narrAt = 'end';
+  narrSay('end', function(){ if(ended && !playing){ showEndVideo(); } });
+}
+function showEndVideo(){
+  var v = END_VIDEO[narrLang()];
+  if(!v || endVid){ return; }
+  endVid = document.createElement('div');
+  endVid.className = 'endvid';
+  endVid.innerHTML = '<button type="button" aria-label="' + esc(L('Close')) + '">&times;</button><div class="endframe"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(v.title) + '"></iframe></div>'
+    + '<p>' + esc(v.by + ': ' + v.title) + ' · <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a></p>';
+  endVid.querySelector('button').onclick = hideEndVideo;
+  $('map').appendChild(endVid);
+}
+function hideEndVideo(){ if(endVid){ endVid.remove(); endVid = null; } }
+function narrBusy(){ return narrOn && narrAt === cur && (narrSpeaking || (!narrAudio.paused && !narrAudio.ended && narrAudio.src)); }
+function narrPause(on){
+  if(on){ narrAudio.pause(); if(window.speechSynthesis && narrSpeaking){ speechSynthesis.pause(); } return; }
+  if(narrAt !== cur){ return; }   // a new step: the tick starts its line
+  if(narrSpeaking){ speechSynthesis.resume(); } else if(narrOn && narrAudio.src && !narrAudio.ended && narrAudio.currentTime > 0){ narrAudio.play().catch(function(){}); }
+}
+function narrButton(){
+  var b = $('narr');
+  b.innerHTML = narrOn ? '&#128266;' : '&#128263;';
+  b.setAttribute('aria-pressed', narrOn); b.title = b.ariaLabel = L(narrOn ? 'Narration on: tap to mute' : 'Narration off: tap to hear it');
+}
+$('narr').onclick = function(){ narrOn = !narrOn; localStorage.setItem('narr', narrOn ? 'on' : 'off'); narrButton(); if(!narrOn){ narrStop(); } else if(playing){ narrPlay(cur); } };
+narrButton();
+function setPlaying(on){ playing = on; narrPause(!on); if(on){ hideEndVideo(); } $('play').innerHTML = on ? '&#10074;&#10074; ' + L('Pause') : '&#9654; ' + L(pinned ? 'Back to story' : 'Play'); }
 $('play').onclick = function(){
   if(!playing && s >= total - 0.01){ s = 0; cur = -1; }
   if(!playing && pinned){ unpin(); setFollow(true); }
   setPlaying(!playing);
   if(playing){ enter(stepAt(s), true); }
 };
-$('restart').onclick = function(){ unpin(); setFollow(true); s = 0; cur = -1; enter(0, true); setPlaying(true); };
+$('restart').onclick = function(){ narrStop(); narrAt = -1; hideEndVideo(); unpin(); setFollow(true); s = 0; cur = -1; enter(0, true); setPlaying(true); };
 $('back').onclick = function(){ setPlaying(false); go(Math.max(0, cur - 1)); };
 $('next').onclick = function(){ setPlaying(false); go(Math.min(E.length - 1, cur + 1)); };
 function refresh(){ stats(); card(); drawChart(); placeList(); }
@@ -2573,7 +2706,7 @@ function enter(i, animate){
 // Jump to a step, paused: its lines complete.
 // Paused, a step whose ends bunch together is shown close up on its ends.
 function restView(e){ return e.finish && e.finish.close ? backView(e.finish.keys, e.place) : viewOf(e); }
-function go(i){ s = spans[i].s; unpin(); enter(i, false); if(follow){ if(SPIN[E[i].id]){ startSpin(E[i]); } else { glideTo(restView(E[i])); } } }
+function go(i){ narrStop(); narrAt = -1; hideEndVideo(); s = spans[i].s; unpin(); enter(i, false); if(follow){ if(SPIN[E[i].id]){ startSpin(E[i]); } else { glideTo(restView(E[i])); } } }
 var enteredAt = 0;
 var last = performance.now(), testRate = 1;       // testRate: APP.rate() slows playback for checking
 scene.preRender.addEventListener(function(){
@@ -2582,9 +2715,13 @@ scene.preRender.addEventListener(function(){
   stepGlide(t);
   stepSpin(playing ? dt * speed() * testRate : dt);
   if(!playing){ return; }
-  s = Math.min(total, s + dt * speed() * testRate);
+  var sNext = Math.min(total, s + dt * speed() * testRate);
+  if(narrBusy() && sNext >= spans[cur].s + spans[cur].d - 0.05){ sNext = Math.max(s, spans[cur].s + spans[cur].d - 0.05); }   // the line not done: hold at the step's end
+  s = sNext;
   var i = stepAt(s);
   if(i !== cur){ enter(i, true); }
+  if(cur !== narrAt){ narrPlay(cur); }
+  if(narrAudio.playbackRate !== narrRate()){ narrAudio.playbackRate = narrRate(); }
   // This step's lines draw after the camera's turn.
   var u = s - spans[i].s, k = Math.max(0, Math.min(1, (u - GLIDE_S) / DRAW_S)), back = E[i].stages ? E[i].stages.length * stageLen(E[i]) : stageLen(E[i]);   // near lines drawn, held, then the pull back
   var k2 = Math.max(0, Math.min(1, (u - back - GLIDE_S) / (E[i].ride ? E[i].rideS : DRAW_S)));
@@ -2607,7 +2744,7 @@ scene.preRender.addEventListener(function(){
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
     // Each stage: the camera widens, then its lines draw.
-    var st = Math.min(E[i].stages.length - 1, Math.floor(u / stageLen(E[i])));
+    var st = Math.min(E[i].stages.length - (E[i].id === WARS_ID ? 0 : 1), Math.floor(u / stageLen(E[i])));
     if(st > E[i].stageAt){ E[i].stageAt = st; if(follow){ glideTo(stageView(E[i], st)); } }
     E[i].flows.forEach(function(fl){ var n = stageOf(fl), t0 = n * stageLen(E[i]) + GLIDE_S; fl.done = Math.max(0, Math.min(1, (u - t0) / DRAW_S)); });
   } else {
@@ -2678,7 +2815,7 @@ scene.preRender.addEventListener(function(){
     viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
   }
   // After the opening the plant view holds still: no circling.
-  if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; if(follow){ glideTo(VIEWS.world); } refresh(); }
+  if(s >= total){ setPlaying(false); setDone(E.length, false); ended = true; if(follow){ glideTo(VIEWS.world); } refresh(); endClose(); }
 });
 
 // --- Held buttons and keys: one steady loop per frame ------------------------------------

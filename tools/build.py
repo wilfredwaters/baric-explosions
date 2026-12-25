@@ -20,6 +20,21 @@ WARS = {'industry', 'iraniraq', 'syria', 'yemen', 'myanmar', 'ukraine', 'gaza', 
 COORD_DP = 6                 # footprint coordinates: about 10 cm
 
 
+
+def narration():
+    """The voice-over: each step's script line and its clip's length, per language (tools/narrate.py makes the clips)."""
+    f, df = ROOT / 'data' / 'narration.csv', ROOT / 'data' / 'narration_dur.csv'
+    if not f.exists():
+        return {}
+    dur = {}
+    if df.exists():
+        for r in csv.DictReader(df.open(newline='', encoding='utf-8')):
+            dur[(r['id'], r['lang'])] = float(r['s'])
+    out = {}
+    for r in csv.DictReader(f.open(newline='', encoding='utf-8')):
+        out[r['id']] = {lang: [r[lang], dur.get((r['id'], lang), 0)] for lang in ('en', 'sr') if (ROOT / 'audio' / lang / (r['id'] + '.mp3')).exists()}
+    return out
+
 def fail(msg):
     sys.exit('build.py: ' + msg)
 
@@ -220,6 +235,75 @@ RULE_M = {'planta': 1200, 'plantb': 600}
 STRIP_M = 100
 
 
+STRIP_GRID_M = 4   # the strip's outline: traced on a grid this fine, then simplified
+
+
+def strip_ring(plant):
+    """The 100 m no-build strip's outer edge as one ring: every point within STRIP_M of either block's fence or
+    inside a block, traced with marching squares on a STRIP_GRID_M grid and simplified (Wil: one polygon, no loops,
+    the two blocks inside). The counts (village) use the same distance rule."""
+    if not plant:
+        return []
+    lat0 = plant[0]['r'][0][1]
+    kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
+    segs = []
+    for b in plant:
+        q = [(x * kx, y * ky) for x, y in b['r']]
+        segs += list(zip(q, q[1:]))
+    rings = [[(x * kx, y * ky) for x, y in b['r']] for b in plant]
+    xs = [p[0] for s in segs for p in s]; ys = [p[1] for s in segs for p in s]
+    pad = STRIP_M + 3 * STRIP_GRID_M
+    x0, y0 = min(xs) - pad, min(ys) - pad
+    nx, ny = int((max(xs) + pad - x0) / STRIP_GRID_M) + 1, int((max(ys) + pad - y0) / STRIP_GRID_M) + 1
+
+    def seg_d(px, py, a, b):
+        (ax, ay), (bx, by) = a, b
+        dx, dy = bx - ax, by - ay
+        t = 0 if dx == dy == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+        return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+    near = [[False] * nx for _ in range(ny)]
+    for j in range(ny):
+        py = y0 + j * STRIP_GRID_M
+        sj = [s for s in segs if min(s[0][1], s[1][1]) - STRIP_M <= py <= max(s[0][1], s[1][1]) + STRIP_M]
+        for i in range(nx):
+            px = x0 + i * STRIP_GRID_M
+            near[j][i] = any(seg_d(px, py, a, b) <= STRIP_M for a, b in sj) or any(inside(px, py, r) for r in rings)
+    # Marching squares: the boundary's pieces, cell edge midpoints, joined into loops; the longest is the edge.
+    nxt = {}
+    def mid(i, j, e):   # e: 0 bottom, 1 right, 2 top, 3 left of cell (i, j)
+        return {0: (i + .5, j), 1: (i + 1, j + .5), 2: (i + .5, j + 1), 3: (i, j + .5)}[e]
+    TABLE = {1: [(3, 0)], 2: [(0, 1)], 3: [(3, 1)], 4: [(1, 2)], 5: [(3, 2), (1, 0)], 6: [(0, 2)], 7: [(3, 2)], 8: [(2, 3)], 9: [(2, 0)],
+             10: [(0, 3), (2, 1)], 11: [(2, 1)], 12: [(1, 3)], 13: [(1, 0)], 14: [(0, 3)]}
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            c = near[j][i] * 1 + near[j][i + 1] * 2 + near[j + 1][i + 1] * 4 + near[j + 1][i] * 8
+            for a, b in TABLE.get(c, []):
+                nxt[mid(i, j, a)] = mid(i, j, b)
+    loops = []
+    while nxt:
+        st, _ = next(iter(nxt.items()))
+        loop, p = [st], nxt.pop(st)
+        while p != st and p in nxt:
+            loop.append(p); p = nxt.pop(p)
+        loops.append(loop)
+    ring = max(loops, key=len)
+
+    def dp(pts, tol):   # Douglas-Peucker
+        if len(pts) < 3:
+            return pts
+        a, b = pts[0], pts[-1]
+        k, dm = 0, -1
+        for n in range(1, len(pts) - 1):
+            d = seg_d(pts[n][0], pts[n][1], a, b)
+            if d > dm:
+                k, dm = n, d
+        return dp(pts[:k + 1], tol)[:-1] + dp(pts[k:], tol) if dm > tol else [a, b]
+    pts = [(x0 + i * STRIP_GRID_M, y0 + j * STRIP_GRID_M) for i, j in ring]
+    pts = dp(pts + [pts[0]], STRIP_GRID_M * 0.4)
+    return [[round(x / kx, 6), round(y / ky, 6)] for x, y in pts]
+
+
 def village(plant, pl):
     """Overture footprints outside the plant within reach of the rules, each with its zone:
     's' inside the 100 m no-build strip, 'a' within T3's 1,200 m, 'b' within block B's 600 m only, '' outside both.
@@ -373,7 +457,8 @@ def main():
     fp = footprints(plant)
     vil, vn = village(plant, pl)
     gh = ghsl(plant, pl)
-    body = json.dumps({'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M}, 'ghsl': gh, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
+    narr = narration()
+    body = json.dumps({'narr': narr, 'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M, 'ring': strip_ring(plant)}, 'ghsl': gh, 'plant': plant}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')
     print(f'{len(ev)} events, {len(fl)} flows, {len(fp)} footprints, {dead} dead at least; village {len(vil)} buildings, inside the rules {vn}')
