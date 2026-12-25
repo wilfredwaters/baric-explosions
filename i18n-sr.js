@@ -37,7 +37,7 @@ window.SR = {
   "Claims": "Tvrdnje",
   "Imagery: Esri, Maxar, Earthstar Geographics": "Snimci: Esri, Maxar, Earthstar Geographics",
   "{n} killed in explosions to {y}, at least": "{n} poginulih u eksplozijama do {y}, najmanje",
-  "{b} explosions, at least {d} dead and {h} hurt. Serbian munitions reached {w} wars. Bombed by NATO in 1999. The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.": "{b} eksplozija, najmanje {d} mrtvih i {h} povređenih. Srpska municija stigla je do {w} ratova. NATO ju je bombardovao 1999. Eksplozije 2026: industrijska nesreća ili dronovi za koje američke službe okrivljuju Rusiju. Ništa od toga nije dokazano.",
+  "{b} explosions, at least {d} dead and {h} hurt since 1938. Serbian munitions reached {w} wars. Bombed by NATO in 1999. The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.": "{b} eksplozija, najmanje {d} mrtvih i {h} povređenih od 1938. Srpska municija stigla je do {w} ratova. NATO ju je bombardovao 1999. Eksplozije 2026: industrijska nesreća ili dronovi za koje američke službe okrivljuju Rusiju. Ništa od toga nije dokazano.",
   "explosives plant,<br>Barič": "fabrika eksploziva,<br>Barič",
   "per BIRN; position inferred": "prema BIRN-u; položaj procenjen",
   "NATO strike: {d}": "NATO napad: {d}",

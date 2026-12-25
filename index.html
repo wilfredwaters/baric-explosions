@@ -148,8 +148,9 @@ a{color:#8fc1ff}
 .creepbig i{font-size:12px;color:#c9ccd1;text-align:left}.creepbig .sq{display:inline-block;width:11px;height:11px;background:#ff3b30;margin-right:6px;vertical-align:-1px}
 @media (max-width:700px){.creepbox.creepbig{top:auto;bottom:6px;left:6px;width:calc(100% - 12px)}.creepbig .czs2{flex-direction:row}.creepbig b,.creepbig b.cyr{font-size:20px}.czt,.czs{font-size:12px}.czn{font-size:26px}.czend{font-size:13px}.creepbig i{font-size:10px}.czs2{gap:6px}}
 .record{flex:none;background:rgba(255,140,26,.08);border-left:4px solid #ff8c1a;border-radius:3px;padding:7px 10px;margin:6px 0 10px;color:var(--fg,#e8e8e8);font:12px/1.35 sans-serif;display:none}
-.record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
+.record small{display:block;font:700 13px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
+.record.recmap{position:absolute;z-index:4;margin:0;transform:translateX(-50%);width:max-content;max-width:min(440px,70%);background:rgba(14,15,17,.88);border:1px solid #ff8c1a;border-left-width:4px;font-size:14px;pointer-events:none}.record.recmap small{font-size:15px}   /* the end: under the summary, mid-map (Wil) */
 .record.recPulse{animation:recPulse 1.6s ease-in-out infinite}
 @keyframes recPulse{0%,100%{box-shadow:inset 0 0 0 3px #ffd400}50%{box-shadow:inset 0 0 0 3px rgba(255,212,0,.15)}}
 .recArrow{position:fixed;z-index:1200;display:none;background:#ffd400;color:#111;font:800 18px/1.2 sans-serif;padding:8px 14px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;animation:recNudge .8s ease-in-out infinite}
@@ -1316,6 +1317,19 @@ function placeRecArrow(){
   else { recArrow.style.left = (r.right + 10) + 'px'; recArrow.style.top = (r.top + r.height / 2 - recArrow.offsetHeight / 2) + 'px'; }
 }
 scene.postRender.addEventListener(placeRecArrow);
+// At the story's end the record leaves the left panel for the map, centered under the summary box (Wil); phones keep it in the panel.
+function placeRecEnd(){
+  var fin = ended && lastStep() && hotEvent == null && !NARROW.matches && head.style.display !== 'none' && rec.style.display === 'block';
+  if(fin){
+    if(rec.parentNode !== $('map')){ $('map').appendChild(rec); rec.classList.add('recmap'); }
+    var m = $('map').getBoundingClientRect(), h = head.getBoundingClientRect();
+    rec.style.left = Math.round(h.left + h.width / 2 - m.left) + 'px'; rec.style.top = Math.round(h.bottom - m.top + 8) + 'px';
+  } else if(rec.parentNode === $('map')){
+    rec.classList.remove('recmap'); rec.style.left = rec.style.top = '';
+    $('side').insertBefore(rec, document.querySelector('#side .tabs'));
+  }
+}
+scene.postRender.addEventListener(placeRecEnd);
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
 function showRecord(){
   var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
@@ -1489,7 +1503,7 @@ var ended = true;
 function summary(){
   var wars = {};
   flows.forEach(function(fl){ if(['injured', 'evacuated', 'heard', 'industry', 'nato'].indexOf(fl.f.war) < 0){ wars[fl.f.war] = 1; } });
-  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + L('{b} explosions, at least {d} dead and {h} hurt. Serbian munitions reached {w} wars. Bombed by NATO in 1999. The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.',
+  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + L('{b} explosions, at least {d} dead and {h} hurt since 1938. Serbian munitions reached {w} wars. Bombed by NATO in 1999. The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.',
     {b:blasts(E.length - 1).length, d:num(deadTo(E.length - 1)), h:num(hurtTo(E.length - 1)), w:Object.keys(wars).length});
 }
 function placeHead(boxes, r){
