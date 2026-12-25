@@ -151,11 +151,12 @@ a{color:#8fc1ff}
 .record small{display:block;font:700 13px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
 .record.recmap{position:absolute;z-index:4;margin:0;box-sizing:border-box;background:rgba(10,12,15,.82);border:0;border-left:4px solid var(--red);border-top:1px solid rgba(255,255,255,.18);border-radius:0 0 4px 4px;font-size:14px;pointer-events:none;animation:none}.record.recmap small{font-size:13px}
-.endvid{position:absolute;z-index:20;left:16px;bottom:16px;width:min(400px,36%);background:rgba(10,12,15,.94);border:1px solid #3a3f45;border-left:4px solid var(--red);border-radius:6px;padding:8px 10px 6px;box-shadow:0 8px 30px rgba(0,0,0,.7)}
+.endvid{position:relative;margin:0 0 12px;background:rgba(10,12,15,.94);border:1px solid #3a3f45;border-left:4px solid var(--red);border-radius:6px;padding:8px 10px 6px}   /* the close: N1's report, top of the right panel, once the narration ends (Wil) */
 .endvid .endframe{position:relative;padding-top:56.25%}.endvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .endvid p{margin:6px 0 0;font:12px/1.35 sans-serif;color:#c9ccd1}.endvid a{color:#8fc1ff}
-.endvid button{position:absolute;top:-12px;right:-12px;width:28px;height:28px;border-radius:50%;border:1px solid #555;background:#111;color:#fff;font:18px/1 sans-serif;cursor:pointer}   /* the close: N1's report, playing by itself (Wil) */
-@media (max-width:700px){.endvid{left:6px;right:6px;bottom:6px;width:auto}}
+.endvid .endx{position:absolute;top:4px;right:4px;z-index:2;width:26px;height:26px;border-radius:50%;border:1px solid #555;background:#111;color:#fff;font:17px/1 sans-serif;cursor:pointer}
+.endvid .endsnd{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;padding:7px 14px;border-radius:18px;border:0;background:var(--red);color:#fff;font:600 14px sans-serif;cursor:pointer}
+.steplist{margin:4px 0 8px;padding-left:1.4em}.stephd{font:700 13px sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffb000;margin:10px 0 4px}.steplist li{margin:0 0 7px}.steplist li b{display:block;color:#fff}
 .head.joined{border-radius:4px 4px 0 0;animation:none}   /* the end: summary and record one box (Wil) */
 .record.recPulse{animation:recPulse 1.6s ease-in-out infinite}
 .record.recmap.recPulse{animation:none;box-shadow:none;border-color:var(--red);border-top-color:rgba(255,255,255,.18)}
@@ -423,6 +424,7 @@ var RIDE_FAST = {};   // rides run this many times faster (Gaza's ride went with
 // every line and its war zone's name kept on; then a view of them all.
 var WARS_ID = 'wars';
 var NARR_PAD_S = 0.8;   // a step's least length: its narration plus this
+function narrLen(id){ var n = localStorage.getItem('narr') !== 'off' && D.narr && D.narr[id] && D.narr[id][LANG === 'sr' ? 'sr' : 'en']; return n ? n[1] : 0; }
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0, FALL_S = 1.1;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
@@ -480,6 +482,21 @@ var KIND = {blast:[L('Explosion'), RED], attack:[L('NATO strike'), '#ffffff'], w
   fire:[L('Fire at another site'), '#ffb000']};
 
 function $(id){ return document.getElementById(id); }
+// A step's text: plain, or in parts split by ' ¶ ', where a part starting '# ' is a numbered item whose words up to
+// the first ': ' are its heading (the wars step, Wil: no wall of text).
+function richText(t){
+  if(String(t).indexOf(' ¶ ') < 0){ return '<p>' + esc(t) + '</p>'; }
+  var out = '', list = '', tag = '';
+  function close(){ if(list){ out += '<' + tag + ' class="steplist">' + list + '</' + tag + '>'; list = ''; } }
+  t.split(' ¶ ').forEach(function(part){
+    var m = /^([#*]) /.exec(part);   // '# ' a numbered item, '* ' a bullet; words up to the first ': ' its heading
+    if(m){ var want = m[1] === '#' ? 'ol' : 'ul'; if(tag !== want){ close(); tag = want; }
+      var b = part.slice(2), i = b.indexOf(': '); list += '<li>' + (i > 0 ? '<b>' + esc(b.slice(0, i)) + '</b> ' + esc(b.slice(i + 2)) : esc(b)) + '</li>'; }
+    else { close(); out += /^## /.test(part) ? '<h3 class="stephd">' + esc(part.slice(3)) + '</h3>' : '<p>' + esc(part) + '</p>'; }
+  });
+  close();
+  return out;
+}
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 // Labels and tags wrap after WRAP_WORDS words: short lines read at a glance.
 var WRAP_WORDS = 3;
@@ -562,7 +579,11 @@ E.forEach(function(e){
   // Where the blasts were heard: each ring of distances holds on screen before the camera widens to the next.
   e.stageHold = (e.stages || e.split) && D.flows.filter(function(f){ return f.event === e.id; }).every(function(f){ return f.war === 'heard'; }) ? STAGE_HOLD_S : 0;
   if(e.stages){ d += (e.stages.length - 1) * stageLen(e) + e.stageHold; }
-  if(e.id === WARS_ID && e.stages){ d += stageLen(e) + 3; }   // the view of them all, held
+  if(e.id === WARS_ID && e.stages){   // each war lasts at least its spoken line (Wil: narration with its lines); then the view of them all, held
+    e.stageT = []; var wt = 0;
+    e.stages.forEach(function(g){ e.stageT.push(wt); wt += Math.max(stageLen(e), narrLen('wars.' + g[0].war) + NARR_PAD_S); });
+    e.stageEnd = wt; d = Math.max(d, wt + stageLen(e) + 3);
+  }
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
   if(e.dive){ dived[e.place] = true; d += GLIDE_S + DIVE_HOLD_S; }
   e.ride = !!(e.finish && !e.finish.close && e.dive);
@@ -583,7 +604,11 @@ E.forEach(function(e){
   if(e.id === 'distance'){ d = Math.max(d, GLIDE_S + 3 * 4 + 6); }   // the three zones (DIST_ZONES), DIST_ZONE_S each, one by one, then time to read
   if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.8 + 12); }   // every epoch (GH_EPOCH_S), then the summary (GH_END_S)
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
-    e.natoS = SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + SUS_PART_S; d = Math.max(d, e.accAt + SUS_PART_S + 1.5);
+    // Narration on: the drones part lasts at least its line; the accident's four points each appear as their line starts (Wil).
+    e.natoS = Math.max(SUS_PART_S, narrLen(e.id) + NARR_PAD_S); e.susAt = GLIDE_S; e.accAt = e.susAt + e.natoS;
+    e.accPts = []; var at0 = 0;
+    for(var an = 0; an < 4; an++){ e.accPts.push(at0); at0 += Math.max(SUS_PART_S * 0.2, narrLen(e.id + '.acc' + an) + 0.4); }
+    e.accLen = Math.max(SUS_PART_S, at0 + 1.5); d = Math.max(d, e.accAt + e.accLen + 1.5);
   }
   // The tour: after the step's own time, each pin and satellite picture in turn, in the map banner.
   var pinned = e.media.filter(function(m){ return m.at; });   // the tour steps through the card's own buttons: show the pins, then pin by pin; or the satellite pictures
@@ -1263,7 +1288,7 @@ var accBox = document.createElement('div'), ACC_LINES = [
 accBox.className = 'susbox accbox';
 accBox.innerHTML = '<b>' + L('Or an industrial accident') + '</b>' + ACC_LINES.map(function(t){ return '<em>' + esc(t) + '</em>'; }).join('')
   + '<span>' + L('Explanation 2 of 2. Neither is proven') + '</span>';
-var acc = null, accRing = document.createElement('div'), accAt = C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat, 2);
+var accShown = -1, acc = null, accRing = document.createElement('div'), accAt = C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat, 2);
 accRing.className = 'accring';
 accRing.innerHTML = '<i></i><b>' + esc(L('T3, the dryer (position inferred): the fire starts here')) + '</b>';
 function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
@@ -1328,9 +1353,11 @@ var NARROW = matchMedia('(max-width:700px)');
 // The record of breaches, year by year as the story reaches them: what the plant itself said was short, what
 // inspectors found, and the homes inside the distance the rules require. Complaints and findings kept apart.
 var RECORD = [
-  {from:2014, text:'Storage space inadequate, by the plant’s own account', by:'plant'},
-  {from:2025, text:'Explosive over the permitted quantity, per inspectors', by:'inspectors'},
-  {from:2026, text:'Storage, buildings and fire protection faulted, per inspectors (31 measures)', by:'inspectors'}];
+  {from:2014, at:'storage2014', text:'Storage space inadequate, by the plant’s own account', by:'plant'},
+  {from:2025, at:'inspect', text:'Explosive over the permitted quantity, per inspectors', by:'inspectors'},
+  {from:2026, at:'orders', text:'Storage, buildings and fire protection faulted, per inspectors (31 measures)', by:'inspectors'}];
+// Each line joins at the step that reports it (at), not at the turn of its year (Wil: the 2025 line came in at the May 2025 step, before the inspection).
+function recOn(r){ return ended || E.some(function(e){ return e.id === r.at && e.i <= cur; }); }
 var rec = document.createElement('div');
 rec.className = 'record';
 $('side').insertBefore(rec, document.querySelector('#side .tabs'));   // the left panel, under the title, above the legend tabs: off the map, where it is read
@@ -1365,7 +1392,7 @@ function placeRecEnd(){
 scene.postRender.addEventListener(placeRecEnd);
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
 function showRecord(){
-  var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from; }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
+  var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from && recOn(r); }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
   Object.keys(recSeen).forEach(function(k){ if(k === 'homes' ? !dist : !on.some(function(r){ return String(RECORD.indexOf(r)) === k; })){ delete recSeen[k]; } });   // gone again (an earlier step): it flies in again next time
   if(!on.length){ rec.style.display = 'none'; rec.classList.remove('recPulse'); recShown = false; return; }
   // The first time it appears in a played story: a yellow arrow points it out, then its border pulses yellow from then on.
@@ -1869,7 +1896,7 @@ function placeSus(mb){
     if(rq){ accRing.style.transform = 'translate(' + Math.round(rq.x - 30) + 'px,' + Math.round(rq.y - 30) + 'px)'; }
     accBox.style.display = 'block';
     accBox.style.left = Math.round((mb[0] + mb[1]) / 2) + 'px';
-    Array.prototype.forEach.call(accBox.querySelectorAll('em'), function(el, n){ el.classList.toggle('on', acc >= n * 0.2); });
+    Array.prototype.forEach.call(accBox.querySelectorAll('em'), function(el, n){ el.classList.toggle('on', n <= accShown); });
   }
   if(sus == null){ susQ.style.display = susBox.style.display = 'none'; return; }
   if(!susQ.parentNode){ over.appendChild(susQ); over.appendChild(susBox); }
@@ -2202,11 +2229,13 @@ CHARTS.excess = function(){
 };
 var CHART_AT = {inspect:'tonnes', orders:'tonnes', permit:'excess', risk2019:'forecast', exports:'exports', creep:'creep'};
 function chartFor(e){ return CHART_AT[e.id] && CHARTS[CHART_AT[e.id]] ? CHARTS[CHART_AT[e.id]]() : ''; }
+var cardAt = -1;
 function card(){
   var e = E[cur], k = KIND[e.kind];
+  if(cardAt !== cur){ cardAt = cur; var sc = $('card').closest('.tab'); if(sc){ sc.scrollTo({top:0}); } }   // a new step's card starts at its top (Wil: the last step's video tour left it scrolled down)
   if(cur !== satStep){ satStep = cur; satPick = sats(e).length ? 0 : -1; }
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
-    + '<p>' + esc(e.text) + '</p>'
+    + richText(e.text)
     + chartFor(e)
     + satButtons(e)
     + roughNote(e)
@@ -2345,7 +2374,7 @@ function stepsAt(k){ return E.filter(function(e){ return e.i <= cur && (e.place 
 function stepHtml(e, mark){
   var k = KIND[e.kind];
   return '<div class="it' + (mark ? ' on' : '') + '" style="border-color:' + (e.kind === 'flow' && e.flows[0] ? e.flows[0].hue : k[1]) + '"><b>' + esc(e.title) + '</b> <span class="lbl">' + esc(when(e)) + ' · ' + esc(k[0]) + '</span>'
-    + '<p>' + esc(e.text) + '</p><p class="lbl">' + e.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '</p></div>';
+    + richText(e.text) + '<p class="lbl">' + e.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '</p></div>';
 }
 function incHtml(x){
   var toll = [x.dead ? L('{n} killed', {n:x.dead}) : '', x.injured ? L('{n} hurt', {n:num(x.injured)}) : ''].filter(Boolean).join(', ');
@@ -2661,12 +2690,29 @@ function showEndVideo(){
   if(!v || endVid){ return; }
   endVid = document.createElement('div');
   endVid.className = 'endvid';
-  endVid.innerHTML = '<button type="button" aria-label="' + esc(L('Close')) + '">&times;</button><div class="endframe"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(v.title) + '"></iframe></div>'
+  endVid.innerHTML = '<button type="button" class="endx" aria-label="' + esc(L('Close')) + '">&times;</button><div class="endframe"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(v.title) + '"></iframe></div>'
     + '<p>' + esc(v.by + ': ' + v.title) + ' · <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a></p>';
-  endVid.querySelector('button').onclick = hideEndVideo;
-  $('map').appendChild(endVid);
+  endVid.querySelector('.endx').onclick = hideEndVideo;
+  // Browsers start a video muted when no tap started it: ask the player to unmute, and offer a tap if it stays muted (Wil).
+  var fr = endVid.querySelector('iframe'), snd = document.createElement('button');
+  snd.type = 'button'; snd.className = 'endsnd'; snd.textContent = '🔊 ' + L('Tap for sound');
+  function yt(f){ try{ fr.contentWindow.postMessage(JSON.stringify({event:'command', func:f, args:[]}), '*'); }catch(err){} }
+  function unmute(){ yt('unMute'); yt('playVideo'); }
+  snd.onclick = function(){ unmute(); snd.remove(); };
+  endVid.querySelector('.endframe').appendChild(snd);
+  fr.addEventListener('load', function(){
+    try{ fr.contentWindow.postMessage(JSON.stringify({event:'listening'}), '*'); }catch(err){}
+    var n = 0, t = setInterval(function(){ unmute(); if(++n > 8){ clearInterval(t); } }, 500);
+  });
+  endVid.ytMsg = function(ev){
+    if(!/youtube/.test(ev.origin) || ev.source !== fr.contentWindow){ return; }
+    var m; try{ m = JSON.parse(ev.data); }catch(err){ return; }
+    if(m && m.info && m.info.muted === false && snd.parentNode){ snd.remove(); }
+  };
+  window.addEventListener('message', endVid.ytMsg);
+  var tab = $('card').closest('.tab'); $('card').parentNode.insertBefore(endVid, $('card')); tab.scrollTo({top:0});
 }
-function hideEndVideo(){ if(endVid){ endVid.remove(); endVid = null; } }
+function hideEndVideo(){ if(endVid){ window.removeEventListener('message', endVid.ytMsg); endVid.remove(); endVid = null; } }
 function narrBusy(){ return narrOn && narrAt === cur && (narrSpeaking || (!narrAudio.paused && !narrAudio.ended && narrAudio.src)); }
 function narrPause(on){
   if(on){ narrAudio.pause(); if(window.speechSynthesis && narrSpeaking){ speechSynthesis.pause(); } return; }
@@ -2698,7 +2744,7 @@ function enter(i, animate){
   ended = false;
   run = null;
   if(i !== was){ enteredAt = performance.now(); }
-  if(E[i]){ E[i].tourN = -1; E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; }
+  if(E[i]){ E[i].tourN = -1; E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; E[i].said = -1; E[i].accSaid = -1; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
@@ -2741,17 +2787,21 @@ scene.preRender.addEventListener(function(){
       glideTo({lon:C.Math.toDegrees(sc.longitude), lat:C.Math.toDegrees(sc.latitude), km:SUS_VIEW.km, pitch:SUS_VIEW.pitch, heading:SUS_VIEW.heading}); }
   } else { sus = null; }
   if(E[i].accAt != null){
-    var af = (u - E[i].accAt) / SUS_PART_S;
+    var af = (u - E[i].accAt) / E[i].accLen;
     acc = af >= 0 && af < 1 ? af : null;
+    if(acc != null){ var pn = E[i].accPts.filter(function(t){ return t <= u - E[i].accAt; }).length - 1; accShown = pn; if(pn >= 0 && E[i].accSaid !== pn){ E[i].accSaid = pn; narrAt = i; narrSay(E[i].id + '.acc' + pn); } }
     if(acc != null && !E[i].accClosed){ E[i].accClosed = true; pulse('planta'); if(follow){ glideTo({lon:P.planta.lon, lat:P.planta.lat, km:ACC_VIEW.km, pitch:ACC_VIEW.pitch, heading:ACC_VIEW.heading}); } }
   } else { acc = null; }
   if(E[i].tourAt != null && u >= E[i].tourAt){ var tn = tourAt(E[i], u - E[i].tourAt); if(tn !== E[i].tourN){ E[i].tourN = tn; tourShow(E[i], tn); } }
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
     // Each stage: the camera widens, then its lines draw.
-    var st = Math.min(E[i].stages.length - (E[i].id === WARS_ID ? 0 : 1), Math.floor(u / stageLen(E[i])));
+    var ST = E[i].stageT, st;
+    if(ST){ st = u >= E[i].stageEnd ? ST.length : ST.filter(function(t){ return t <= u; }).length - 1; }
+    else { st = Math.min(E[i].stages.length - 1, Math.floor(u / stageLen(E[i]))); }
     if(st > E[i].stageAt){ E[i].stageAt = st; if(follow){ glideTo(stageView(E[i], st)); } }
-    E[i].flows.forEach(function(fl){ var n = stageOf(fl), t0 = n * stageLen(E[i]) + GLIDE_S; fl.done = Math.max(0, Math.min(1, (u - t0) / DRAW_S)); });
+    if(ST && st < ST.length && E[i].said !== st && st >= 0){ E[i].said = st; narrAt = i; narrSay('wars.' + E[i].stages[st][0].war); }   // this war's line as its lines draw
+    E[i].flows.forEach(function(fl){ var n = stageOf(fl), t0 = (ST ? ST[n] : n * stageLen(E[i])) + GLIDE_S; fl.done = Math.max(0, Math.min(1, (u - t0) / DRAW_S)); });
   } else {
     E[i].flows.forEach(function(fl){ fl.done = fl.late ? k2 : fl.cut < 1 ? (u < GLIDE_S + DRAW_S ? k * fl.cut : fl.cut + (1 - fl.cut) * k2) : k; });
   }

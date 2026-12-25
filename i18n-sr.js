@@ -76,6 +76,7 @@ window.SR = {
   "Narration off: tap to hear it": "Naracija isključena: dodirnite da je čujete",
   "Out of line, on the record": "Kršenja propisa u zapisniku",
   "Close": "Zatvori",
+  "Tap for sound": "Dodirnite za zvuk",
   "No homes allowed": "Kuće nisu dozvoljene",
   "no homes allowed": "kuće nisu dozvoljene",
   "inside the line": "unutar linije",
