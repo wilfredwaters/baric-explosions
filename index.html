@@ -159,6 +159,7 @@ a{color:#8fc1ff}
 .toll i{position:absolute;inset:0;border-radius:50%;background:rgba(255,59,48,.55);border:2px solid #ff3b30;box-shadow:0 0 0 1.5px #000;box-sizing:border-box}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 40px sans-serif;color:#fff;text-shadow:0 0 3px #000}
 .toll s{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;white-space:nowrap;text-decoration:none;font:700 40px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}   /* counter and caption 40 px (Wil, 2026-12-25) */
+@media (max-width:700px){.toll b{font-size:15px}.toll s{font-size:12px}}   /* phones: too big there */
 .hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
 .hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
@@ -1241,7 +1242,8 @@ function labelledAll(){
   // At the end, once the story is over: the plant and every war zone, the story's two ends.
   if(ended && lastStep() && hotEvent == null){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'war' && reached(k)){ on[k] = true; } }); return on; }
   // The opening: landmarks named while the camera height suits them.
-  if(inIntro(cur)){ var hgt = viewer.camera.positionCartographic.height; Object.keys(P).forEach(function(k){ if(P[k].kind === 'landmark' && hgt >= P[k].lo && hgt <= P[k].hi){ on[k] = true; } }); }
+  if(inIntro(cur) && s < introArrive()){ var hgt = viewer.camera.positionCartographic.height;   // only while zooming in: gone once the camera arrives (Wil)
+    Object.keys(P).forEach(function(k){ if(P[k].kind === 'landmark' && hgt >= P[k].lo && hgt <= P[k].hi){ on[k] = true; } }); }
   // Close to the plant: its two parts, as BIRN describes them.
   if(viewer.camera.positionCartographic.height < SITE_M){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'site'){ on[k] = true; } }); }
   var ev = E[focus];
@@ -1440,7 +1442,7 @@ function drawLeaders(lines){
   cx.clearRect(0, 0, W, H);
   lines.forEach(function(l){
     cx.beginPath(); cx.moveTo(l[0], l[1]); cx.lineTo(l[2], l[3]);
-    var big = inIntro(cur), lw = big ? 2.5 * LM_SCALE : 2.5;   // the fly-in: leaders as thick as its names are large, a thin halo
+    var big = inIntro(cur) && !NARROW.matches, lw = big ? 2.5 * LM_SCALE : 2.5;   // the fly-in: leaders as thick as its names are large, a thin halo
     cx.strokeStyle = '#000'; cx.lineWidth = big ? lw + 2 * LM_HALO : 5; cx.stroke();
     cx.strokeStyle = l[4] || '#fff'; cx.lineWidth = lw; cx.stroke();   // a plant's leader wears its cause's color
   });
@@ -1560,7 +1562,7 @@ function placeOver(){
   }
   // The plant's circle: area grows with the dead so far.
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
-  var r = Math.max(TOLL_FIT_PX, (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink);   // never smaller than its 40 px number
+  var r = Math.max(NARROW.matches ? 0 : TOLL_FIT_PX, (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink);   // never smaller than its 40 px number
   if(w && seen(plantAt) && !off.blasts && blasts(cur).length){
     toll.style.display = 'block';
     toll.style.width = toll.style.height = 2 * r + 'px';
@@ -1624,7 +1626,7 @@ function placeOver(){
     var big = k === 'baric';   // shown only in the opening, where it is large
     var lc = labCol(clLead[k] || [k]) || '';
     if(el.style.color !== lc){ el.style.color = lc; }
-    var lmBig = p.kind === 'landmark' && inIntro(cur);   // the fly-in's region, city and river names: LM_SCALE times the size
+    var lmBig = p.kind === 'landmark' && inIntro(cur) && !NARROW.matches;   // phones: normal size   // the fly-in's region, city and river names: LM_SCALE times the size
     if(el.dataset.t !== txt || el.now !== now || el.big !== big || el.lmBig !== lmBig){ el.innerHTML = txt; el.dataset.t = txt; el.classList.toggle('now', now); el.classList.toggle('big', big); el.classList.toggle('lmbig', lmBig); el.now = now; el.big = big; el.lmBig = lmBig; el.size = null; }
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
@@ -1680,7 +1682,20 @@ function placeOver(){
       }
     }
     // Close to the plant its names stand well off it, on the side away from it, joined by leaders.
-    var off = close && (k === 'baric' || p.kind === 'site' || (p.kind === 'landmark' && !lmBig));   // the fly-in's big names sit right by their place
+    if(lmBig){   // the fly-in's big names: centered over their place, else under it; the leader meets the middle of the text's bottom (top) edge
+      var lgap = 26, lb = null, lup = true;
+      [[-1, 0], [1, 0], [-1, -60], [-1, 60], [1, -60], [1, 60], [-1, -140], [-1, 140]].some(function(o){
+        var lx = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, ws.x - bw / 2 + o[1])), ly = o[0] < 0 ? ws.y - lgap - bh : ws.y + lgap;
+        var bb = [lx - LAB_PAD, ly - LAB_PAD, lx + bw + LAB_PAD, ly + bh + LAB_PAD], ld = [ws.x, ws.y, lx + bw / 2, o[0] < 0 ? ly + bh : ly];
+        if(fits(bb, ws.x, ws.y) && clearOf(bb, ld, boxes, [ws.x, ws.y])){ lb = bb; lup = o[0] < 0; return true; }
+      });
+      if(!lb){ el.style.display = 'none'; return; }
+      boxes.push(lb);
+      leaders.push([ws.x, ws.y, (lb[0] + lb[2]) / 2, lup ? lb[3] - LAB_PAD : lb[1] + LAB_PAD]);
+      el.style.transform = 'translate(' + Math.round(lb[0] + LAB_PAD) + 'px,' + Math.round(lb[1] + LAB_PAD) + 'px)';
+      return;
+    }
+    var off = close && (k === 'baric' || p.kind === 'site' || p.kind === 'landmark');   // the fly-in's big names sit right by their place
     var side = !off || k === 'baric' || !w || ws.x >= w.x ? 1 : -1;
     // A line ends here: the name sits close on the west, clear of it, unless the line comes in mostly from the west.
     var west = !off && k !== 'baric' && E[cur].flows.some(function(fl){
@@ -1690,7 +1705,6 @@ function placeOver(){
     });
     if(west){ side = -1; }
     var x0 = off ? (side > 0 ? ws.x + gap + offPx() : ws.x - gap - offPx() - bw) : west ? ws.x - gap - bw : ws.x + gap;
-    if(lmBig && x0 + bw > mb[1] - EDGE_PX){ x0 = ws.x - gap - bw; side = -1; }   // no room on the right: on the left, close, not pushed to the edge
     x0 = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, x0));   // never off screen or under a panel
     if(x0 < ws.x && x0 + bw > ws.x){ side = 1; }
     var spot = null, row = 0;
