@@ -1281,7 +1281,7 @@ function labelledAll(){
   if(viewer.camera.positionCartographic.height < SITE_M){ Object.keys(P).forEach(function(k){ if(P[k].kind === 'site'){ on[k] = true; } }); }
   var ev = E[focus];
   // The plant steps: while the years play, only the newest blasts are named; after, the countries.
-  if(FIT[ev.id]){ if(!off.incidents){ (animating(ev) ? fresh(ev) : incNow()).forEach(function(x){ if(x.place !== 'baric'){ on[x.place] = true; } }); } return on; }
+  if(FIT[ev.id]){ if(!off.incidents){ incNow().forEach(function(x){ if(x.place !== 'baric'){ on[x.place] = true; } }); } return on; }
   on[ev.place] = true;
   (ev.also || []).forEach(function(k){ on[k] = true; });
   ev.flows.forEach(function(fl){ if(fl.on() && fl.done > 0){ fl.f.legs.forEach(function(k){ on[k] = true; }); } });
@@ -1631,7 +1631,7 @@ function placeOver(){
   var close = viewer.camera.positionCartographic.height < SITE_M, mb = mapBounds();
   // Many plants: those bunched on screen share one label, their short names stacked, west to east.
   var clLead = {}, clUnder = {};
-  var byCountry = FIT[E[cur].id] && !animating(E[cur]);
+  var byCountry = false;   // the plants step: town by town throughout (Wil), not by country
   if(byCountry){
     var grps = {};
     Object.keys(on).filter(function(k){ return k !== 'baric' && P[k] && onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat)); })
@@ -1639,14 +1639,19 @@ function placeOver(){
       .forEach(function(k){ var c = P[k].country || k; (grps[c] = grps[c] || []).push(k); });
     Object.keys(grps).forEach(function(c){ clLead[grps[c][0]] = grps[c]; grps[c].slice(1).forEach(function(g){ clUnder[g] = true; }); });
   } else if(FIT[E[cur].id]){
-    var pts = Object.keys(on).filter(function(k){ return k !== 'baric' && P[k]; }).map(function(k){ return {k:k, w:onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat))}; }).filter(function(q){ return q.w; });
+    // Bunches are found among all the step's places, not only those shown so far, so a bunch's label stays put
+    // and its list grows as the years add places (Wil: labels stay on).
+    var pts = Object.keys(incKeys).map(function(k){ return {k:k, w:onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat))}; }).filter(function(q){ return q.w; });
     pts.sort(function(a, b){ return a.w.x - b.w.x; });
+    var grouped = {};
     pts.forEach(function(q){
-      if(clUnder[q.k]){ return; }
+      if(grouped[q.k]){ return; }
       var grp = [q.k];
-      (function grow(){ pts.forEach(function(o){ if(clUnder[o.k] || grp.indexOf(o.k) >= 0){ return; }
+      (function grow(){ pts.forEach(function(o){ if(grouped[o.k] || grp.indexOf(o.k) >= 0){ return; }
         if(grp.some(function(g){ var gw = pts.filter(function(z){ return z.k === g; })[0].w; return Math.hypot(gw.x - o.w.x, gw.y - o.w.y) < CLUSTER_PX; })){ grp.push(o.k); grow(); } }); })();
-      if(grp.length > 1){ clLead[grp[0]] = grp; grp.slice(1).forEach(function(g){ clUnder[g] = true; }); }
+      grp.forEach(function(g){ grouped[g] = true; });
+      var mem = grp.filter(function(g){ return on[g]; });   // the bunch's places shown so far
+      if(mem.length > 1){ clLead[mem[0]] = mem; mem.slice(1).forEach(function(g){ clUnder[g] = true; }); }
     });
   }
   var striking = run || sus != null || (E[cur] && STRIKES[E[cur].id] && !ended && viewer.camera.positionCartographic.height < STRIKE_CLOSE_M);
@@ -1668,7 +1673,7 @@ function placeOver(){
     var txt = k === 'baric' ? 'Prva Iskra –<br>Namenska<small>' + L('explosives plant,<br>Barič') + '</small>'
       : clLead[k] ? (byCountry ? countryText(clLead[k]) : stackText(clLead[k]))
       : byCountry ? countryText([k])
-      : FIT[E[cur].id] && p.short ? esc(p.short) + '<small>' + esc((p.country ? p.country + ' · ' : '') + MONF.format(new Date(incAt(k)[0].t))) + '</small><small style="color:' + CAUSE[incAt(k)[0].cause][0] + '">' + esc(CAUSE[incAt(k)[0].cause][1]) + '</small>'
+      : FIT[E[cur].id] && incAt(k).length ? plantLine(k)
       : p.kind === 'site' ? wrap(p.name.replace(/ \(.*/, '')) + '<small>' + wrap(L(k === 'planta' ? 'containers and dryer T3' : 'behind earth berms')) + '</small><small>' + wrap(L('per BIRN; position inferred')) + '</small>' : wrap(p.name);
     var now = k === E[cur].place;
     var big = k === 'baric';   // shown only in the opening, where it is large
@@ -1713,6 +1718,7 @@ function placeOver(){
         if(boxes.concat(dotBoxes).some(function(o){ return cb[0] < o[2] && cb[2] > o[0] && cb[1] < o[3] && cb[3] > o[1]; }) || leaders.some(function(l){ return segHitsBox(l, cb); })){ return; }
         cspot = cb; cside = sd;
       }); });
+      if(!cspot && FIT[E[cur].id]){ var fx = Math.min(mb[1] - EDGE_PX - bw - LAB_PAD, Math.max.apply(null, cxs) + 26), fy = Math.max(EDGE_PX, Math.min(over.clientHeight - EDGE_PX - bh, cy - bh / 2)); cspot = [fx - LAB_PAD, fy - LAB_PAD, fx + bw + LAB_PAD, fy + bh + LAB_PAD]; cside = fx > Math.max.apply(null, cxs) ? 1 : -1; }   // no clear spot: shown anyway (Wil: labels stay on)
       if(!cspot){ el.style.display = 'none'; return; }
       var near = cws.slice().sort(function(a2, b2){ return cside > 0 ? b2.x - a2.x : a2.x - b2.x; })[0];
       boxes.push(cspot);
@@ -1771,6 +1777,7 @@ function placeOver(){
       var lead = ROWS[n] || off ? [ws.x, ws.y, side > 0 ? b[0] + LAB_PAD : b[2] - LAB_PAD, (b[1] + b[3]) / 2] : null;
       if(fits(b, ws.x, ws.y) && clearOf(b, lead, boxes, [ws.x, ws.y])){ spot = b; row = ROWS[n]; }
     }
+    if(!spot && FIT[E[cur].id] && incAt(k).length){ spot = [x0 - LAB_PAD, ws.y - bh / 2 - LAB_PAD, x0 + bw + LAB_PAD, ws.y + bh / 2 + LAB_PAD]; row = 0; }   // no clear spot: beside its dot anyway (Wil: labels stay on)
     if(!spot){ el.style.display = 'none'; return; }
     boxes.push(spot);
     if(row || off){ leaders.push([ws.x, ws.y, side > 0 ? spot[0] + LAB_PAD : spot[2] - LAB_PAD, (spot[1] + spot[3]) / 2, labCol([k])]); }
@@ -2439,13 +2446,20 @@ function growView(e){
 // After the years play: one label a country, its plants counted (or named, if one).
 // The plants step: a label, its leader and its ring share the cause's color (amber accident, pink sabotage
 // suspected, gray none given); a label for plants of mixed causes stays white, each name in its own color.
-function plantCause(k){ var a = incAt(k); return !a.length ? null : animating(E[cur]) ? (a[0].cause === 'attack' ? 'sabotage' : a[0].cause) : causeOf(k); }
+function plantCause(k){ return incAt(k).length ? causeOf(k) : null; }   // all its blasts so far: a label never changes color back and forth
 function labCol(ks){
   if(!E[cur] || !FIT[E[cur].id] || ended){ return null; }
   var cs = ks.map(plantCause).filter(function(c){ return c != null; });
   if(!cs.length){ return null; }
   return cs.every(function(c){ return c === cs[0]; }) ? CAUSE[cs[0]][0] : null;
 }
+// The plants step names a place by its town alone, then its cause (Wil: short labels).
+var LOC = {arsenal:'Kazanlak', babeni:'Băbeni', cugirarms:'Cugir', cugirum:'Cugir', edepro:'Leštane', expal:'Murcia', ginex:'Goražde', karnobat:'Karnobat',
+  kragujevac:'Kragujevac', krusik:'Valjevo', lucani:'Lučani', mesko:'Skarżysko-Kamienna', pantelimon:'Pantelimon', sloboda:'Čačak', trayal:'Kruševac', tryavna:'Tryavna',
+  tsareva:'Tsareva Livada', vmz:'Sopot', zsr:'Balıkesir'};
+var LOC_SR = {babeni:'Babeni', cugirarms:'Kudžir', cugirum:'Kudžir', expal:'Mursija', mesko:'Skaržisko-Kamjena', tryavna:'Trjavna', tsareva:'Careva Livada', zsr:'Balikesir'};
+function locOf(k){ return (LANG === 'sr' && LOC_SR[k]) || LOC[k] || P[k].short || P[k].name; }
+function plantLine(k){ var c = plantCause(k); return causeSpan(k, esc(locOf(k) + ': ' + CAUSE[c == null ? '' : c][1])); }
 function causeSpan(k, txt){ var c = plantCause(k); return c == null ? txt : '<span style="color:' + CAUSE[c][0] + '">' + txt + '</span>'; }
 function countryText(ks){
   var c = P[ks[0]].country || '';
@@ -2456,6 +2470,7 @@ function countryText(ks){
 }
 // A cluster's label: by country, each country's name over its plants.
 function stackText(ks){
+  if(FIT[E[cur].id]){ var seenL = {}; return ks.map(plantLine).filter(function(t){ return seenL[t] ? false : (seenL[t] = true); }).join('<br>'); }   // town: cause, one a line
   var by = {}, order = [];
   ks.forEach(function(g){ var c = P[g].country || ''; if(!by[c]){ by[c] = []; order.push(c); } by[c].push(causeSpan(g, esc(P[g].short || P[g].name))); });
   return order.map(function(c){ return (c ? '<small class="cty">' + esc(c) + '</small>' : '') + by[c].join('<br>'); }).join('');
