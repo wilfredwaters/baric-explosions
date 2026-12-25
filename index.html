@@ -422,6 +422,7 @@ var RIDE_FAST = {};   // rides run this many times faster (Gaza's ride went with
 // The wars step (Wil): one stop for every war Serbian arms reached, drawn war by war, the globe turning to each,
 // every line and its war zone's name kept on; then a view of them all.
 var WARS_ID = 'wars';
+var NARR_PAD_S = 0.8;   // a step's least length: its narration plus this
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0, FALL_S = 1.1;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
@@ -572,6 +573,10 @@ E.forEach(function(e){
   if(QUIET[e.kind]){ d /= 2; }
   if(D.flows.some(function(f){ return f.event === e.id && f.tag; })){ d += TAG_HOLD_S; }
   d = Math.max(d, GLIDE_S + HOLD_MIN_S);
+  // Narration on: the step lasts at least as long as its spoken line, so nothing waits on it (the opening's camera
+  // moves with story time: holding it froze the zoom, Wil).
+  var nl = localStorage.getItem('narr') !== 'off' && D.narr && D.narr[e.id] && D.narr[e.id][LANG === 'sr' ? 'sr' : 'en'];
+  if(nl){ d = Math.max(d, nl[1] + NARR_PAD_S); }
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
   if(e.id === RULE_ID){ d = Math.max(d, Math.max(GLIDE_S, RULE_EASE_S) + RULE_TOTAL_S + RULE_EASE_S); }   // the four parts, then the way back
@@ -2716,7 +2721,7 @@ scene.preRender.addEventListener(function(){
   stepSpin(playing ? dt * speed() * testRate : dt);
   if(!playing){ return; }
   var sNext = Math.min(total, s + dt * speed() * testRate);
-  if(narrBusy() && sNext >= spans[cur].s + spans[cur].d - 0.05){ sNext = Math.max(s, spans[cur].s + spans[cur].d - 0.05); }   // the line not done: hold at the step's end
+  if(narrBusy() && !inIntro(cur) && sNext >= spans[cur].s + spans[cur].d - 0.05){ sNext = Math.max(s, spans[cur].s + spans[cur].d - 0.05); }   // the line not done: hold at the step's end
   s = sNext;
   var i = stepAt(s);
   if(i !== cur){ enter(i, true); }
