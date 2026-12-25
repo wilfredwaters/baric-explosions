@@ -890,11 +890,18 @@ function distView(){
   (D.village || []).forEach(function(b){ if(b.z){ b.r.forEach(function(q){ w = Math.min(w, q[0]); e2 = Math.max(e2, q[0]); so = Math.min(so, q[1]); no = Math.max(no, q[1]); }); } });
   ((D.rule.a || [])[0] || []).forEach(function(q){ w = Math.min(w, q[0]); e2 = Math.max(e2, q[0]); so = Math.min(so, q[1]); });   // the whole 1,200 m line, clear of the counts box (Wil); its north edge, over the river, may run under the headline
   var mw = $('map').clientWidth, mh = $('map').clientHeight, phone = mw < 700;
-  var l = phone ? DIST_PAD_PX : DIST_BOX_PX, r = phone ? DIST_PAD_PX : DIST_NAV_PX, t = DIST_TOP_PX, bt = phone ? mh * 0.42 : DIST_PAD_PX;   // phones: the box sits at the bottom
+  // Measured on the screen the app is on (Wil): the counts box's right edge (or where it will sit: left 10 px,
+  // min(262 px, 30%) wide), and the left edge of the map's buttons, top right and bottom right.
+  var mb = $('map').getBoundingClientRect(), cb = creepBox.offsetWidth ? creepBox.getBoundingClientRect() : null;
+  var boxR = cb ? cb.right - mb.left : 10 + Math.min(262, 0.3 * mw);
+  var btnL = Math.min($('nav').getBoundingClientRect().left, $('tools').getBoundingClientRect().left) - mb.left;
+  var l = phone ? DIST_PAD_PX : boxR + 14, r = phone ? DIST_PAD_PX : Math.max(DIST_PAD_PX, mw - btnL + 14), t = DIST_TOP_PX, bt = phone ? mh * 0.42 : DIST_PAD_PX;   // phones: the box sits at the bottom
   var kx = 111320 * Math.cos(C.Math.toRadians((so + no) / 2)), ky = 110574, wm = (e2 - w) * kx, hm = (no - so) * ky;
   var aw = mw - l - r, ah = mh - t - bt, mpp = Math.max(wm / aw, hm / ah);   // meters per pixel
   var fov = viewer.camera.frustum.fov, span = (mw >= mh ? mw : mh) * mpp, km = span / 2 / Math.tan(fov / 2) / 1000;
-  var cx = (w + e2) / 2 - ((l + aw / 2) - mw / 2) * mpp / kx, py = hm / ah < wm / aw ? mh - bt - hm / mpp / 2 : t + ah / 2, cy = (so + no) / 2 + (py - mh / 2) * mpp / ky;   // shift so the buildings sit in the free area; room to spare: down to the map's foot (Wil)
+  // Room to spare across: the zone sits to the right, against the nav buttons, as far from the counts box as it can be (Wil).
+  var midX = phone ? l + aw / 2 : mw - r - wm / mpp / 2;
+  var cx = (w + e2) / 2 - (midX - mw / 2) * mpp / kx, py = hm / ah < wm / aw ? mh - bt - hm / mpp / 2 : t + ah / 2, cy = (so + no) / 2 + (py - mh / 2) * mpp / ky;   // shift so the buildings sit in the free area; room to spare: down to the map's foot (Wil)
   return {lon:cx, lat:cy, km:km, pitch:-89.9};
 }
 // The distance step: today's buildings in each zone, one box per color on the map, and what the rulebook does about it.
@@ -3136,6 +3143,11 @@ dock.strip({id:'panel', prop:'--panelH', min:70, max:0.6, play:$('play')});   //
   });
 })();
 window.addEventListener('resize', function(){ viewer.resize(); drawChart(); });
+// The distance step refits whenever the map changes size: window, panels or the bar between them (Wil: any screen).
+(function(){
+  var t = null;
+  new ResizeObserver(function(){ clearTimeout(t); t = setTimeout(function(){ if(follow && !ended && E[cur] && E[cur].id === 'distance' && !hotEvent){ glideTo(distView()); } }, 200); }).observe($('map'));
+})();
 
 // Open on the whole story, both ends in view: the plant and the farthest lines.
 legend();
