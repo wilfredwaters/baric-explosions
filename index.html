@@ -2244,8 +2244,8 @@ function tourShow(e, n){
   else {
     if(follow){ glideTo(seeView(m)); }
     el = card.querySelector('[data-mi="' + e.media.indexOf(m) + '"]');
-    var f = el && el.querySelector('iframe');   // its video plays in the side panel, with sound: the Play tap lets it (Wil, as in Beirut)
-    if(f && /youtube/.test(f.src)){ f.dataset.src0 = f.src; f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); f.loading = 'eager'; f.src = f.src + '&autoplay=1&playsinline=1' + (m.start ? '&start=' + m.start : ''); }
+    var f = el && el.querySelector('iframe');   // explosion footage (blast steps) plays by itself in the side panel, with sound: the Play tap lets it (Wil, as in Beirut); other videos wait for a tap, and play with sound
+    if(f && /youtube/.test(f.src) && e.kind === 'blast'){ f.dataset.src0 = f.src; f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); f.loading = 'eager'; f.src = f.src + '&autoplay=1&playsinline=1' + (m.start ? '&start=' + m.start : ''); }
     // Instagram's embed will not start by itself: say so on the item.
     else if(f && /instagram/.test(f.src)){ var tm = document.createElement('div'); tm.className = 'tapme'; tm.textContent = '▶ ' + L('Instagram does not autoplay: tap the video to play it'); f.parentNode.parentNode.insertBefore(tm, f.parentNode); }
   }
