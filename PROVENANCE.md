@@ -94,3 +94,9 @@ accident, sabotage (suspected), attack (suspected) or empty (none given), as the
 - Applied: 1,200 m from block A (dryer T3, about 100 t, no embankment reported), 600 m from block B (behind berms per BIRN), from the places' inferred positions, not the buildings' walls. Buildings: Overture 2026-11-18 footprints outside the plant (data/overture_plant.csv); a footprint counts if any corner is within the distance. Counts are footprints, sheds and garages included.
 - Record box: complaints by the plant (storage, since 2014: Odgovornost; 2018: RTV via BIRN) kept apart from inspectors' findings (October 2025: BIRN; January and March 2026 orders: Blic via B92 and Mondo).
 - Built-up land over time: GHSL GHS-BUILT-S R2023A (JRC, CC BY 4.0), 100 m, Mollweide, epochs 1975-2020 (2025 and 2030 are projections, not used). Clipped from the cloud-optimized GeoTIFFs in the AWS jrc-ghsl bucket by tools/fetch_ghsl.sh (JRC's own server was down until 4 January 2027) into data/ghsl_built.csv. A square counts inside a distance by its center. Estimates from satellite pictures; coarse at this scale.
+
+## Narration and closing video
+
+- Voice-over: script in `data/narration.csv`, written from the step cards; voiced with macOS system voices (English: Ava (Premium); Serbian: Lana, a Croatian voice, as macOS has no Serbian voice) by `tools/narrate.py`. In Serbian the app uses the device's own Serbian voice when it has one. Synthetic voices, not people.
+- Closing video (English only): N1, "In Serbia, students aren't just marching: they are fighting for core principles of democracy" (YouTube SFh8DX8CQSI), embedded, not copied.
+- The 100 m strip's outline is traced on a 4 m grid round both blocks' fences (`tools/build.py`, `strip_ring`); the building counts use the same 100 m rule.
