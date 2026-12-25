@@ -123,6 +123,7 @@ a{color:#8fc1ff}
 .susbox em{display:block;font:italic 13px/1.35 sans-serif;margin-top:4px}
 .accring{position:absolute;left:0;top:0;width:60px;height:60px;pointer-events:none;display:none}
 .accring i{position:absolute;inset:0;border:3px solid #ffb000;border-radius:50%;animation:accPulse 1.2s ease-in-out infinite}
+.accring.left b{left:auto;right:68px}
 .accring b{position:absolute;left:68px;top:18px;white-space:nowrap;font:700 14px sans-serif;color:#ffb000;background:rgba(14,15,17,.85);padding:2px 6px;border-radius:3px}
 @keyframes accPulse{0%,100%{transform:scale(.75);opacity:1}50%{transform:scale(1.2);opacity:.45}}
 .accbox em{display:none}.accbox em.on{display:block}
@@ -531,7 +532,8 @@ function lastShare(f){
 // Stages: lines that all end at the step's place, grouped by how far they start.
 function stagesOf(e){
   var f = D.flows.filter(function(x){ return x.event === e.id; });
-  if(e.id === WARS_ID){ var wg = [], wb = {}; f.forEach(function(x){ if(!wb[x.war]){ wb[x.war] = []; wg.push(wb[x.war]); } wb[x.war].push(x); }); return wg.length > 1 ? wg : null; }   // one stage a war, in the file's (date) order
+  // One stage per run of a war, in the file's (date) order; a war that comes back later (Russia's 2025 claim on Ukraine) is its own last stage, keyed 'ukraine2'.
+  if(e.id === WARS_ID){ var wg = [], seen = {}, last = null; f.forEach(function(x){ if(x.war !== last){ seen[x.war] = (seen[x.war] || 0) + 1; var g = []; g.key = x.war + (seen[x.war] > 1 ? seen[x.war] : ''); wg.push(g); last = x.war; } wg[wg.length - 1].push(x); }); return wg.length > 1 ? wg : null; }
   if(f.length < 3 || f.some(function(x){ return x.legs[x.legs.length - 1] !== e.place; })){ return null; }
   var by = f.map(function(x){ return {f:x, km:kmBetween(x.legs[0], e.place)}; }).sort(function(a, b){ return a.km - b.km; });
   var out = [[by[0]]];
@@ -582,7 +584,7 @@ E.forEach(function(e){
   if(e.stages){ d += (e.stages.length - 1) * stageLen(e) + e.stageHold; }
   if(e.id === WARS_ID && e.stages){   // each war lasts at least its spoken line (Wil: narration with its lines); then the view of them all, held
     e.stageT = []; var wt = 0;
-    e.stages.forEach(function(g){ e.stageT.push(wt); wt += Math.max(stageLen(e), narrLen('wars.' + g[0].war) + NARR_PAD_S); });
+    e.stages.forEach(function(g){ e.stageT.push(wt); wt += Math.max(stageLen(e), narrLen('wars.' + g.key) + NARR_PAD_S); });
     e.stageEnd = wt; d = Math.max(d, wt + stageLen(e) + 3);
   }
   e.dive = P[e.place].kind === 'war' && D.flows.some(function(f){ return f.event === e.id; }) && !dived[e.place] ? e.place : null;
@@ -605,8 +607,8 @@ E.forEach(function(e){
   if(e.id === 'distance'){ d = Math.max(d, GLIDE_S + 3 * 4 + 6); }   // the three zones (DIST_ZONES), DIST_ZONE_S each, one by one, then time to read
   if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.8 + 12); }   // every epoch (GH_EPOCH_S), then the summary (GH_END_S)
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
-    // Narration on: the drones part lasts at least its line; the accident's four points each appear as their line starts (Wil).
-    e.natoS = Math.max(SUS_PART_S, narrLen(e.id) + NARR_PAD_S); e.susAt = GLIDE_S; e.accAt = e.susAt + e.natoS;
+    // Narration on: the drones part lasts exactly its line (the drone circles faster), no waiting for it (Wil); the accident's four points each appear as their line starts (Wil).
+    var nz = narrLen(e.id); e.natoS = nz ? nz + NARR_PAD_S : SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + e.natoS;
     e.accPts = []; var at0 = 0;
     for(var an = 0; an < 4; an++){ e.accPts.push(at0); at0 += Math.max(SUS_PART_S * 0.2, narrLen(e.id + '.acc' + an) + 0.4); }
     e.accLen = Math.max(SUS_PART_S, at0 + 1.5); d = Math.max(d, e.accAt + e.accLen + 1.5);
@@ -746,7 +748,9 @@ function ruleCam(u){
 // The opening's zoom in ends here: its share of the opening, but done, and the plant's name shown, before 1969.
 function introArrive(){
   var T = spans[INTRO_END].s, ri = E.findIndex(function(e){ return e.id === RULE_ID; });
-  return Math.min(T * INTRO_SWEEP, INTRO_ZOOM_S, ri >= 0 && ri < INTRO_END ? spans[ri].s - PLANT_NAME_HOLD_S - 1 : Infinity);
+  // Narration on: the zoom runs while the opening says why the story was made, landing as it names Barič (Wil).
+  var zs = Math.max(INTRO_ZOOM_S, narrLen(E[0].id) * 0.55);
+  return Math.min(T * INTRO_SWEEP, zs, ri >= 0 && ri < INTRO_END ? spans[ri].s - PLANT_NAME_HOLD_S - 1 : Infinity);
 }
 var VIEWS = {
   plant:{lon:MID.lon, lat:MID.lat, km:2.2, pitch:-35},
@@ -1289,9 +1293,12 @@ var accBox = document.createElement('div'), ACC_LINES = [
 accBox.className = 'susbox accbox';
 accBox.innerHTML = '<b>' + L('Or an industrial accident') + '</b>' + ACC_LINES.map(function(t){ return '<em>' + esc(t) + '</em>'; }).join('')
   + '<span>' + L('Explanation 2 of 2. Neither is proven') + '</span>';
-var accShown = -1, acc = null, accRing = document.createElement('div'), accAt = C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat, 2);
+// T3, the dryer: placed at the center of the larger hotspot in the 13 Dec Sentinel-2 shortwave-infrared picture
+// (193 pixels at full B12; the other, 148 pixels, sits at 44.65621, 20.26311), both inside block A (Wil).
+var T3_AT = {lon:20.26486, lat:44.65714};
+var accShown = -1, acc = null, accRing = document.createElement('div'), accAt = C.Cartesian3.fromDegrees(T3_AT.lon, T3_AT.lat, 2);
 accRing.className = 'accring';
-accRing.innerHTML = '<i></i><b>' + esc(L('T3, the dryer (position inferred): the fire starts here')) + '</b>';
+accRing.innerHTML = '<i></i><b>' + esc(L('T3, the dryer (position inferred from infrared): the fire starts here')) + '</b>';
 function reached(k){ return flows.some(function(fl){ return fl.on() && fl.done > 0 && fl.f.legs.indexOf(k) >= 0; }) || k === 'baric'; }
 
 // --- HTML over the globe: the plant's toll, labels, the crosshair ----------------
@@ -1391,7 +1398,7 @@ function placeRecEnd(){
   }
 }
 scene.postRender.addEventListener(placeRecEnd);
-function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? (e.animT != null && e.animT < e.t ? new Date(e.animT).getUTCFullYear() : year(e)) : 0; }
+function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? year(e) : 0; }   // the step's year, never an animation's: lines never leave and fly back in (Wil)
 function showRecord(){
   var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from && recOn(r); }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
   Object.keys(recSeen).forEach(function(k){ if(k === 'homes' ? !dist : !on.some(function(r){ return String(RECORD.indexOf(r)) === k; })){ delete recSeen[k]; } });   // gone again (an earlier step): it flies in again next time
@@ -1726,13 +1733,17 @@ function placeOver(){
   var close = viewer.camera.positionCartographic.height < SITE_M, mb = mapBounds();
   // Many plants: those bunched on screen share one label, their short names stacked, west to east.
   var clLead = {}, clUnder = {};
-  var byCountry = false;   // the plants step: town by town throughout (Wil), not by country
+  // The plants step: one label a country, its blasts counted by cause (Wil: town labels were a mess). The label
+  // sits at the country's busiest plant shown so far, so it stays put as the years add blasts.
+  var byCountry = !!(E[cur] && FIT[E[cur].id]);
   if(byCountry){
     var grps = {};
-    Object.keys(on).filter(function(k){ return k !== 'baric' && P[k] && onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat)); })
-      .sort(function(a2, b2){ return P[a2].lon - P[b2].lon; })
+    Object.keys(incKeys).filter(function(k){ return k !== 'baric' && P[k] && incAt(k).length && onScreen(C.Cartesian3.fromDegrees(P[k].lon, P[k].lat)); })
       .forEach(function(k){ var c = P[k].country || k; (grps[c] = grps[c] || []).push(k); });
-    Object.keys(grps).forEach(function(c){ clLead[grps[c][0]] = grps[c]; grps[c].slice(1).forEach(function(g){ clUnder[g] = true; }); });
+    Object.keys(grps).forEach(function(c){
+      var g = grps[c].sort(function(a2, b2){ return incTotal(b2) - incTotal(a2) || P[a2].lon - P[b2].lon; });
+      clLead[g[0]] = g; g.slice(1).forEach(function(x){ clUnder[x] = true; });
+    });
   } else if(FIT[E[cur].id]){
     // Bunches are found among all the step's places, not only those shown so far, so a bunch's label stays put
     // and its list grows as the years add places (Wil: labels stay on).
@@ -1892,13 +1903,16 @@ function placeOver(){
   placeSus(mb);
 }
 function placeSus(mb){
-  if(acc == null){ accBox.style.display = accRing.style.display = 'none'; }
+  // The 13 Dec heat picture (the step 'space', its first showing) also marks T3 at its hotspot (Wil).
+  var irDryer = acc == null && E[cur] && E[cur].id === 'space' && satNow && /12-13-heat/.test(satNow);
+  if(acc == null && !irDryer){ accBox.style.display = accRing.style.display = 'none'; }
   else {
     if(!accBox.parentNode){ over.appendChild(accBox); over.appendChild(accRing); }
     var rq = onScreen(accAt);
     accRing.style.display = rq ? 'block' : 'none';
-    if(rq){ accRing.style.transform = 'translate(' + Math.round(rq.x - 30) + 'px,' + Math.round(rq.y - 30) + 'px)'; }
-    accBox.style.display = 'block';
+    if(rq){ accRing.style.transform = 'translate(' + Math.round(rq.x - 30) + 'px,' + Math.round(rq.y - 30) + 'px)';
+      var lw = accRing.lastChild.offsetWidth; accRing.classList.toggle('left', rq.x + 38 + lw > mb[1] - EDGE_PX); }   // no room on the right: the label on the left
+    accBox.style.display = irDryer ? 'none' : 'block';
     accBox.style.left = Math.round((mb[0] + mb[1]) / 2) + 'px';
     Array.prototype.forEach.call(accBox.querySelectorAll('em'), function(el, n){ el.classList.toggle('on', n <= accShown); });
   }
@@ -2568,7 +2582,17 @@ var LOC_SR = {babeni:'Babeni', cugirarms:'Kudžir', cugirum:'Kudžir', expal:'Mu
 function locOf(k){ return (LANG === 'sr' && LOC_SR[k]) || LOC[k] || P[k].short || P[k].name; }
 function plantLine(k){ var c = plantCause(k); return causeSpan(k, esc(locOf(k) + ': ' + CAUSE[c == null ? '' : c][1])); }
 function causeSpan(k, txt){ var c = plantCause(k); return c == null ? txt : '<span style="color:' + CAUSE[c][0] + '">' + txt + '</span>'; }
+// The plants step's country label: the country, its blasts so far, then a line a cause, in the cause's color.
+function incTotal(k){ return INC.filter(function(x){ return x.place === k; }).length; }
+function countryCount(c){
+  var n = {accident:0, sabotage:0, '':0}, all = 0;
+  incNow().forEach(function(x){ if(P[x.place] && P[x.place].country === c){ all++; n[x.cause === 'attack' ? 'sabotage' : (x.cause in n ? x.cause : '')]++; } });
+  var NAME = {accident:['{n} accident', '{n} accidents'], sabotage:['{n} sabotage suspected', '{n} sabotage suspected'], '':['{n} cause not given', '{n} cause not given']};
+  return '<b>' + esc(c) + ' ' + all + '</b><small>' + ['accident', 'sabotage', ''].filter(function(x){ return n[x]; }).map(function(x){
+    return '<span style="color:' + CAUSE[x][0] + '">' + esc(L(NAME[x][n[x] === 1 ? 0 : 1], {n:n[x]})) + '</span>'; }).join('<br>') + '</small>';
+}
 function countryText(ks){
+  if(E[cur] && FIT[E[cur].id]){ return countryCount(P[ks[0]].country || ''); }
   var c = P[ks[0]].country || '';
   var n = {accident:0, sabotage:0, '':0};
   ks.forEach(function(k){ var x = plantCause(k); if(x != null){ n[x]++; } });
@@ -2761,7 +2785,7 @@ function enter(i, animate){
 // Jump to a step, paused: its lines complete.
 // Paused, a step whose ends bunch together is shown close up on its ends.
 function restView(e){ return e.finish && e.finish.close ? backView(e.finish.keys, e.place) : viewOf(e); }
-function go(i){ narrStop(); narrAt = -1; hideEndVideo(); s = spans[i].s; unpin(); enter(i, false); if(follow){ if(SPIN[E[i].id]){ startSpin(E[i]); } else { glideTo(restView(E[i])); } } }
+function go(i){ narrStop(); narrAt = -1; acc = sus = null; accShown = -1; hideEndVideo(); s = spans[i].s; unpin(); enter(i, false); if(follow){ if(SPIN[E[i].id]){ startSpin(E[i]); } else { glideTo(restView(E[i])); } } }
 var enteredAt = 0;
 var last = performance.now(), testRate = 1;       // testRate: APP.rate() slows playback for checking
 scene.preRender.addEventListener(function(){
@@ -2794,7 +2818,7 @@ scene.preRender.addEventListener(function(){
     var af = (u - E[i].accAt) / E[i].accLen;
     acc = af >= 0 && af < 1 ? af : null;
     if(acc != null){ var pn = E[i].accPts.filter(function(t){ return t <= u - E[i].accAt; }).length - 1; accShown = pn; if(pn >= 0 && E[i].accSaid !== pn){ E[i].accSaid = pn; narrAt = i; narrSay(E[i].id + '.acc' + pn); } }
-    if(acc != null && !E[i].accClosed){ E[i].accClosed = true; pulse('planta'); if(follow){ glideTo({lon:P.planta.lon, lat:P.planta.lat, km:ACC_VIEW.km, pitch:ACC_VIEW.pitch, heading:ACC_VIEW.heading}); } }
+    if(acc != null && !E[i].accClosed){ E[i].accClosed = true; pulse('planta'); if(follow){ glideTo({lon:T3_AT.lon, lat:T3_AT.lat, km:ACC_VIEW.km, pitch:ACC_VIEW.pitch, heading:ACC_VIEW.heading}); } }
   } else { acc = null; }
   if(E[i].tourAt != null && u >= E[i].tourAt){ var tn = tourAt(E[i], u - E[i].tourAt); if(tn !== E[i].tourN){ E[i].tourN = tn; tourShow(E[i], tn); } }
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
@@ -2804,7 +2828,7 @@ scene.preRender.addEventListener(function(){
     if(ST){ st = u >= E[i].stageEnd ? ST.length : ST.filter(function(t){ return t <= u; }).length - 1; }
     else { st = Math.min(E[i].stages.length - 1, Math.floor(u / stageLen(E[i]))); }
     if(st > E[i].stageAt){ E[i].stageAt = st; if(follow){ glideTo(stageView(E[i], st)); } }
-    if(ST && st < ST.length && E[i].said !== st && st >= 0){ E[i].said = st; narrAt = i; narrSay('wars.' + E[i].stages[st][0].war); }   // this war's line as its lines draw
+    if(ST && st < ST.length && E[i].said !== st && st >= 0){ E[i].said = st; narrAt = i; narrSay('wars.' + E[i].stages[st].key); }   // this war's line as its lines draw
     E[i].flows.forEach(function(fl){ var n = stageOf(fl), t0 = (ST ? ST[n] : n * stageLen(E[i])) + GLIDE_S; fl.done = Math.max(0, Math.min(1, (u - t0) / DRAW_S)); });
   } else {
     E[i].flows.forEach(function(fl){ fl.done = fl.late ? k2 : fl.cut < 1 ? (u < GLIDE_S + DRAW_S ? k * fl.cut : fl.cut + (1 - fl.cut) * k2) : k; });
