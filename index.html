@@ -637,6 +637,7 @@ function scene0Phone(v){
   v.scene.globe.tileCacheSize = 20;
   v.useBrowserRecommendedResolution = true;      // CSS pixels, not the screen's 3x
 }
+var PHONE_INTRO_SSE = 8;
 var IMG_MAX = PHONE ? 17 : 19;                   // phones: satellite tiles to about 1 m, not 30 cm
 var viewer = new C.Viewer('map', {
   baseLayer:new C.ImageryLayer(new C.UrlTemplateImageryProvider({url:'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', maximumLevel:IMG_MAX,
@@ -1952,7 +1953,11 @@ scene.postRender.addEventListener(function(){
   // page when everything was built at once on the way in).
   // The plant's own buildings are not drawn (Wil: only the buildings the rules catch).
   if(feet){ feet.show = near && focus; }
-  if(near && focus && (!PHONE || h < VIL_PHONE_KM * 1000) && !vil && D.village && D.village.length){ vil = makeVillage(); vilEdge = makeVillageEdges(); vilHalo = makeVillageHalo(); vilLit = null; }
+  // Phones: no village during the opening, where the zoom already strains memory (Wil: iOS closed the page as it arrived).
+  // Outlines and halos are built only when a step uses them: each is another copy of every building.
+  if(near && focus && (!PHONE || (h < VIL_PHONE_KM * 1000 && !inIntro(cur))) && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
+  if(vil && !vilEdge && baseId === 'light'){ vilEdge = makeVillageEdges(); vilLit = null; }
+  if(vil && !vilHalo && distOn()){ vilHalo = makeVillageHalo(); vilLit = null; }
   if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
   if(vilEdge){ vilEdge.show = !!(vil && vil.show && baseId === 'light'); }
   if(vilHalo){ vilHalo.show = !!(vil && vil.show && distOn()); }
@@ -2694,7 +2699,7 @@ function narrSay(id, done){
   narrStop(); narrAudio.onended = null;
   var n = narrOn && id && NARR[id] && NARR[id][narrLang()];
   if(!n){ if(done){ done(); } return; }
-  if(narrLang() === 'sr' && srVoice){
+  if(narrLang() === 'sr' && srVoice && !n[1]){   // the device's voice only for a line with no recorded clip (Wil: phones played no Serbian)
     var u = new SpeechSynthesisUtterance(n[0]); u.voice = srVoice; u.lang = srVoice.lang; u.rate = narrRate();
     u.onend = u.onerror = function(){ narrSpeaking = false; if(done){ done(); } };
     narrSpeaking = true; speechSynthesis.speak(u); return;
@@ -2744,7 +2749,7 @@ function hideEndVideo(){ if(endVid){ window.removeEventListener('message', endVi
 function narrBusy(){ return narrOn && narrAt === cur && (narrSpeaking || (!narrAudio.paused && !narrAudio.ended && narrAudio.src)); }
 function narrPause(on){
   if(on){ narrAudio.pause(); if(window.speechSynthesis && narrSpeaking){ speechSynthesis.pause(); } return; }
-  if(narrAt !== cur){ return; }   // a new step: the tick starts its line
+  if(narrAt !== cur){ if(E[cur]){ narrPlay(cur); } return; }   // a new step: its line starts now, inside the tap (iOS plays sound only then)
   if(narrSpeaking){ speechSynthesis.resume(); } else if(narrOn && narrAudio.src && !narrAudio.ended && narrAudio.currentTime > 0){ narrAudio.play().catch(function(){}); }
 }
 function narrButton(){
@@ -2793,6 +2798,8 @@ scene.preRender.addEventListener(function(){
   last = t;
   stepGlide(t);
   stepSpin(playing ? dt * speed() * testRate : dt);
+  // Phones: the opening's zoom from space loads the most tiles: load coarser ones until it ends (Wil: the zoom closed the page).
+  if(PHONE){ var sse = inIntro(cur) ? PHONE_INTRO_SSE : 4; if(scene.globe.maximumScreenSpaceError !== sse){ scene.globe.maximumScreenSpaceError = sse; } }
   if(!playing){ return; }
   var sNext = Math.min(total, s + dt * speed() * testRate);
   if(narrBusy() && !inIntro(cur) && sNext >= spans[cur].s + spans[cur].d - 0.05){ sNext = Math.max(s, spans[cur].s + spans[cur].d - 0.05); }   // the line not done: hold at the step's end
@@ -3010,7 +3017,7 @@ setTimeout(function(){
   $('intro').style.display = 'flex';
   $('introPlay').focus();
 }, 1200);
-function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true); }
+function begin(){ $('intro').style.display = 'none'; s = 0; cur = -1; setFollow(true); enter(0, true); setPlaying(true); }   // setPlaying starts the first line inside the tap: iOS plays sound only then (Wil: no sound on a phone)
 // Phones: before the story moves, show the two things a finger does here: scroll the lower half, and drag the bar
 // between it and the map (lit yellow). Once per visit; a tap anywhere ends it. The map is still while it runs (a
 // resize during a camera flight once blacked the map out, LL-111).
