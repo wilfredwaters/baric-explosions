@@ -572,6 +572,7 @@ var dived = {};
 var INTRO_END = 0;
 while(E[INTRO_END] && year(E[INTRO_END]) < 1980){ INTRO_END++; }
 function inIntro(i){ return playing && follow && i < INTRO_END; }
+function introZooming(){ return inIntro(cur) && s < introArrive() + 1; }   // the zoom from space itself, not the opening's later steps (Wil: no footprints at the 1969 rule on phones)
 // Barič's exports reach from Canada to China: once their lines are drawn, the camera rises over the plant and
 // the globe turns once, smoothly, east, bringing every tag round; then the story goes on.
 var SPIN = {exports:{lat:35, km:17000}}, SPIN_S = 6;
@@ -961,7 +962,7 @@ function distPulse(){   // the zone just named and its pulse, 0..1, or null
 // lv: the rule stage; each zone takes its color once its part is shown (strip 1, block A 2, block B 3).
 var ZONE_AT = {s:1, a:2, b:3, '':9};
 var VIL_ON_LIGHT = '#6f7681';
-var VIL_PHONE_KM = 6;   // phones build the village only this close, and only the buildings the rules color   // on the light gray basemap white buildings vanish: gray instead
+var VIL_PHONE_KM = 9;   // phones build the village only this close, and only the buildings the rules color   // on the light gray basemap white buildings vanish: gray instead
 function colorVillage(lv){
   var shown = distShown(), pz = distPulse(), edges = !!(vilEdge && vilEdge.ready), key = lv + baseId + shown + (edges ? 'E' : '') + (vilHalo && vilHalo.ready ? 'H' : '') + (pz ? pz.z + (pz.f > 0.35 ? 1 : 0) : '');
   if(!vil || !vil.ready || vilLit === key){ return; }
@@ -1956,7 +1957,7 @@ scene.postRender.addEventListener(function(){
   if(feet){ feet.show = near && focus; }
   // Phones: no village during the opening, where the zoom already strains memory (Wil: iOS closed the page as it arrived).
   // Outlines and halos are built only when a step uses them: each is another copy of every building.
-  if(near && focus && (!PHONE || (h < VIL_PHONE_KM * 1000 && !inIntro(cur))) && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
+  if(near && focus && (!PHONE || (h < VIL_PHONE_KM * 1000 && !introZooming())) && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
   if(vil && !vilEdge && baseId === 'light'){ vilEdge = makeVillageEdges(); vilLit = null; }
   if(vil && !vilHalo && distOn()){ vilHalo = makeVillageHalo(); vilLit = null; }
   if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
@@ -2814,7 +2815,7 @@ scene.preRender.addEventListener(function(){
   stepGlide(t);
   stepSpin(playing ? dt * speed() * testRate : dt);
   // Phones: the opening's zoom from space loads the most tiles: load coarser ones until it ends (Wil: the zoom closed the page).
-  if(PHONE){ var sse = inIntro(cur) ? PHONE_INTRO_SSE : 4; if(scene.globe.maximumScreenSpaceError !== sse){ scene.globe.maximumScreenSpaceError = sse; } }
+  if(PHONE){ var sse = introZooming() ? PHONE_INTRO_SSE : 4; if(scene.globe.maximumScreenSpaceError !== sse){ scene.globe.maximumScreenSpaceError = sse; } }
   if(!playing){ return; }
   var sNext = Math.min(total, s + dt * speed() * testRate);
   if(narrBusy() && !inIntro(cur) && sNext >= spans[cur].s + spans[cur].d - 0.05){ sNext = Math.max(s, spans[cur].s + spans[cur].d - 0.05); }   // the line not done: hold at the step's end
