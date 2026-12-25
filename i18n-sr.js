@@ -77,6 +77,7 @@ window.SR = {
   "Out of line, on the record": "Kršenja propisa u zapisniku",
   "Close": "Zatvori",
   "Tap for sound": "Dodirnite za zvuk",
+  "Beirut, 2020: corruption, officials dragging their feet and six years of ignored warnings killed 218 people in a city. See how": "Bejrut, 2020: korupcija, odugovlačenje zvaničnika i šest godina ignorisanih upozorenja usmrtili su 218 ljudi usred grada. Pogledajte kako",
   "No homes allowed": "Kuće nisu dozvoljene",
   "no homes allowed": "kuće nisu dozvoljene",
   "inside the line": "unutar linije",
