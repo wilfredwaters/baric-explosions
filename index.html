@@ -137,13 +137,14 @@ a{color:#8fc1ff}
 .creepbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;min-width:300px;background:rgba(14,15,17,.86);border:1px solid #ff3b30;border-radius:6px;padding:6px 14px;color:#e8e8e8;font:13px/1.4 sans-serif;text-align:center;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
 .creepbox.rulesay{left:12px;bottom:12px;transform:none;min-width:0;width:min(340px,46%);font-size:17px;line-height:1.35;padding:10px 14px;text-align:left}.creepbox.rulesay b{font-size:21px;margin-bottom:4px}
 .creepbox b{display:block;font:700 22px Georgia,serif;color:#fff}.creepbox span{display:block}.creepbox i{display:block;color:#9aa0a6;font-size:11px;font-style:normal;margin-top:2px}
-.creepbox.creepbig{left:10px;top:10px;bottom:auto;transform:none;width:min(240px,30%);min-width:0;padding:8px 10px;max-height:calc(100% - 20px);overflow:auto}.creepbig b{font-size:24px}
+.creepbox.creepbig{box-sizing:border-box;left:10px;top:10px;bottom:auto;transform:none;width:min(262px,30%);min-width:0;padding:8px 10px;max-height:calc(100% - 20px);overflow:auto}.creepbig b{font-size:24px}
 .czs2{display:flex;flex-direction:column;gap:8px;margin:6px 0}.cz{flex:1;border:2px solid #ff3b30;border-radius:6px;padding:8px 6px;background:rgba(255,59,48,.08)}
 .czt{font:700 14px/1.2 sans-serif;color:#fff}.czn{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;color:#fff;margin:4px 0 2px}.czs{font-size:14px;color:#e8e8e8}.czh{font-size:13px;color:#b8bcc2;margin-top:2px}
 .czend{font:15px/1.35 sans-serif;color:#fff;margin:4px 0 6px}
 .distbox b{font-size:20px}.distbox .czs2{gap:6px;margin:5px 0}.distbox .cz{padding:4px 6px}.distbox .czn{font-size:28px;margin:0}.distbox .czs{font-size:13px;line-height:1.25}.distbox .czend{font-size:14px;margin:2px 0}
+.creepbig b.cyr{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;color:#ffd400}   /* the year: as big as the percentages, yellow */
 .creepbig i{font-size:12px;color:#c9ccd1;text-align:left}.creepbig .sq{display:inline-block;width:11px;height:11px;background:#ff3b30;margin-right:6px;vertical-align:-1px}
-@media (max-width:700px){.creepbox.creepbig{top:auto;bottom:6px;left:6px;width:calc(100% - 12px)}.creepbig .czs2{flex-direction:row}.creepbig b{font-size:20px}.czt,.czs{font-size:12px}.czn{font-size:26px}.czend{font-size:13px}.creepbig i{font-size:10px}.czs2{gap:6px}}
+@media (max-width:700px){.creepbox.creepbig{top:auto;bottom:6px;left:6px;width:calc(100% - 12px)}.creepbig .czs2{flex-direction:row}.creepbig b,.creepbig b.cyr{font-size:20px}.czt,.czs{font-size:12px}.czn{font-size:26px}.czend{font-size:13px}.creepbig i{font-size:10px}.czs2{gap:6px}}
 .record{flex:none;background:rgba(255,140,26,.08);border-left:4px solid #ff8c1a;border-radius:3px;padding:7px 10px;margin:6px 0 10px;color:var(--fg,#e8e8e8);font:12px/1.35 sans-serif;display:none}
 .record small{display:block;font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-bottom:3px}
 .record div{margin:2px 0}.record b{color:#fff;font-variant-numeric:tabular-nums}.record i{color:#9aa0a6;font-style:normal}
@@ -376,7 +377,7 @@ var ANIM_Y0 = 2018, ANIM_YEARS = 9;   // 2018 to 2026, one year every ANIM_S / A
 // Spain far off near the horizon, Turkey bottom left, Poland right; the top middle (the headline) clear of plants.
 var REGION_VIEW = {lon:19.5, lat:45.0, km:2100, pitch:-26, heading:258};   // playing: the plants' blasts appear by date over this long; then the wide view holds
 var CORE = {Serbia:1, Srbija:1, 'Bosnia and Herzegovina':1, 'Bosna i Hercegovina':1, Romania:1, Rumunija:1, Bulgaria:1, Bugarska:1};   // the cluster shown first, before the wide view   // places closer than this on screen share one stacked label
-var PIN_HOLD_S = 10, SAT_HOLD_S = 6, PINS_HOLD_S = 5;   // a step's tour at its end: all the pins, then each pin's footage; or each satellite picture                        // these steps run at double speed
+var PIN_HOLD_S = 10, SAT_HOLD_S = 3, PINS_HOLD_S = 5;   // a step's tour at its end: all the pins, then each pin's footage; or each satellite picture                        // these steps run at double speed
 var HOLD_MIN_S = 3.5, TAG_HOLD_S = 4;               // steps whose lines carry tags: extra time to read them
 // A route whose last leg is this small a share of it ends close up: the long part draws, the camera
 // closes in on the last leg from above, then it draws.
@@ -829,12 +830,12 @@ function ghKey(){
   return '<i><span class="sq"></span>' + esc(L('Each red square is 100 m × 100 m of ground inside the circles. The darker the red, the more of it is under roofs. Pale squares: outside the circles. River water is not counted as land.')) + '</i>';
 }
 function ghBoxes(k){
-  return '<b>' + GH.years[k] + '</b><div class="czs2">' + ghBox(k, 'in', L('Inside the safety circles')) + ghBox(k, 'strip', L('In the 100 m strip where no building is allowed')) + '</div>' + ghKey();
+  return '<b class="cyr">' + GH.years[k] + '</b><div class="czs2">' + ghBox(k, 'in', L('Inside the safety circles')) + ghBox(k, 'strip', L('In the 100 m strip where no building is allowed')) + '</div>' + ghKey();
 }
 // After 2020: from what, to what, and how much more, in things one can picture.
 function ghSummary(){
   var n = GH.years.length - 1, a = GH.stats[0], b = GH.stats[n], grow = Math.round(b.in / 1000) * 1000 - Math.round(a.in / 1000) * 1000, steps = n;   // from the rounded figures shown, so they add up
-  return '<b>' + GH.years[0] + ' → ' + GH.years[n] + '</b>'
+  return '<b class="cyr">' + GH.years[0] + ' → ' + GH.years[n] + '</b>'
     + '<div class="czs2"><div class="cz"><div class="czt">' + esc(L('Inside the safety circles')) + '</div><div class="czn">' + ghPct(0, 'in') + '% → ' + ghPct(n, 'in') + '%</div><div class="czs">' + esc(L('of the land under buildings: {x} times as much', {x:(b.in / a.in).toLocaleString(LOCALE, {maximumFractionDigits:1})})) + '</div></div>'
     + '<div class="cz"><div class="czt">' + esc(L('In the 100 m strip where no building is allowed')) + '</div><div class="czn">' + ghPct(0, 'strip') + '% → ' + ghPct(n, 'strip') + '%</div><div class="czs">' + esc(L('almost doubled, where the rules allow none')) + '</div></div></div>'
     + '<p class="czend">' + esc(L('{h} more hectares of buildings rose where the 1969 rules allow no homes: about {p} football pitches of roofs, some {q} more every five years.', {h:ha(grow), p:Math.round(grow / 10000 / PITCH_HA), q:Math.round(grow / steps / 10000 / PITCH_HA)})) + '</p>' + ghKey();
