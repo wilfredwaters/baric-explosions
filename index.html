@@ -1410,7 +1410,7 @@ function showRecord(){
   // The first time it appears in a played story: a yellow arrow points it out, then its border pulses yellow from then on.
   if(!recShown){ recShown = true; if(playing && !ended && NARROW.matches){ recArrowFrom = performance.now(); rec.scrollIntoView({block:'nearest', behavior:'smooth'}); } }
   rec.classList.add('recPulse');
-  var key = y + ':' + dist + ':' + ended;
+  var key = y + ':' + dist + ':' + ended + ':' + on.map(function(r){ return RECORD.indexOf(r); }).join('.');   // a new line in the same year redraws too (Wil: the orders line never came)
   if(rec.dataset.k !== key){
     rec.dataset.k = key;
     rec.innerHTML = '<small>' + esc(L('Out of line, on the record, to {y}', {y:y})) + '</small>' + on.map(function(r){
