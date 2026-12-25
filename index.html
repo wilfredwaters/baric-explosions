@@ -8,10 +8,10 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=a011b1b3"></script>
+<script src="i18n-sr.js?v=98dad1ca"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=894332fa"></script>
+<script src="data.js?v=6b8bdf15"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=41dcb107" defer></script>
 <style>
@@ -395,7 +395,10 @@ var QUIET = {history:true};
 var RULE_ID = 'rules1969', RULE_EASE_S = 1.5;
 // Its four parts, long enough to read: the 100 m strip, block A's 1,200 m circle, block B's 600 m circle, today's
 // buildings. In the opening the camera works round each in turn (RULE_CAM, set once P is known).
-var RULE_PART_S = [8, 11, 10, 8], RULE_TR_S = 1.5;   // seconds per part; the camera's move into each part
+var RULE_PART_S = [8, 11, 20, 8], RULE_TR_S = 1.5;
+// Rule 3 opens with a look straight down on the plant over the satellite picture: the stores found inside earth walls,
+// outlined, before the 600 m line is drawn from them, so a reader can check each one (Wil, for BIRN's review).
+var BERM_LOOK_S = 10;   // seconds per part; the camera's move into each part
 var RULE_TOTAL_S = RULE_PART_S.reduce(function(a, b){ return a + b; }, 0);
 var FIT = {industry:true};             // steps of many plants: the view fits them, short labels, the headline slides from mid-map to the top
 var FIT_PAD = 0.12, HEAD_MID_S = 1.6, CLUSTER_PX = 46;
@@ -714,7 +717,7 @@ function autoBase(){
   var e = E[cur];
   if(!e || (ended && !lastStep())){ return 'imagery'; }
   if(ended){ return 'dark'; }                                               // the whole story: every line
-  if(inIntro(cur) && !ruleNow()){ return 'imagery'; }
+  if((inIntro(cur) && !ruleNow()) || bermLook()){ return 'imagery'; }   // the berm look: the earth walls show on the picture
   if(e.id === RULE_ID || e.id === 'distance' || e.id === 'creep'){ return 'light'; }
   if(e.media.some(function(m){ return m.sat; })){ return 'imagery'; }       // its own satellite pictures
   if(e.flows.length && !FIT[e.id] && viewer.camera.positionCartographic.height > 300000){ return 'dark'; }
@@ -749,15 +752,17 @@ var siteMid = C.Cartesian3.fromDegrees(MID.lon, MID.lat);   // between blocks A 
 var RULE_CAM = [
   {at:siteMid, range:1900, pitch:-55, h0:0, h1:35},                                     // the strip round the fence
   {at:C.Cartesian3.fromDegrees(P.planta.lon, P.planta.lat), range:4300, pitch:-52, h0:35, h1:150},   // block A's 1,200 m
-  {at:C.Cartesian3.fromDegrees(P.plantb.lon + 0.002, P.plantb.lat), range:3800, pitch:-55, h0:150, h1:250},  // the bermed stores' 600 m
-  {at:siteMid, range:5600, pitch:-66, h0:250, h1:330}];                                  // all of it, today's buildings
+  {at:siteMid, range:1700, pitch:-89, h0:0, h1:0},                                       // straight down on the stores inside earth walls, north up
+  {at:C.Cartesian3.fromDegrees(P.plantb.lon + 0.002, P.plantb.lat), range:3800, pitch:-55, h0:0, h1:100},  // the bermed stores' 600 m
+  {at:siteMid, range:5600, pitch:-66, h0:100, h1:180}];                                  // all of it, today's buildings
+var RULE_CAM_S = [RULE_PART_S[0], RULE_PART_S[1], BERM_LOOK_S, RULE_PART_S[2] - BERM_LOOK_S, RULE_PART_S[3]];   // each pose's seconds
 function ruleCam(u){
   var k = 0, t0 = 0;
-  while(k < 3 && u >= t0 + RULE_PART_S[k]){ t0 += RULE_PART_S[k]; k++; }
-  function pose(j, t){ var c = RULE_CAM[j]; return {at:c.at, range:c.range, pitch:c.pitch, head:C.Math.toRadians(c.h0 + (c.h1 - c.h0) * Math.min(1, t / RULE_PART_S[j]))}; }
+  while(k < RULE_CAM.length - 1 && u >= t0 + RULE_CAM_S[k]){ t0 += RULE_CAM_S[k]; k++; }
+  function pose(j, t){ var c = RULE_CAM[j]; return {at:c.at, range:c.range, pitch:c.pitch, head:C.Math.toRadians(c.h0 + (c.h1 - c.h0) * Math.min(1, t / RULE_CAM_S[j]))}; }
   var now = pose(k, u - t0);
   if(k === 0 || u - t0 >= RULE_TR_S){ return now; }
-  var was = pose(k - 1, RULE_PART_S[k - 1]), x = (u - t0) / RULE_TR_S; x = x * x * (3 - 2 * x);
+  var was = pose(k - 1, RULE_CAM_S[k - 1]), x = (u - t0) / RULE_TR_S; x = x * x * (3 - 2 * x);
   return {at:C.Cartesian3.lerp(was.at, now.at, x, new C.Cartesian3()), range:was.range + (now.range - was.range) * x, pitch:was.pitch + (now.pitch - was.pitch) * x,
     head:was.head + Math.atan2(Math.sin(now.head - was.head), Math.cos(now.head - was.head)) * x};
 }
@@ -831,6 +836,7 @@ function ruleStage(){   // 0 nothing, 1 strip, 2 + T3's ring, 3 + block B's ring
 function ruleStep(){ return ruleStage() >= 4; }
 function ruleU(){ return s - spans[cur].s - (inIntro(cur) ? RULE_EASE_S : GLIDE_S); }   // seconds into the parts
 function ruleNow(){ return !!(E[cur] && E[cur].id === RULE_ID && !ended); }
+function bermLook(){ if(!ruleNow() || !playing){ return false; } var u = ruleU() - RULE_PART_S[0] - RULE_PART_S[1]; return u >= 0 && u < BERM_LOOK_S; }
 // The note on the colors only while the plant is near the middle of the map, not over other towns' plants.
 // The buildings, the rule rings and their labels, and the note: only while the plant is the view's focus, near
 // the middle of the map and close (labels drawn through the globe once showed over Gaza). Once a frame.
@@ -926,12 +932,14 @@ ruleNote.innerHTML = '<span>' + esc(L('Buildings as mapped in 2026, colored by t
 var RULE_SAY = [
   [L('1969: safety rules for explosives plants'), L('Rule 1: nothing may be built within 100 m of the plant\'s fence. The red line marks that 100 m. Buildings inside it turn red.')],
   [L('Rule 2: homes far from explosive'), L('Where up to 50 tonnes of explosive are kept, the most the rules list, homes must be at least 1,200 m away. The orange circle is 1,200 m around block A. Buildings inside it turn orange.')],
+  [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. On the satellite picture, earth banks ring single stores in both blocks. We marked {n} by eye, outlined in yellow; none rings the whole plant. Check them against the picture.', {n:21})],   // 21 buildings: data/berms.csv holds 23 footprints, two buildings split in two
   [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. Some stores, in both blocks, sit inside their own earth walls, outlined in yellow; around each, 600 m. Buildings inside that line turn yellow.')],
   [L('The buildings are today\'s'), L('Mapped in 2026, and only those inside the circles. By these rules none of them should stand this close to the plant.')]];
 var ruleSaid = -1, ruleNoteHtml = null, ruleNoteAt = -1;   // ruleNoteAt: the one step after 1969 that shows the colors' note
 function ruleSay(){
   if(!ruleNow()){ if(ruleSaid !== -1){ ruleSaid = -1; ruleNote.innerHTML = ruleNoteHtml; ruleNote.classList.remove('rulesay'); } return; }
   var k = Math.max(0, ruleStage() - 1);
+  if(k >= 2){ k += bermLook() ? 0 : 1; }   // rule 3 has two notes: the stores found, then the 600 m line
   if(k === ruleSaid){ return; }
   if(ruleNoteHtml == null){ ruleNoteHtml = ruleNote.innerHTML; }
   ruleSaid = k;
@@ -1014,17 +1022,19 @@ var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){
 var B_TEXT = ruleText(3, L('600 m from the bermed stores'), function(){ return L('600 m line') + '\n' + L('Stores inside earth walls:') + '\n' + L('half the distance.') + '\n' + L('No homes allowed') + '\n' + L('inside the line'); });
 // The bermed stores (data/berms.csv): each footprint outlined in yellow from rule 3 on; the 600 m zone round them all
 // (tools/build.py berm_rings) is a dashed line, its label at its north edge, over the Sava.
-var bermShow = ruleShowAt(3);
+// After 1969 the stores' outlines follow the plant's other geometry: near, the plant the view's focus, buildings on (Wil).
+var bermFeet = ruleShowAt(3), bermShow = new C.CallbackProperty(function(){ return bermFeet.getValue() && !off.buildings; }, false), bermLineShow = new C.CallbackProperty(function(){ return bermFeet.getValue() && !bermLook(); }, false);
+var bermLabelShow = ruleLabelShow(3), bermLabelNow = new C.CallbackProperty(function(){ return bermLabelShow.getValue() && !bermLook(); }, false);
 (D.berms || []).forEach(function(b){
   viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], b.r)), clampToGround:true, width:4, material:C.Color.fromCssColorString(ZONE_COL.b), show:bermShow}});
 });
 (D.rule.berm || []).forEach(function(edge, n){
-  viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(ZONE_LINE.b), dashLength:16}), show:bermShow}});
+  viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(ZONE_LINE.b), dashLength:16}), show:bermLineShow}});
   if(n){ return; }
   var top = edge.reduce(function(m, q){ return q[1] > m[1] ? q : m; });
   viewer.entities.add({position:C.Cartesian3.fromDegrees(top[0], top[1]), label:{text:B_TEXT, font:ruleFont(3), fillColor:C.Color.fromCssColorString(ZONE_COL.b),
     outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
-    verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:ruleLabelShow(3)}});
+    verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0, -6), heightReference:C.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Infinity, show:bermLabelNow}});
 });
 [['planta', D.rule.m.planta, ZONE_COL.a, T3_TEXT, 2]].forEach(function(r){
   var ringShow = ruleShowAt(r[4]);
@@ -1774,7 +1784,7 @@ function placeOver(){
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
   var r = Math.max(NARROW.matches ? 0 : TOLL_FIT_PX, (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink);   // never smaller than its 40 px number
   // Only when the stop is about the plant and the view is on it (Wil): elsewhere it says nothing.
-  var tollHere = !ended && E[cur] && E[cur].place === 'baric' && plantCentered() && !satNow;   // not over a satellite picture
+  var tollHere = !ended && E[cur] && E[cur].place === 'baric' && plantCentered() && !satNow && !bermLook();   // not over a satellite picture, nor over the stores in the berm look
   if(tollHere && w && seen(plantAt) && !off.blasts && blasts(cur).length){
     toll.style.display = 'block';
     toll.style.width = toll.style.height = 2 * r + 'px';
