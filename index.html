@@ -8,7 +8,7 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=5c71cb47"></script>
+<script src="i18n-sr.js?v=a011b1b3"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="dock.js?v=f0934e4b"></script>
 <script src="data.js?v=7c718017"></script>
@@ -160,7 +160,16 @@ a{color:#8fc1ff}
 .endvid .endx{position:absolute;top:4px;right:4px;z-index:2;width:26px;height:26px;border-radius:50%;border:1px solid #555;background:#111;color:#fff;font:17px/1 sans-serif;cursor:pointer}
 .endvid .endsnd{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;padding:7px 14px;border-radius:18px;border:0;background:var(--red);color:#fff;font:600 14px sans-serif;cursor:pointer}
 .steplist{margin:4px 0 8px;padding-left:1.4em}.stephd{font:700 13px sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffb000;margin:10px 0 4px}.steplist li{margin:0 0 7px}.steplist li b{display:block;color:#fff}
-.head.joined{border-radius:4px 4px 0 0;animation:none}   /* the end: summary and record one box (Wil) */
+.head.joined{border-radius:4px 4px 0 0;animation:none}
+.finbox{position:absolute;left:0;top:0;z-index:4;display:none;box-sizing:border-box;transform-origin:top left;background:rgba(10,12,15,.92);border-left:4px solid var(--red);border-radius:4px;padding:12px 16px 14px;color:#fff;font:600 21px/1.3 -apple-system,'Segoe UI',Arial,sans-serif;pointer-events:none}
+.finbox small{display:block;font:700 15px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;text-align:center;margin-bottom:8px}
+.finbox ul{list-style:none;margin:0;padding:0}.finbox li{margin:0 0 10px}
+.finbox li b{display:block;font:800 34px/1.05 -apple-system,'Segoe UI',Arial,sans-serif;color:#ffd400}
+.finbox .fincause{margin:4px 0 0;font-size:18px;color:#dfe1e4}
+.finbox .finnext{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25);font-size:18px;color:#dfe1e4}.finbox .finnext b{color:#fff}
+.finbox .finnext a{display:block;margin-top:10px;text-align:center;font:800 20px/1.2 sans-serif;color:#111;background:#8fc1ff;padding:9px 14px;border-radius:8px;text-decoration:none;pointer-events:auto}
+.finbox .finx{position:absolute;top:6px;left:8px;width:34px;height:34px;border-radius:50%;border:1px solid #666;background:#111;color:#fff;font:22px/1 sans-serif;cursor:pointer;pointer-events:auto}
+.finbox.finfull{position:fixed;z-index:1300;box-shadow:0 0 0 100vmax rgba(5,6,8,.55)}   /* the end: summary and record one box (Wil) */
 .record.recPulse{animation:recPulse 1.6s ease-in-out infinite}
 .record .recnext{display:block;pointer-events:auto;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,212,0,.35);color:#8fc1ff;font:600 13px/1.35 sans-serif;text-decoration:none}.record .recnext:hover{text-decoration:underline}
 .record.recmap.recPulse{animation:none;box-shadow:none;border-color:var(--red);border-top-color:rgba(255,255,255,.18)}
@@ -1407,7 +1416,7 @@ function placeRecArrow(){
 scene.postRender.addEventListener(placeRecArrow);
 // At the story's end the record leaves the left panel for the map, centered under the summary box (Wil); phones keep it in the panel.
 function placeRecEnd(){
-  var fin = ended && lastStep() && hotEvent == null && head.style.display !== 'none' && rec.style.display === 'block';   // phones too: on the map (Wil)
+  var fin = false;   // the end box (placeFin) now says it all in big points; the record stays in the left panel (Wil)
   if(fin){
     if(rec.parentNode !== $('map')){ $('map').appendChild(rec); rec.classList.add('recmap'); }
     var m = $('map').getBoundingClientRect(), h = head.getBoundingClientRect();
@@ -1435,7 +1444,7 @@ function showRecord(){
       return '<div data-k="' + RECORD.indexOf(r) + '" class="' + r.by + '"><b>' + esc(L(n === 1 ? '{n} year' : '{n} years', {n:n})) + '</b> ' + esc(L(r.text)) + ' <i>' + esc(L('since {y}', {y:r.from})) + '</i></div>';
     }).join('') + (dist ? '<div data-k="homes" class="homes"><b>' + esc(num(D.villageN.all)) + '</b> ' + esc(L('buildings inside the distance the 1969 rules require to be empty land')) + '</div>' : '')
       // The story's end: a way on to the Beirut port app (Wil).
-      + (ended ? '<a class="recnext" href="' + BEIRUT_URL + '" target="_blank" rel="noopener">' + esc(L('Beirut, 2020: corruption, officials dragging their feet and six years of ignored warnings killed 218 people in a city. See how')) + ' &rarr;</a>' : '');
+      ;
   }
   rec.style.display = 'block';
   // Each line new to the record flies in from the middle of the map (desktop, while playing); paused or on phones it just appears.
@@ -1623,14 +1632,46 @@ over.appendChild(head);
 // The headline sits above its place, kept on screen; the labels then avoid it.
 // At the end the box holds the story's summary, in bold, over the plant.
 var ended = true;
+// The end: a few big points in one box, no lists and no scrolling (Wil, as in Beirut); then Beirut, with a link.
 function summary(){
   var wars = {};
   flows.forEach(function(fl){ if(['injured', 'evacuated', 'heard', 'industry', 'nato'].indexOf(fl.f.war) < 0){ wars[fl.f.war] = 1; } });
-  return '<small>Barič, 1938–' + year(E[E.length - 1]) + '</small>' + L('{b} explosions, at least {d} dead and {h} hurt since 1938. Serbian munitions reached {w} wars. Bombed by NATO in 1999. The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.',
-    {b:blasts(E.length - 1).length, d:num(deadTo(E.length - 1)), h:num(hurtTo(E.length - 1)), w:Object.keys(wars).length});
+  var last = year(E[E.length - 1]), pt = function(big, rest){ return '<li><b>' + esc(big) + '</b> ' + esc(rest) + '</li>'; };
+  return '<button type="button" class="finx" aria-label="' + esc(L('Close')) + '">&times;</button><small>Barič, 1938–' + last + '</small><ul>'
+    + pt(L('{b} explosions', {b:blasts(E.length - 1).length}), L('at the plant since 1938: at least {d} dead and {h} hurt.', {d:num(deadTo(E.length - 1)), h:num(hurtTo(E.length - 1))}))
+    + pt(L('{n} years', {n:last - 2014 + 1}), L('of the plant reporting too little storage space, from 2014.'))
+    + pt(L('31 measures'), L('ordered by inspectors in 2026, after they found explosive over the permitted quantity in 2025.'))
+    + pt(L('{n} buildings', {n:num(D.villageN.all)}), L('stand where the 1969 rules require empty land.'))
+    + pt(L('{w} wars', {w:Object.keys(wars).length}), L('reached by Serbian munitions. The plant was bombed by NATO in 1999.'))
+    + '</ul><p class="fincause">' + esc(L('The 2026 blasts: an industrial accident, or drones that US intelligence blames on Russia. Neither is proven.')) + '</p>'
+    + '<div class="finnext"><b>' + esc(L('Beirut, August 2020')) + '</b> ' + esc(L('Corruption, officials dragging their feet and six years of ignored warnings killed 218 people in a city.'))
+    + '<a href="' + BEIRUT_URL + '" target="_blank" rel="noopener">' + esc(L('See the Beirut story')) + ' &rarr;</a></div>';
+}
+var finEl = document.createElement('div'), finShut = false, finBox = null;   // the end box; closed with its button until the story leaves the end
+finEl.className = 'finbox';
+function placeFin(){
+  var on = ended && lastStep() && hotEvent == null;
+  if(!on){ finShut = false; }
+  finBox = null;
+  if(!on || finShut){ finEl.style.display = 'none'; return; }
+  if(!finEl.dataset.h){ finEl.dataset.h = '1'; finEl.innerHTML = summary(); finEl.querySelector('.finx').onclick = function(){ finShut = true; finEl.style.display = 'none'; }; }
+  finEl.style.display = 'block';
+  // In the map's free area if its text stays large there; else over the whole screen (Wil: large text, no scrolling).
+  var mb = mapBounds(), W = mb[1] - mb[0], H = over.clientHeight, bw = Math.min(760, W - 16);
+  if(finEl.parentNode !== over){ over.appendChild(finEl); }
+  finEl.classList.remove('finfull'); finEl.style.width = bw + 'px';
+  var bh = finEl.offsetHeight, k = Math.min(1, (H - 16) / bh), x, y;
+  if(k < 0.8 || bw < 420){
+    document.body.appendChild(finEl); finEl.classList.add('finfull');
+    W = innerWidth; H = innerHeight; bw = Math.min(900, W - 16); finEl.style.width = bw + 'px'; bh = finEl.offsetHeight; k = Math.min(1, (H - 16) / bh);
+    x = (W - bw * k) / 2; y = (H - bh * k) / 2; finBox = [0, 0, innerWidth, innerHeight];
+  } else { x = mb[0] + (W - bw * k) / 2; y = (H - bh * k) / 2; finBox = [x, y, x + bw * k, y + bh * k]; }
+  finEl.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) scale(' + k.toFixed(3) + ')';
 }
 function placeHead(boxes, r){
   var fin = ended && lastStep() && hotEvent == null;
+  if(fin){ head.style.display = 'none'; head.dataset.i = ''; placeFin(); if(finBox){ boxes.push(finBox); } return; }
+  placeFin();
   var e = fin ? {place:'baric', flows:[]} : E[cur], show = fin || (e && !e.flows.length && hotEvent == null && !(ended && lastStep()));
   var p = show && P[e.place], at = p && C.Cartesian3.fromDegrees(p.lon, p.lat), w = at && seen(at) && C.SceneTransforms.worldToWindowCoordinates(scene, at);
   // Phones: only the end summary; each step's headline is already under the map.
