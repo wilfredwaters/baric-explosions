@@ -395,6 +395,7 @@ var INTRO_ZOOM_S = 10;   // the zoom in from space takes this long (Wil: it was 
 // dipping closer and rising again so the buildings show from several angles.
 var FLY_NEAR_M = 1150, FLY_DIP_DEG = 8;
 var TOLL_FIT_PX = 32;   // the plant's circle: radius at least this, to hold its 40 px count
+var BARIC_NAME_AT = {lat:44.6638, lon:20.2565};   // in the Sava, north of the plant (inside Overture's river outline)
 var LM_SCALE = 2.5;   // the fly-in's landmark names: this many times their usual size, 40 px (Wil, 2026-12-25)
 var LM_HALO = 2;     // the fly-in's leaders: a black edge this wide each side, like the names' text halo
 var LANDMARKS = [
@@ -1631,6 +1632,15 @@ function placeOver(){
     el.style.display = 'block';
     if(!el.size){ el.size = [el.offsetWidth, el.offsetHeight]; }
     var gap = k === 'baric' ? r + 6 : FIT[E[cur].id] && incAt(k).length ? (16 + 4 * Math.sqrt(incAt(k).length)) / 2 + 4 + LAB_PAD + 2 : 10, bw = el.size[0], bh = el.size[1];
+    // The opening's plant name: on the Sava just north of the plant (BARIC_NAME_AT), where the water's dark
+    // surface sets it off, centered there.
+    var nameAt = k === 'baric' && plantNamed() && onScreen(C.Cartesian3.fromDegrees(BARIC_NAME_AT.lon, BARIC_NAME_AT.lat));
+    if(nameAt){
+      var nx = Math.max(mb[0] + EDGE_PX, Math.min(mb[1] - bw - EDGE_PX, nameAt.x - bw / 2)), ny = Math.max(EDGE_PX, Math.min(over.clientHeight - bh - EDGE_PX, nameAt.y - bh / 2));
+      boxes.push([nx - LAB_PAD, ny - LAB_PAD, nx + bw + LAB_PAD, ny + bh + LAB_PAD]);
+      el.style.transform = 'translate(' + Math.round(nx) + 'px,' + Math.round(ny) + 'px)';
+      return;
+    }
     if(k === 'baric' && close && outlineScreen.length){
       var xs = [], ys = [];
       outlineScreen.forEach(function(rg){ rg.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
