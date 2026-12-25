@@ -1565,7 +1565,7 @@ function placeOver(){
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
   var r = Math.max(NARROW.matches ? 0 : TOLL_FIT_PX, (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink);   // never smaller than its 40 px number
   // Only when the stop is about the plant and the view is on it (Wil): elsewhere it says nothing.
-  var tollHere = !ended && E[cur] && E[cur].place === 'baric' && plantCentered();
+  var tollHere = !ended && E[cur] && E[cur].place === 'baric' && plantCentered() && !satNow;   // not over a satellite picture
   if(tollHere && w && seen(plantAt) && !off.blasts && blasts(cur).length){
     toll.style.display = 'block';
     toll.style.width = toll.style.height = 2 * r + 'px';
@@ -1876,11 +1876,21 @@ var YARD_BAND_PX = 90, YARD_SIDE_PX = 110, YARD_PAD = 1.15;   // clear of the he
 function yardView(){
   var w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
   Object.keys(STORE).forEach(function(k){ STORE[k].forEach(function(b){ w = Math.min(w, b[0]); so = Math.min(so, b[1]); e = Math.max(e, b[2]); n = Math.max(n, b[3]); }); });
+  return fitBox(w, so, e, n);
+}
+// From straight above, the box [w, s, e, n] fills the map, clear of the headline band and the side panels.
+function fitBox(w, so, e, n){
   var lat = (so + n) / 2, wm = (e - w) * 111320 * Math.cos(lat * Math.PI / 180), hm = (n - so) * 110574;
   var c = scene.canvas, W = c.clientWidth || 1, H = c.clientHeight || 1, t = Math.tan(viewer.camera.frustum.fov / 2);
   var tx = W >= H ? t : t * W / H, ty = W >= H ? t * H / W : t, free = Math.max(0.3, 1 - 2 * YARD_BAND_PX / H), freeX = Math.max(0.4, 1 - 2 * YARD_SIDE_PX / W);
   var range = Math.max(wm * YARD_PAD / (2 * tx * freeX), hm * YARD_PAD / (2 * ty * free));
   return {lon:(w + e) / 2, lat:lat, km:range / 1000, pitch:-89};
+}
+function blockAView(){
+  var a = (D.plant || []).filter(function(b){ return b.block === 'A'; })[0];
+  if(!a){ return VIEWS.sat; }
+  var xs = a.r.map(function(q){ return q[0]; }), ys = a.r.map(function(q){ return q[1]; });
+  return fitBox(Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys));
 }
 var STORE = {
   'wayback:46399':[[20.261542,44.657771,20.261748,44.657889],[20.261560,44.657646,20.262098,44.657760],[20.261981,44.657374,20.262110,44.657650],[20.261764,44.657242,20.262139,44.657354],
@@ -2356,6 +2366,7 @@ function viewOfKeys(keys, minKm){ return viewOfPts(keys.map(function(k){ return 
 function viewOf(e, near){
   var pts = near ? pointsOf(e).filter(function(p){ return farKmP(e, p) <= NEAR_KM; }) : pointsOf(e);
   if(e.media.some(function(m){ return m.sat && /^wayback:/.test(m.sat); })){ return yardView(); }
+  if(e.id === 'space'){ return blockAView(); }   // the heat pictures: block A, where the fire is, fills the map (Wil)
   if(e.media.some(function(m){ return m.sat; })){ return VIEWS.sat; }
   if(FIT[e.id]){ return REGION_VIEW; }
   if(e.id === 'distance'){ return distView(); }
