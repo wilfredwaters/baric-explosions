@@ -142,6 +142,7 @@ a{color:#8fc1ff}
 .czt{font:700 14px/1.2 sans-serif;color:#fff}.czn{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;color:#fff;margin:4px 0 2px}.czs{font-size:14px;color:#e8e8e8}.czh{font-size:13px;color:#b8bcc2;margin-top:2px}
 .czend{font:15px/1.35 sans-serif;color:#fff;margin:4px 0 6px}
 .distbox b{font-size:20px}.distbox .czs2{gap:6px;margin:5px 0}.distbox .cz{padding:4px 6px}.distbox .czn{font-size:28px;margin:0}.distbox .czs{font-size:13px;line-height:1.25}.distbox .czend{font-size:14px;margin:2px 0}
+@keyframes czin{0%{transform:scale(1.08);box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{transform:scale(1);box-shadow:0 0 0 12px rgba(255,255,255,0)}}.cz.czin{animation:czin .6s ease-out 4}   /* a zone's box as it joins */
 .creepbig b.cyr{font:700 clamp(24px,3vw,36px)/1.1 Georgia,serif;color:#ffd400}   /* the year: as big as the percentages, yellow */
 .creepbig i{font-size:12px;color:#c9ccd1;text-align:left}.creepbig .sq{display:inline-block;width:11px;height:11px;background:#ff3b30;margin-right:6px;vertical-align:-1px}
 @media (max-width:700px){.creepbox.creepbig{top:auto;bottom:6px;left:6px;width:calc(100% - 12px)}.creepbig .czs2{flex-direction:row}.creepbig b,.creepbig b.cyr{font-size:20px}.czt,.czs{font-size:12px}.czn{font-size:26px}.czend{font-size:13px}.creepbig i{font-size:10px}.czs2{gap:6px}}
@@ -557,6 +558,7 @@ E.forEach(function(e){
   if(SPIN[e.id]){ e.spinAt = (e.split || e.finish ? 2 : 1) * (GLIDE_S + DRAW_S); d = Math.max(d, e.spinAt + GLIDE_S + SPIN_S); }   // lines drawn, then one turn
   if(FIT[e.id]){ d = Math.max(d, GLIDE_S + ANIM_S + GLIDE_S + OUT_HOLD_S); }
   if(e.id === RULE_ID){ d = Math.max(d, Math.max(GLIDE_S, RULE_EASE_S) + RULE_TOTAL_S + RULE_EASE_S); }   // the four parts, then the way back
+  if(e.id === 'distance'){ d = Math.max(d, GLIDE_S + 3 * 4 + 6); }   // the three zones (DIST_ZONES), DIST_ZONE_S each, one by one, then time to read
   if(e.id === 'creep' && D.ghsl){ d = Math.max(d, GLIDE_S + D.ghsl.years.length * 1.8 + 12); }   // every epoch (GH_EPOCH_S), then the summary (GH_END_S)
   if(SUSPECT[e.id]){   // drones, then an accident: equal parts
     e.natoS = SUS_PART_S; e.susAt = GLIDE_S; e.accAt = e.susAt + SUS_PART_S; d = Math.max(d, e.accAt + SUS_PART_S + 1.5);
@@ -734,7 +736,11 @@ var OUTLINE_KM = 60, OUTLINE_COL = C.Color.fromCssColorString('#ffd166');
 // The village around it: Overture footprints in 3D. On the distance step each takes the color of the rule it
 // breaks (tools/build.py: red in the 100 m no-build strip, orange within 1,200 m of dryer T3, yellow within
 // 600 m of bermed block B), with the rings and the strip drawn on the ground.
-var VIL_COL = '#fbfaf6', ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':VIL_COL}, vil = null, vilLit = null;   // near white: stands out on the satellite picture
+var VIL_COL = '#fbfaf6', ZONE_COL = {s:'#ff3b30', a:'#ff8c1a', b:'#ffd400', '':VIL_COL}, vil = null, vilLit = null, vilEdge = null;
+var ZONE_LINE = {s:'#8e0a12', a:'#b35400', b:'#9a7a00'};   // the strip's edge and the rings: darker than their buildings, so a line never reads as a row of buildings (Wil)
+var VIL_EDGE = '#1d1f22';   // on the light basemap each footprint gets this outline: yellow on pale gray is otherwise lost (Wil)
+// The distance step names one zone at a time (Wil): red, then orange, then yellow; each zone's buildings pulse and its box joins.
+var DIST_ZONES = ['s', 'a', 'b'], DIST_ZONE_S = 4, DIST_PULSE_S = 2.4, DIST_PULSES = 4;   // near white: stands out on the satellite picture
 // The rules come in with the 1969 step: the 100 m strip, then the 1,200 m ring, then the 600 m ring, then the
 // buildings take their zone colors. From then on they show whenever the camera is near the plant, until the GHSL
 // creep step takes over; the distance step, in 2026, gives the counts. Before 1969 the buildings stay white.
@@ -810,17 +816,17 @@ function distView(){
   var kx = 111320 * Math.cos(C.Math.toRadians((so + no) / 2)), ky = 110574, wm = (e2 - w) * kx, hm = (no - so) * ky;
   var aw = mw - l - r, ah = mh - t - bt, mpp = Math.max(wm / aw, hm / ah);   // meters per pixel
   var fov = viewer.camera.frustum.fov, span = (mw >= mh ? mw : mh) * mpp, km = span / 2 / Math.tan(fov / 2) / 1000;
-  var cx = (w + e2) / 2 - ((l + aw / 2) - mw / 2) * mpp / kx, cy = (so + no) / 2 + ((t + ah / 2) - mh / 2) * mpp / ky;   // shift so the buildings sit in the free area
+  var cx = (w + e2) / 2 - ((l + aw / 2) - mw / 2) * mpp / kx, py = hm / ah < wm / aw ? mh - bt - hm / mpp / 2 : t + ah / 2, cy = (so + no) / 2 + (py - mh / 2) * mpp / ky;   // shift so the buildings sit in the free area; room to spare: down to the map's foot (Wil)
   return {lon:cx, lat:cy, km:km, pitch:-89.9};
 }
 // The distance step: today's buildings in each zone, one box per color on the map, and what the rulebook does about it.
-function distBoxes(){
-  var n = D.villageN, box = function(z, count, title){ return '<div class="cz" style="border-color:' + ZONE_COL[z] + ';background:' + ZONE_COL[z] + '1a"><div class="czn"><span class="sq" style="background:' + ZONE_COL[z] + '"></span>' + num(count) + '</div><div class="czs">' + esc(title) + '</div></div>'; };
+function distBoxes(shown){
+  var n = D.villageN, box = function(z, count, title){ var k = DIST_ZONES.indexOf(z); if(k >= shown){ return ''; } return '<div class="cz' + (k === shown - 1 && shown < 9 ? ' czin' : '') + '" style="border-color:' + ZONE_COL[z] + ';background:' + ZONE_COL[z] + '1a"><div class="czn"><span class="sq" style="background:' + ZONE_COL[z] + '"></span>' + num(count) + '</div><div class="czs">' + esc(title) + '</div></div>'; };
   return '<b>' + esc(L('Buildings standing today')) + '</b><div class="czs">' + esc(L('Counted on 2026 maps: houses, sheds and garages')) + '</div>'
     + '<div class="czs2">' + box('s', n.s, L('in the 100 m strip where no building at all is allowed'))
     + box('a', n.a, L('more within 1,200 m of dryer T3, where no homes are allowed'))
     + box('b', n.b, L('more within 600 m of block B, behind its earth walls')) + '</div>'
-    + '<p class="czend">' + esc(L('{n} buildings in all. Fines in the 1969 rulebook: none. It says the strip "must be ensured", not by whom.', {n:num(n.all)})) + '</p>';
+    + (shown < DIST_ZONES.length ? '' : '<p class="czend">' + esc(L('{n} buildings in all. Fines in the 1969 rulebook: none. It says the strip "must be ensured", not by whom.', {n:num(n.all)})) + '</p>');
 }
 // Two big boxes, one per zone: the share of its land under buildings that year, and the hectares.
 function ghBox(k, z, title){
@@ -868,21 +874,44 @@ function makeVillage(){
   return scene.primitives.add(new C.Primitive({
     geometryInstances:(D.village || []).map(function(b, n){ return [b, n]; }).filter(function(x){ return x[0].z; }).map(function(x){ var b = x[0], n = x[1];
       return new C.GeometryInstance({id:'v' + n, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
-        height:2}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL))}});
+        height:2}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_COL)), show:new C.ShowGeometryInstanceAttribute(true)}});
     }),
     appearance:new C.PerInstanceColorAppearance({translucent:false, closed:false, flat:true})}));
+}
+function makeVillageEdges(){
+  return scene.primitives.add(new C.Primitive({
+    geometryInstances:(D.village || []).map(function(b, n){ return [b, n]; }).filter(function(x){ return x[0].z; }).map(function(x){ var b = x[0], n = x[1];
+      return new C.GeometryInstance({id:'e' + n, geometry:new C.PolygonOutlineGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([].concat.apply([], b.r))),
+        height:2.2}), attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(VIL_EDGE)), show:new C.ShowGeometryInstanceAttribute(true)}});
+    }),
+    appearance:new C.PerInstanceColorAppearance({translucent:false, flat:true})}));
+}
+function distOn(){ return !!(E[cur] && E[cur].id === 'distance' && !ended); }
+function distU(){ return distOn() && playing ? s - spans[cur].s - GLIDE_S : 1e9; }
+function distShown(){ var u = distU(); return u < 0 ? 0 : Math.min(DIST_ZONES.length, 1 + Math.floor(u / DIST_ZONE_S)); }   // zones named so far; all when paused or elsewhere
+function distPulse(){   // the zone just named and its pulse, 0..1, or null
+  var u = distU(); if(u < 0 || u > 1e8){ return null; }
+  var k = Math.min(DIST_ZONES.length - 1, Math.floor(u / DIST_ZONE_S)), t = u - k * DIST_ZONE_S;
+  return t < DIST_PULSE_S ? {z:DIST_ZONES[k], f:(1 - Math.cos(2 * Math.PI * DIST_PULSES * t / DIST_PULSE_S)) / 2} : null;
 }
 // lv: the rule stage; each zone takes its color once its part is shown (strip 1, block A 2, block B 3).
 var ZONE_AT = {s:1, a:2, b:3, '':9};
 var VIL_ON_LIGHT = '#6f7681';
 var VIL_PHONE_KM = 6;   // phones build the village only this close, and only the buildings the rules color   // on the light gray basemap white buildings vanish: gray instead
 function colorVillage(lv){
-  if(!vil || !vil.ready || vilLit === lv + baseId){ return; }
-  vilLit = lv + baseId;
-  var plain = baseId === 'light' ? VIL_ON_LIGHT : VIL_COL;
+  var shown = distShown(), pz = distPulse(), edges = !!(vilEdge && vilEdge.ready), key = lv + baseId + shown + (edges ? 'E' : '') + (pz ? pz.z + Math.round(pz.f * 12) : '');
+  if(!vil || !vil.ready || vilLit === key){ return; }
+  vilLit = key;
+  var plain = baseId === 'light' ? VIL_ON_LIGHT : VIL_COL, dark = C.Color.fromCssColorString(VIL_EDGE);
   (D.village || []).forEach(function(b, n){
     var a = vil.getGeometryInstanceAttributes('v' + n);
-    if(a){ a.color = C.ColorGeometryInstanceAttribute.toValue(C.Color.fromCssColorString(lv >= ZONE_AT[b.z] ? ZONE_COL[b.z] : plain)); }
+    if(!a){ return; }
+    var col = C.Color.fromCssColorString(lv >= ZONE_AT[b.z] ? ZONE_COL[b.z] : plain), on = DIST_ZONES.indexOf(b.z) < shown;
+    if(pz && b.z === pz.z){ col = C.Color.lerp(col, dark, pz.f * 0.85, new C.Color()); }   // just named: it beats dark and bright
+    a.color = C.ColorGeometryInstanceAttribute.toValue(col);
+    a.show = C.ShowGeometryInstanceAttribute.toValue(on);
+    var e = edges && vilEdge.getGeometryInstanceAttributes('e' + n);
+    if(e){ e.show = C.ShowGeometryInstanceAttribute.toValue(on); }
   });
 }
 function ringPts(p, m){
@@ -905,7 +934,7 @@ var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){
 var B_TEXT = ruleText(3, L('600 m from block B (berms)'), function(){ return L('600 m circle') + '\n' + L('Behind earth walls:') + '\n' + L('half the distance') + '\n' + L('No homes inside'); });
 [['planta', D.rule.m.planta, ZONE_COL.a, T3_TEXT, 2], ['plantb', D.rule.m.plantb, ZONE_COL.b, B_TEXT, 3]].forEach(function(r){
   var ringShow = ruleShowAt(r[4]);
-  viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[2]), dashLength:16}), show:ringShow}});
+  viewer.entities.add({polyline:{positions:ringPts(P[r[0]], r[1]), clampToGround:true, width:3, material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString(r[0] === 'planta' ? ZONE_LINE.a : ZONE_LINE.b), dashLength:16}), show:ringShow}});
   var south = r[0] === 'planta';   // T3's label below its ring (the headline sits above), block B's above
   viewer.entities.add({position:C.Cartesian3.fromDegrees(P[r[0]].lon, P[r[0]].lat + (south ? -1 : 1) * r[1] / 110574), label:{text:r[3], font:ruleFont(r[4]), fillColor:C.Color.fromCssColorString(r[2]),
     outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, showBackground:true, backgroundColor:C.Color.fromCssColorString('#0e0f11').withAlpha(0.8),
@@ -930,7 +959,7 @@ function grow(r, m){
   // Its outer edge, a solid red line: what lies inside it is in the strip.
   var edge = grow(b.r, D.rule.strip);
   viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray([].concat.apply([], edge.concat([edge[0]]))), clampToGround:true, width:4,
-    material:C.Color.fromCssColorString(ZONE_COL.s), show:ruleShow}});
+    material:C.Color.fromCssColorString(ZONE_LINE.s), show:ruleShow}});
   if(b.block === 'A'){   // the strip's label, in the 1969 step only: below block A's strip
     var low = edge.reduce(function(m, q){ return q[1] < m[1] ? q : m; });
     viewer.entities.add({position:C.Cartesian3.fromDegrees(low[0], low[1]), label:{text:L('100 m strip') + '\n' + L('No buildings') + '\n' + L('allowed here'), font:'700 26px sans-serif',
@@ -1783,16 +1812,18 @@ scene.postRender.addEventListener(function(){
   // page when everything was built at once on the way in).
   // The plant's own buildings are not drawn (Wil: only the buildings the rules catch).
   if(feet){ feet.show = near && focus; }
-  if(near && focus && (!PHONE || h < VIL_PHONE_KM * 1000) && !vil && D.village && D.village.length){ vil = makeVillage(); vilLit = null; }
+  if(near && focus && (!PHONE || h < VIL_PHONE_KM * 1000) && !vil && D.village && D.village.length){ vil = makeVillage(); vilEdge = makeVillageEdges(); vilLit = null; }
   if(vil){ vil.show = near && focus && !creepStep(); colorVillage(ruleStage()); }
+  if(vilEdge){ vilEdge.show = !!(vil && vil.show && baseId === 'light'); }
   if(near && creepStep() && !gh && GH){ gh = makeGhsl(); ghAt = -1; }   // only for its own step
   if(gh){ gh.show = near && focus && creepStep(); if(creepStep()){ paintGhsl(ghEpoch()); } }
   if(gh && (h > FOOT_DROP_KM * 1000 || !creepStep())){ scene.primitives.remove(gh); gh = null; }
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   var distNow = E[cur] && E[cur].id === 'distance' && !ended && near && focus;
-  if(distNow && creepBox.dataset.k !== 'dist'){ creepBox.className = 'creepbox creepbig distbox'; creepBox.innerHTML = distBoxes(); creepBox.dataset.k = 'dist'; }
+  var dn = playing ? distShown() : 9;   // paused: every box, none pulsing
+  if(distNow && creepBox.dataset.k !== 'dist' + dn){ creepBox.className = 'creepbox creepbig distbox'; creepBox.innerHTML = distBoxes(dn); creepBox.dataset.k = 'dist' + dn; }
   if(creepStep()){ creepBox.dataset.k = ''; }
-  creepBox.style.display = (creepStep() && gh && gh.ready) || distNow ? 'block' : 'none';
+  creepBox.style.display = (creepStep() && gh && gh.ready) || (distNow && dn > 0) ? 'block' : 'none';
   if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
   ruleSay();
   // After the 1969 step the colors' note shows once, on the first return to the plant, not on every one (Wil).
@@ -1801,7 +1832,7 @@ scene.postRender.addEventListener(function(){
   var noteBack = ruleStep() && near && ruleUnexplained() && plantCentered();
   if(noteBack && !ruleNow() && ruleNoteAt < 0){ ruleNoteAt = cur; }
   ruleNote.style.display = !distNow && (ruleNow() ? playing || ruleStep() : noteBack && cur === ruleNoteAt) && plantCentered() ? 'block' : 'none';
-  if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
+  if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; if(vilEdge){ scene.primitives.remove(vilEdge); vilEdge = null; } }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
 });
