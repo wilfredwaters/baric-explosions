@@ -1564,7 +1564,9 @@ function placeOver(){
   // The plant's circle: area grows with the dead so far.
   var dead = off.blasts ? 0 : deadTo(cur), shrink = Math.max(0.35, Math.min(1, TOLL_SCALE_M / viewer.camera.positionCartographic.height));
   var r = Math.max(NARROW.matches ? 0 : TOLL_FIT_PX, (TOLL_MIN + TOLL_K * Math.sqrt(dead)) * shrink);   // never smaller than its 40 px number
-  if(w && seen(plantAt) && !off.blasts && blasts(cur).length){
+  // Only when the stop is about the plant and the view is on it (Wil): elsewhere it says nothing.
+  var tollHere = !ended && E[cur] && E[cur].place === 'baric' && plantCentered();
+  if(tollHere && w && seen(plantAt) && !off.blasts && blasts(cur).length){
     toll.style.display = 'block';
     toll.style.width = toll.style.height = 2 * r + 'px';
     toll.style.transform = 'translate(' + Math.round(w.x - r) + 'px,' + Math.round(w.y - r) + 'px)';
