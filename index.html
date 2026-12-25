@@ -160,6 +160,7 @@ a{color:#8fc1ff}
 .toll b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 40px sans-serif;color:#fff;text-shadow:0 0 3px #000}
 .toll s{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:2px;white-space:nowrap;text-decoration:none;font:700 40px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}   /* counter and caption 40 px (Wil, 2026-12-25) */
 @media (max-width:700px){.toll b{font-size:15px}.toll s{font-size:12px}}   /* phones: too big there */
+@media (max-width:700px){.creepbox.rulesay{left:6px;bottom:6px;width:calc(100% - 12px);font-size:13px;line-height:1.3;padding:5px 8px}.creepbox.rulesay b{font-size:15px;margin-bottom:2px}}   /* phones: the 1969 rules' captions as small as the colors' note */
 .hl{position:absolute;left:0;top:0;pointer-events:none;z-index:2;display:none}
 .hl i{position:absolute;left:-48px;top:-48px;width:96px;height:96px;background-size:cover;animation:hlp 1.1s ease-out infinite}
 .hl b{position:absolute;left:-40px;top:50px;white-space:nowrap;font:700 15px sans-serif;color:#ffd0cc;background:rgba(15,17,20,.85);padding:2px 6px;border-radius:3px}
@@ -403,7 +404,7 @@ var LANDMARKS = [
 // A short last leg into a war zone is chased: the camera hangs above and behind the tip, the line drawing
 // below and ahead of it, then dives into the ground soon after the line lands.
 // No pause at the landing: the camera keeps going, straight down, faster and faster, like a falling munition.
-var RIDE_FAST = {israel:2};   // rides run this many times faster: Gaza's (Wil, 2026-12-24)
+var RIDE_FAST = {israel:4};   // rides run this many times faster: Gaza's (Wil, 2026-12-24; doubled again 2026-12-25)
 var RIDE_S = 4.5, RIDE_KM = 30, RIDE_PITCH = -38, RIDE_LAND_S = 0, FALL_S = 1.1;
 // The aircraft and missiles on the NATO lines: models in models/, nose along +x, longest side 1, scaled to
 // real size (m) and never smaller than CRAFT_PX on screen. Representative types for each base, not the ones that
@@ -849,7 +850,7 @@ var RULE_SAY = [
   [L('Rule 2: homes far from explosive'), L('Where up to 50 tonnes of explosive are kept, the most the rules list, homes must be at least 1,200 m away. The orange circle is 1,200 m around block A. Buildings inside it turn orange.')],
   [L('Rule 3: an earth wall halves it'), L('Behind an earth wall the distance may be half. Block B sits behind earth walls, so its circle is 600 m. Buildings inside it turn yellow.')],
   [L('The buildings are today\'s'), L('Mapped in 2026, and only those inside the circles. By these rules none of them should stand this close to the plant.')]];
-var ruleSaid = -1, ruleNoteHtml = null;
+var ruleSaid = -1, ruleNoteHtml = null, ruleNoteAt = -1;   // ruleNoteAt: the one step after 1969 that shows the colors' note
 function ruleSay(){
   if(!ruleNow()){ if(ruleSaid !== -1){ ruleSaid = -1; ruleNote.innerHTML = ruleNoteHtml; ruleNote.classList.remove('rulesay'); } return; }
   var k = Math.max(0, ruleStage() - 1);
@@ -895,7 +896,7 @@ var T3_LABEL = new C.CallbackProperty(function(){ return t3Built() ? L('1,200 m 
 // In the 1969 step each label says its rule, large, in short stacked lines; elsewhere a one-line name.
 // Only the part being explained carries its big label; at the summary the circles go back to their short names.
 function ruleTalk(k){ return ruleNow() && ruleStage() === k; }
-function ruleFont(k){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? '700 26px sans-serif' : '700 13px sans-serif'; }, false); }
+function ruleFont(k){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? (NARROW.matches ? '700 17px sans-serif' : '700 26px sans-serif') : '700 13px sans-serif'; }, false); }   // phones: 17 px, or it fills the map
 function ruleText(k, short, long){ return new C.CallbackProperty(function(){ return ruleTalk(k) ? long() : (typeof short === 'function' ? short() : short); }, false); }
 function ruleLabelShow(k){ return new C.CallbackProperty(function(){ return (ruleNow() ? ruleTalk(k) || ruleStage() === 4 : ruleStage() >= k || creepStep()) && plantCentered(); }, false); }
 var T3_TEXT = ruleText(2, function(){ return T3_LABEL.getValue(); }, function(){ return L('1,200 m circle') + '\n' + L('No homes inside') + '\n' + L('around block A'); });
@@ -1782,7 +1783,12 @@ scene.postRender.addEventListener(function(){
   creepBox.style.display = (creepStep() && gh && gh.ready) || distNow ? 'block' : 'none';
   if(!ruleNote.parentNode){ $('map').appendChild(ruleNote); }
   ruleSay();
-  ruleNote.style.display = !distNow && (ruleNow() ? playing || ruleStep() : ruleStep() && near && ruleUnexplained()) && plantCentered() ? 'block' : 'none';
+  // After the 1969 step the colors' note shows once, on the first return to the plant, not on every one (Wil).
+  var ruleI = E.findIndex(function(x){ return x.id === RULE_ID; });
+  if(cur <= ruleI){ ruleNoteAt = -1; }
+  var noteBack = ruleStep() && near && ruleUnexplained() && plantCentered();
+  if(noteBack && !ruleNow() && ruleNoteAt < 0){ ruleNoteAt = cur; }
+  ruleNote.style.display = !distNow && (ruleNow() ? playing || ruleStep() : noteBack && cur === ruleNoteAt) && plantCentered() ? 'block' : 'none';
   if(vil && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(vil); vil = null; }
   if(feet && h > FOOT_DROP_KM * 1000){ scene.primitives.remove(feet); feet = null; }   // remove() frees it
   names.show = h > NAMES_KM * 1000 && (h < NAMES_MAX_KM * 1000 || !!(E[cur] && FIT[E[cur].id] && !ended));   // the plant steps: country borders and names at any height
