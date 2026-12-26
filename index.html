@@ -8,8 +8,9 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=41c3f3ed"></script>
+<script src="i18n-sr.js?v=a4c55785"></script>
 <script src="i18n.js?v=4384c458"></script>
+<script src="search.js?v=7d931c3d"></script>
 <script src="dock.js?v=f0934e4b"></script>
 <script src="data.js?v=e2cb2d13"></script>
 <script src="tour.js?v=dee46069" defer></script>
@@ -291,6 +292,7 @@ a{color:#8fc1ff}
 <div id="right">
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="tabNow" aria-selected="true">Story and totals</button><button type="button" role="tab" data-tab="tabDet" aria-selected="false">Details</button></div>
   <div id="tabNow" class="tab" role="tabpanel">
+    <div id="storySearch"></div>
     <div id="stats"></div>
     <div id="card" aria-live="polite"></div>
     <div id="decades"></div>
@@ -304,6 +306,7 @@ a{color:#8fc1ff}
   <button id="langBtn" type="button" lang="sr-Latn" title="Srpski / English">Srpski</button>
   <h1>Barič: Eighty-Eight Years of Blasts</h1>
   <p class="sub">Every explosion reported at Serbia's Prva Iskra explosives plant since 1938, from press and government records, and where investigators and officials say Serbian munitions went. Content warning: deaths.</p>
+  <div id="appSearch"></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="legendPane" aria-selected="true">Legend</button><button type="button" role="tab" data-tab="tabPlaces" aria-selected="false">Places <span id="placesN"></span></button></div>
   <div id="legendPane" class="tab" role="tabpanel">
     <div id="key" class="lay"></div>
@@ -2563,6 +2566,7 @@ function placeList(){
   });
   $('placeList').innerHTML = h;
   $('placesN').textContent = '(' + ks.length + ')';
+  if(placeFilter){ placeFilter.apply(); }
 }
 $('placeList').addEventListener('mouseover', function(ev){
   var b = ev.target.closest('[data-place]');
@@ -2844,6 +2848,7 @@ function narrSay(id, done){
     narrSpeaking = true; speechSynthesis.speak(u); return;
   }
   narrProbing = false; narrAudio.muted = false; narrAudio.src = 'audio/' + narrLang() + '/' + id + '.mp3';
+  if(narrSeek && narrSeek.id === id && performance.now() < narrSeek.until){ narrSeekOn = {src:narrLang() + '/' + id + '.mp3', t:narrSeek.t}; narrSeek = null; } else { narrSeekOn = null; }   // another line first (a part's lead-in) leaves the seek waiting
   narrAudio.playbackRate = narrRate();
   if(done){ narrAudio.onended = function(){ narrAudio.onended = null; done(); }; }
   narrAudio.play().catch(function(){ if(done){ done(); } });
@@ -3209,6 +3214,49 @@ function phoneDemo(after){
 $('introPlay').onclick = function(){ narrUnlock(); $('intro').style.display = 'none'; begin(); };
 $('introClose').onclick = function(){ $('intro').style.display = 'none'; };
 // For the tour (tour-steps.js): set the scene each step explains.
+// --- Search (Wil, LL-140): the app-wide box over the steps, their narration, places, munitions lines and
+// incidents; the story tab's box over the steps and their narration; the places list filters as one types.
+// A narration result says so, and choosing it plays the story from the moment its words are spoken.
+var narrSeek = null;   // {id, t}: the next time this line starts, it starts t seconds in
+// The seek waits for its own clip: the first tap's sound unlock loads another clip just before (narrUnlock).
+var narrSeekOn = null;
+narrAudio.addEventListener('loadedmetadata', function(){ if(narrSeekOn && narrAudio.src.slice(-narrSeekOn.src.length) === narrSeekOn.src){ narrAudio.currentTime = narrSeekOn.t; narrSeekOn = null; } });
+function plainText(t){ return String(t || '').replace(/ ¶ (## |[#*] )?/g, ' ').replace(/\s+/g, ' ').trim(); }
+function stepOfLine(id){ var main = id.split('.')[0]; return id === 'end' ? E.length - 1 : E.findIndex(function(e){ return e.id === main; }); }
+// Seconds into its step at which a line starts (the accident's four lines follow its own clock).
+function lineStart(e, id){ var m = /\.acc(\d)$/.exec(id); return m && e.accAt != null ? e.accAt + e.accPts[+m[1]] : 0; }
+function narrJump(id, at){
+  var n = NARR[id] && NARR[id][narrLang()], i = stepOfLine(id);
+  if(!n || i < 0){ return; }
+  at = Math.max(0, n[0].lastIndexOf('. ', at) + 2, n[0].lastIndexOf('? ', at) + 2, n[0].lastIndexOf('! ', at) + 2, n[0].lastIndexOf('؟ ', at) + 2);   // from the start of the sentence the words are in
+  if(at <= 2){ at = 0; }
+  var tc = n[1] ? n[1] * Math.max(0, Math.min(1, at / n[0].length)) : 0;
+  $('intro').style.display = 'none'; showTab('tabNow');
+  setFollow(true); go(i);
+  if(id === 'end'){ s = total - 0.05; } else { s = spans[i].s + Math.min(spans[i].d - 0.5, lineStart(E[i], id) + tc); }
+  narrSeek = tc > 0.5 ? {id:id, t:tc, until:performance.now() + 4000} : null;
+  setPlaying(true); enter(stepAt(s), true);
+}
+function stepItems(){
+  return E.map(function(e, i){
+    return {kind:L('Step {n}', {n:i + 1}), title:e.title, text:plainText(e.text), sub:when(e), snippetOf:'text', pick:function(){ $('intro').style.display = 'none'; showTab('tabNow'); setPlaying(false); setFollow(true); go(i); }};
+  }).concat(Object.keys(NARR).filter(function(id){ return NARR[id][narrLang()] && stepOfLine(id) >= 0; }).map(function(id){
+    var i = stepOfLine(id), line = NARR[id][narrLang()][0];
+    return {kind:L('Narration'), title:id === 'end' ? L('In the narration, at the end') : L('In the narration, step {n}: {t}', {n:i + 1, t:E[i].title}), text:line, snippetOf:'text', boost:-0.2,
+      pick:function(h){ narrJump(id, h.mx ? h.mx.at : 0); }};
+  }));
+}
+function allItems(){
+  var items = stepItems();
+  Object.keys(P).forEach(function(k){ var p = P[k]; if(p.name){ items.push({kind:L('Place'), title:p.name, text:[p.note, p.country].filter(Boolean).join(' · '), boost:0.3, pick:function(){ $('intro').style.display = 'none'; pinPlace(k); }}); } });
+  flows.forEach(function(fl){ items.push({kind:L('Munitions line'), title:fl.f.label, text:fl.f.legs.map(function(k){ return P[k].name; }).join(' → '), sub:when(fl.ev), pick:function(){ $('intro').style.display = 'none'; go(fl.ev.i); pinFlow(fl); }}); });
+  INC.forEach(function(x){ if(P[x.place]){ items.push({kind:L('Explosion or fire'), title:P[x.place].name + ', ' + x.date, text:x.text, snippetOf:'text', pick:function(){ $('intro').style.display = 'none'; pinPlace(x.place); }}); } });
+  return items;
+}
+var NO_HITS = L('Nothing found. Try fewer letters.');
+SEARCH.box({mount:$('appSearch'), placeholder:L('Search the whole app: steps, narration, places'), none:NO_HITS, items:allItems});
+SEARCH.box({mount:$('storySearch'), placeholder:L('Search the steps and narration'), none:NO_HITS, items:stepItems});
+var placeFilter = SEARCH.filter({list:$('placeList'), rows:'li:not(.sec)', heads:'li.sec', text:function(li){ return li.textContent; }, placeholder:L('Find a place')});
 window.APP = {phoneDemo:function(){ phoneDemo(function(){}); }, viewer:viewer, info:function(id){ var i = E.findIndex(function(e){ return e.id === id; }); return {span:spans[i], natoS:E[i].natoS, susAt:E[i].susAt, s:s, sus:sus}; }, tab:showTab, pinPlace:pinPlace, outline:function(){ return outlineScreen; }, boxInRing:boxInRing,
   step:function(id){ setPlaying(false); unpin(); go(byId[id].i); },
   rate:function(r){ testRate = r; },

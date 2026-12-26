@@ -353,4 +353,15 @@ window.SR = {
   "more within 600 m of a store inside earth walls": "još unutar 600 m od skladišta u zemljanim nasipima",
   "A minimum: the 1,200 m is drawn only from the stores known to lack earth walls, T3 and the container yard.": "Najmanje toliko: 1.200 m je povučeno samo od skladišta za koja se zna da nemaju nasip, T3 i dvorišta s kontejnerima.",
   "{n} buildings in all. Fines in the 1969 rulebook: none. It says the strip \"must be ensured\", not by whom.": "Ukupno {n} zgrada. Kazne u pravilniku iz 1969: nijedna. Kaže da se pojas „mora obezbediti”, ali ne i ko to mora.",
+  "Search the whole app: steps, narration, places": "Pretražite celu aplikaciju: korake, naraciju, mesta",
+  "Search the steps and narration": "Pretražite korake i naraciju",
+  "Find a place": "Nađite mesto",
+  "Nothing found. Try fewer letters.": "Ništa nije nađeno. Probajte sa manje slova.",
+  "Step {n}": "Korak {n}",
+  "Narration": "Naracija",
+  "In the narration, step {n}: {t}": "U naraciji, korak {n}: {t}",
+  "In the narration, at the end": "U naraciji, na kraju",
+  "Place": "Mesto",
+  "Munitions line": "Linija municije",
+  "Explosion or fire": "Eksplozija ili požar"
 };
