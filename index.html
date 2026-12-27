@@ -8,11 +8,11 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=beee2c6e"></script>
+<script src="i18n-sr.js?v=1b900a73"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=b63fb1a3"></script>
+<script src="data.js?v=a547b5e1"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=59c97aee" defer></script>
 <style>
@@ -138,6 +138,7 @@ a{color:#8fc1ff}
 .susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
+.parts{list-style:none;padding:0;margin:8px 0}.parts li{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:10px 0;cursor:pointer}.parts li.on{border-left-color:var(--gold)}
 .creepbox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;min-width:300px;background:rgba(14,15,17,.86);border:1px solid #ff3b30;border-radius:6px;padding:6px 14px;color:#e8e8e8;font:13px/1.4 sans-serif;text-align:center;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
 .creepbox.rulesay{left:12px;bottom:12px;transform:none;min-width:0;width:min(340px,46%);font-size:17px;line-height:1.35;padding:10px 14px;text-align:left}.creepbox.rulesay b{font-size:21px;margin-bottom:4px}
 .creepbox b{display:block;font:700 22px Georgia,serif;color:#fff}.creepbox span{display:block}.creepbox i{display:block;color:#9aa0a6;font-size:11px;font-style:normal;margin-top:2px}
@@ -381,6 +382,7 @@ if(LANG === 'sr'){
     ['shown', 'title', 'text'].forEach(function(f){ if(e.sr[f]){ e[f] = e.sr[f]; } });
     if(e.sr.media){ e.media.forEach(function(m, n){ m.label = e.sr.media[n]; }); }
     if(e.sr.sources){ e.sources.forEach(function(x, n){ x[0] = e.sr.sources[n]; }); }
+    (e.parts || []).forEach(function(p){ ['shown', 'title', 'text'].forEach(function(f){ if(p.sr[f]){ p[f] = p.sr[f]; } }); if(p.sr.sources){ p.sources.forEach(function(x, n){ x[0] = p.sr.sources[n]; }); } });
   });
   D.flows.forEach(function(f){ f.label_en = f.label; f.label = f.sr.label || f.label; f.tag = f.sr.tag || f.tag; });
   (D.incidents || []).forEach(function(x){ x.text = x.sr.text || x.text; if(x.sr.sources){ x.sources.forEach(function(y, n){ y[0] = x.sr.sources[n]; }); } });
@@ -393,6 +395,7 @@ $('introLang').textContent = $('langBtn').textContent; $('introLang').lang = $('
 $('introLang').onclick = $('langBtn').onclick;
 var FIRST = 1938, LAST = 2026;                     // the chart's years
 var STEP_S = 3, READ_CHARS_S = 110, READ_MAX_S = 5;   // a step's seconds at 1x: base plus reading time
+var PART_MIN_S = 5;   // a step of several incidents (parts.csv): each holds at least this, or its spoken line
 var QUIET = {history:true};
 // The 1969 step: the rules drawn piece by piece; in the opening the camera rises over them.
 var RULE_ID = 'rules1969', RULE_EASE_S = 1.5;
@@ -466,7 +469,7 @@ var HL_PULSES = 5, HL_MS = 1100;
 var NAMES_KM = 40;                                 // the place-name layer hides below this camera height
 var NAMES_MAX_KM = 1500;  // above this the map's own labels name the countries; the basemap's white names would compete
 var TOLL_SCALE_M = 2.5e5;                          // the plant's circle shrinks when the camera is higher than this
-var GUESS = {b1952:true, b1976:true, b1978:true, b1988:true};  // blasts whose toll is not reported or unverified
+var GUESS = {b1976:true, b1978:true, b1988:true};  // blasts whose toll is not reported or unverified
 var PHONE_PX = 700, SNAPS = [0.3, 0.52, 0.8], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
 var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
 var NEAR_KM = 150, NEAR_FIT = 3.2, NEAR_MIN_KM = 14;  // near steps: from above, every end just in frame
@@ -533,7 +536,7 @@ function when(e){ return e.shown || DAYF.format(day(e.date)); }
 // --- The story: one step per event -----------------------------------------------
 
 var P = D.places, E = D.events;
-E.forEach(function(e, i){ e.i = i; e.t = day(e.date); e.flows = []; });
+E.forEach(function(e, i){ e.i = i; e.t = day(e.date); e.flows = []; (e.parts || []).forEach(function(p){ p.t = day(p.date); }); });
 var byId = {};
 E.forEach(function(e){ byId[e.id] = e; });
 var spans = [], total = 0;
@@ -633,6 +636,12 @@ E.forEach(function(e){
     e.accPts = []; var at0 = 0;
     for(var an = 0; an < 4; an++){ e.accPts.push(at0); at0 += Math.max(SUS_PART_S * 0.2, narrLen(e.id + '.acc' + an) + 0.4); }
     e.accLen = Math.max(SUS_PART_S, at0 + 1.5); d = Math.max(d, e.accAt + e.accLen + 1.5);
+  }
+  // Several incidents in one step, first to last (Wil): the step's own line, then each part as its line starts.
+  if(e.parts){
+    e.partsAt = Math.max(GLIDE_S, narrLen(e.id) + NARR_PAD_S); e.partT = []; var pt = 0;
+    e.parts.forEach(function(p, n){ e.partT.push(pt); pt += Math.max(PART_MIN_S, narrLen(e.id + '.' + n) + NARR_PAD_S, STEP_S + Math.min(READ_MAX_S, p.text.length / READ_CHARS_S)); });
+    d = Math.max(d, e.partsAt + pt + 1);
   }
   // The tour: after the step's own time, each pin and satellite picture in turn, in the map banner.
   var pinned = e.media.filter(function(m){ return m.at; });   // the tour steps through the card's own buttons: show the pins, then pin by pin; or the satellite pictures
@@ -1360,7 +1369,7 @@ susBox.innerHTML = '<b>' + L('2026: drones. Russia suspected') + '</b><em>' + L(
 var accBox = document.createElement('div'), ACC_LINES = [
   L('About 3:14 am: fire in T3, the dryer, where explosive is heated. A step in making it, not a store.'),
   L('Hundreds of tonnes over the limit packed around it: one blast sets off the next.'),
-  L('Explosions at the plant: 1952, 1953, 1976, 1978, late 1980s, 1996, 2006. At least 10 dead, none blamed on an attack.'),
+  L('Explosions at the plant: 1952, 1953, 1976, 1978, late 1980s, 1996, 2006. At least 7 dead, none blamed on an attack.'),
   L('At arms plants in Serbia and nearby since 2018, where a cause was given: 16 of 18 were accidents.')];
 accBox.className = 'susbox accbox';
 accBox.innerHTML = '<b>' + L('Or an industrial accident') + '</b>' + ACC_LINES.map(function(t){ return '<em>' + esc(t) + '</em>'; }).join('')
@@ -1719,10 +1728,11 @@ function placeHead(boxes, r){
   // Phones: only the end summary; each step's headline is already under the map.
   if(!w || (NARROW.matches && !fin)){ head.style.display = 'none'; head.dataset.i = ''; return; }
   var clock = !fin && e.animT != null && e.animT < e.t ? String(new Date(e.animT).getUTCFullYear()) : '';
-  var key = (fin ? 'end' : String(cur)) + clock + (FIT[e.id] && !clock ? causeTally() : '');
+  var pe = !fin && e.parts && e.partOn >= 0 ? e.parts[e.partOn] : null;   // a step of several incidents: the one now told
+  var key = (fin ? 'end' : String(cur)) + clock + (FIT[e.id] && !clock ? causeTally() : '') + (pe ? 'p' + e.partOn : '');
   if(head.dataset.i !== key){
     head.dataset.i = key;
-    head.innerHTML = fin ? summary() : '<small>' + esc(when(e)) + '</small>' + esc(e.title) + (clock ? '<small class="clock" style="min-width:' + clockW() + 'px">' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : FIT[e.id] && !off.incidents ? '<small class="tally">' + esc(causeTally()) + '</small>' + '<small style="color:#ff4fa3">' + esc(L('Barič itself: bombed by NATO in 1999; in 2026, an accident or drones, neither proven')) + '</small>' : '');
+    head.innerHTML = fin ? summary() : '<small>' + esc(pe ? pe.shown : when(e)) + '</small>' + esc(pe ? pe.title : e.title) + (pe ? '<small>' + esc(L('{n} of {all}', {n:e.partOn + 1, all:e.parts.length})) + '</small>' : '') + (clock ? '<small class="clock" style="min-width:' + clockW() + 'px">' + esc(L('Blasts and fires up to {m}', {m:clock})) + '</small>' : FIT[e.id] && !off.incidents ? '<small class="tally">' + esc(causeTally()) + '</small>' + '<small style="color:#ff4fa3">' + esc(L('Barič itself: bombed by NATO in 1999; in 2026, an accident or drones, neither proven')) + '</small>' : '');
     head.style.display = 'block';
     head.size = [head.offsetWidth, head.offsetHeight];
   }
@@ -2369,12 +2379,14 @@ function card(){
   if(cur !== satStep){ satStep = cur; satPick = sats(e).length ? 0 : -1; }
   $('card').innerHTML = '<div class="d">' + esc(when(e)) + '</div><h2><span class="k" style="background:' + k[1] + '">' + esc(k[0]) + '</span>' + esc(e.title) + '</h2>'
     + richText(e.text)
+    + (e.parts ? '<ol class="parts">' + e.parts.map(function(p, n){ return '<li data-part="' + n + '"' + (n === e.partOn ? ' class="on"' : '') + '><div class="d">' + esc(p.shown) + '</div><b>' + esc(p.title) + '</b>' + richText(p.text)
+        + '<p class="lbl">' + p.sources.map(function(x){ return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '</p></li>'; }).join('') + '</ol>' : '')
     + chartFor(e)
     + satButtons(e)
     + roughNote(e)
     + e.media.map(media).join('')
     + (e.flows.length ? '<p class="lbl">' + e.flows.map(function(fl){ return '<span style="color:' + fl.hue + '">' + (fl.f.tier === 'unverified' ? '─' : '━') + '</span> ' + esc(fl.f.label); }).join('<br>') + '</p>' : '')
-    + '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>'
+    + (e.parts ? '' : '<ol class="src">' + e.sources.map(function(x){ return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a></li>'; }).join('') + '</ol>')
     + '<p class="lbl">' + L('Step {n} of {all}', {n:cur + 1, all:E.length}) + '</p>';
   $('card').querySelectorAll('video').forEach(function(v){ var p = v.play(); if(p){ p.catch(function(){}); } });
   $('card').querySelectorAll('[data-sat]').forEach(function(b){ b.onclick = function(){ satPick = +b.dataset.sat; satSync(); }; });
@@ -2382,7 +2394,10 @@ function card(){
   showPins();
   $('card').querySelectorAll('[data-pins]').forEach(function(b){ b.onclick = function(){ setPlaying(false); spin = null; setFollow(true); tourShow(e, 0); }; });
   $('card').querySelectorAll('[data-see]').forEach(function(b){ b.onclick = function(){ seeFrom(e.media[+b.dataset.see]); }; });
-  $('caption').innerHTML = '<span class="d">' + esc(when(e)) + '</span>' + esc(e.title);
+  $('card').querySelectorAll('[data-part]').forEach(function(b){ b.onclick = function(ev){ if(ev.target.closest('a')){ return; } partJump(e.i, +b.dataset.part); }; });
+  var on = $('card').querySelector('.parts .on'); if(on && e.partOn > 0){ on.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  var pc = e.parts && e.partOn >= 0 ? e.parts[e.partOn] : null;
+  $('caption').innerHTML = '<span class="d">' + esc(pc ? pc.shown : when(e)) + '</span>' + esc(pc ? pc.title : e.title);
 }
 
 // --- Chart: deaths each year below the line; warnings, strikes and munitions above -----
@@ -2436,8 +2451,9 @@ function drawChart(){
   // Deaths: solid red bars; a hollow bar where a blast's toll is a guess or none was reported.
   E.forEach(function(e){
     if(e.kind !== 'blast' || off.blasts){ return; }
-    var x = xOf(fy(e)) - bw / 2, w = bw;
     cx.globalAlpha = e.i <= cur ? 1 : 0.25;
+    if(e.parts){ e.parts.forEach(function(p){ cx.strokeStyle = '#ff6b60'; cx.lineWidth = 1.4; cx.strokeRect(xOf(fyT(p.t)) - bw / 2, mid, bw, down(1) - mid + 6); }); return; }   // no deaths: a hollow bar at each one's year
+    var x = xOf(fy(e)) - bw / 2, w = bw;
     if(e.dead){ cx.fillStyle = RED; cx.fillRect(x, mid, w, down(e.dead) - mid); }
     if(!e.dead || GUESS[e.id]){ cx.strokeStyle = '#ff6b60'; cx.lineWidth = 1.4; cx.strokeRect(x, mid, w, down(1) - mid + 6); }
     if(e.injured > 100){ cx.fillStyle = '#ff8fa3'; cx.fillText(L('{n} hurt', {n:num(e.injured)}), x - 60, down(e.dead) + 12); }
@@ -2472,7 +2488,7 @@ var dragging = false;
 cv.addEventListener('pointerdown', function(ev){ dragging = true; cv.setPointerCapture(ev.pointerId); setPlaying(false); go(stepOfYear(yearAt(ev))); });
 cv.addEventListener('pointermove', function(ev){
   if(dragging){ go(stepOfYear(yearAt(ev))); return; }
-  var f = yearAt(ev), px = xOf(f), y = Math.floor(f), list = E.filter(function(e){ return Math.abs(xOf(fy(e)) - px) <= 6; }), other = off.incidents ? [] : INC.filter(function(x){ return Math.abs(xOf(fyT(x.t)) - px) <= 4 && x.place !== 'baric'; });   // what lies under the pointer, within a few pixels
+  var f = yearAt(ev), px = xOf(f), y = Math.floor(f), list = E.filter(function(e){ return !e.parts && Math.abs(xOf(fy(e)) - px) <= 6; }).concat([].concat.apply([], E.map(function(e){ return (e.parts || []).filter(function(p){ return Math.abs(xOf(fyT(p.t)) - px) <= 6; }); }))), other = off.incidents ? [] : INC.filter(function(x){ return Math.abs(xOf(fyT(x.t)) - px) <= 4 && x.place !== 'baric'; });   // what lies under the pointer, within a few pixels
   if(f < FIRST || f >= LAST + 1){ $('tip').hidden = true; return; }
   if(list.length){ y = list.map(function(e){ return when(e); }).filter(function(v, k, a){ return a.indexOf(v) === k; }).join(' · '); }
   tip('<b>' + y + '</b><br>' + (list.length ? list.map(function(e){ return esc(e.title) + (e.dead ? ': <b style="color:#ff6b60">' + L('{n} killed', {n:e.dead}) + '</b>' : ''); }).join('<br>') : L('Nothing reported'))
@@ -2921,7 +2937,7 @@ function enter(i, animate){
   ended = false;
   run = null;
   if(i !== was){ enteredAt = performance.now(); }
-  if(E[i]){ E[i].tourN = -1; E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; E[i].said = -1; E[i].accSaid = -1; }
+  if(E[i]){ E[i].tourN = -1; E[i].pulled = false; E[i].fired = 0; E[i].closed = -1; E[i].dove = false; E[i].stageAt = 0; E[i].spun = false; E[i].said = -1; E[i].accSaid = -1; E[i].partOn = -1; }
   cur = i;
   if(i !== was || animate){
     setDone(i, animate && playing);
@@ -2971,6 +2987,10 @@ scene.preRender.addEventListener(function(){
     if(acc != null){ var pn = E[i].accPts.filter(function(t){ return t <= u - E[i].accAt; }).length - 1; accShown = pn; if(pn >= 0 && E[i].accSaid !== pn){ E[i].accSaid = pn; narrAt = i; narrSay(E[i].id + '.acc' + pn); } }
     if(acc != null && !E[i].accClosed){ E[i].accClosed = true; pulse('planta'); if(follow){ glideTo({lon:T3_AT.lon, lat:T3_AT.lat, km:ACC_VIEW.km, pitch:ACC_VIEW.pitch, heading:ACC_VIEW.heading}); } }
   } else { acc = null; }
+  if(E[i].partT){
+    var pn = u < E[i].partsAt ? -1 : E[i].partT.filter(function(t){ return t <= u - E[i].partsAt; }).length - 1;
+    if(pn !== E[i].partOn){ E[i].partOn = pn; if(pn >= 0){ narrAt = i; narrSay(E[i].id + '.' + pn); } card(); }
+  }
   if(E[i].tourAt != null && u >= E[i].tourAt){ var tn = tourAt(E[i], u - E[i].tourAt); if(tn !== E[i].tourN){ E[i].tourN = tn; tourShow(E[i], tn); } }
   if(E[i].spinAt != null && u >= E[i].spinAt && !spin && !E[i].spun && follow){ E[i].spun = true; startSpin(E[i]); }
   if(E[i].stages){
@@ -3224,7 +3244,9 @@ narrAudio.addEventListener('loadedmetadata', function(){ if(narrSeekOn && narrAu
 function plainText(t){ return String(t || '').replace(/ ¶ (## |[#*] )?/g, ' ').replace(/\s+/g, ' ').trim(); }
 function stepOfLine(id){ var main = id.split('.')[0]; return id === 'end' ? E.length - 1 : E.findIndex(function(e){ return e.id === main; }); }
 // Seconds into its step at which a line starts (the accident's four lines follow its own clock).
-function lineStart(e, id){ var m = /\.acc(\d)$/.exec(id); return m && e.accAt != null ? e.accAt + e.accPts[+m[1]] : 0; }
+function lineStart(e, id){ var m = /\.acc(\d)$/.exec(id), q = /\.(\d+)$/.exec(id); return m && e.accAt != null ? e.accAt + e.accPts[+m[1]] : q && e.partT ? e.partsAt + e.partT[+q[1]] : 0; }
+// A step of several incidents: play from one of them (its card entry, or a search result).
+function partJump(i, n){ $('intro').style.display = 'none'; showTab('tabNow'); setFollow(true); go(i); s = spans[i].s + E[i].partsAt + E[i].partT[n] + 0.01; setPlaying(true); enter(stepAt(s), true); }
 function narrJump(id, at){
   var n = NARR[id] && NARR[id][narrLang()], i = stepOfLine(id);
   if(!n || i < 0){ return; }
@@ -3239,8 +3261,9 @@ function narrJump(id, at){
 }
 function stepItems(){
   return E.map(function(e, i){
-    return {kind:L('Step {n}', {n:i + 1}), title:e.title, text:plainText(e.text), sub:when(e), snippetOf:'text', pick:function(){ $('intro').style.display = 'none'; showTab('tabNow'); setPlaying(false); setFollow(true); go(i); }};
-  }).concat(Object.keys(NARR).filter(function(id){ return NARR[id][narrLang()] && stepOfLine(id) >= 0; }).map(function(id){
+    return [{kind:L('Step {n}', {n:i + 1}), title:e.title, text:plainText(e.text), sub:when(e), snippetOf:'text', pick:function(){ $('intro').style.display = 'none'; showTab('tabNow'); setPlaying(false); setFollow(true); go(i); }}]
+      .concat((e.parts || []).map(function(p, n){ return {kind:L('Step {n}', {n:i + 1}), title:p.title, text:plainText(p.text), sub:p.shown, snippetOf:'text', pick:function(){ partJump(i, n); }}; }));
+  }).reduce(function(a, b){ return a.concat(b); }, []).concat(Object.keys(NARR).filter(function(id){ return NARR[id][narrLang()] && stepOfLine(id) >= 0; }).map(function(id){
     var i = stepOfLine(id), line = NARR[id][narrLang()][0];
     return {kind:L('Narration'), title:id === 'end' ? L('In the narration, at the end') : L('In the narration, step {n}: {t}', {n:i + 1, t:E[i].title}), text:line, snippetOf:'text', boost:-0.2,
       pick:function(h){ narrJump(id, h.mx ? h.mx.at : 0); }};

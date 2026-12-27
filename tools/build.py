@@ -150,7 +150,29 @@ def events(pl):
     ids = [e['id'] for e in out]
     if len(set(ids)) != len(ids):
         fail('event ids repeat')
+    parts(out)
     return out
+
+
+def parts(ev):
+    """Steps that cycle through several incidents (parts.csv): each part its own date, text and sources, first to last."""
+    if not (DATA / 'parts.csv').exists():
+        return
+    by = {e['id']: e for e in ev}
+    for n, r in enumerate(rows('parts.csv'), 2):
+        where = f'parts.csv line {n}'
+        e = by.get(r['step'])
+        if not e:
+            fail(f"{where}: unknown step {r['step']}")
+        date.fromisoformat(r['date'])
+        p = {k: r[k] for k in ('date', 'shown', 'title', 'text')}
+        p['injured'] = int(r['injured']) if r['injured'] else None
+        p['sources'] = sources(r['sources'], where)
+        p['sr'] = serbian(r, ('shown', 'title', 'text'), where, {'sources': p['sources']})
+        e.setdefault('parts', [])
+        if e['parts'] and r['date'] < e['parts'][-1]['date']:
+            fail(f'{where}: out of date order')
+        e['parts'].append(p)
 
 
 def incidents(pl):

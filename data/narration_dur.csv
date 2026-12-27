@@ -1,6 +1,4 @@
 id,lang,s
-b1952,en,7.52
-b1952,sr,8.83
 b1953,en,8.72
 b1953,sr,9.49
 b1976,en,6.85
@@ -41,6 +39,14 @@ industry,en,11.77
 industry,sr,14.42
 inspect,en,11.40
 inspect,sr,13.34
+minor,en,4.23
+minor,sr,5.73
+minor.0,en,5.64
+minor.0,sr,6.85
+minor.1,en,6.08
+minor.1,sr,5.81
+minor.2,en,5.99
+minor.2,sr,6.84
 nato,en,8.79
 nato,sr,9.92
 orders,en,10.22
@@ -71,8 +77,8 @@ twice.acc0,en,9.86
 twice.acc0,sr,9.68
 twice.acc1,en,5.92
 twice.acc1,sr,7.69
-twice.acc2,en,8.59
-twice.acc2,sr,12.02
+twice.acc2,en,8.87
+twice.acc2,sr,11.92
 twice.acc3,en,10.83
 twice.acc3,sr,14.02
 wars.gaza,en,5.38
