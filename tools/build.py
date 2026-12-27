@@ -196,6 +196,27 @@ def incidents(pl):
     return sorted(out, key=lambda i: i['date'])
 
 
+def hours():
+    """When in the day blasts and fires happened, where a report says (hours.csv): Barič, and other plants since 2018."""
+    out = []
+    for n, r in enumerate(rows('hours.csv'), 2):
+        where = f'hours.csv line {n}'
+        if r['group'] not in ('baric', 'region'):
+            fail(f"{where}: group must be baric or region")
+        if not re.fullmatch(r'\d\d:\d\d(-\d\d:\d\d)?', r['time']):
+            fail(f"{where}: bad time {r['time']}")
+        if r['cause'] not in ('', 'accident', 'sabotage', 'attack'):
+            fail(f"{where}: bad cause")
+        date.fromisoformat(r['date'])
+        h = {k: r[k] for k in ('group', 'date', 'label', 'time', 'cause', 'site', 'note')}
+        h['approx'] = r['approx'] == 'y'
+        h['dead'] = int(r['dead']) if r['dead'] else None
+        h['sources'] = sources(r['source'], where)
+        h['sr'] = serbian(r, ('label', 'note'), where, {'source': h['sources']})
+        out.append(h)
+    return out
+
+
 def flows(pl, ev):
     ids, out = {e['id'] for e in ev}, []
     for n, r in enumerate(rows('flows.csv'), 2):
@@ -566,7 +587,7 @@ def main():
     vil, vn = village(plant, pl, bm, st)
     gh = ghsl(plant, pl, bm, st)
     narr = narration()
-    body = json.dumps({'narr': narr, 'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M, 'ring': strip_ring(plant), 'berm': berm_rings(bm), 'a': store_rings(st)}, 'ghsl': gh, 'plant': plant, 'berms': bm, 'stores': st}, ensure_ascii=False, separators=(',', ':'))
+    body = json.dumps({'narr': narr, 'places': pl, 'events': ev, 'flows': fl, 'incidents': incidents(pl), 'hours': hours(), 'buildings': fp, 'village': vil, 'villageN': vn, 'rule': {'m': RULE_M, 'strip': STRIP_M, 'ring': strip_ring(plant), 'berm': berm_rings(bm), 'a': store_rings(st)}, 'ghsl': gh, 'plant': plant, 'berms': bm, 'stores': st}, ensure_ascii=False, separators=(',', ':'))
     (ROOT / 'data.js').write_text('// Built by tools/build.py from data/. Do not edit.\nwindow.DATA = ' + body + ';\n', encoding='utf-8')
     stamp_scripts()
     dead = sum(e['dead'] or 0 for e in ev if e['kind'] == 'blast')

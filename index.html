@@ -8,11 +8,11 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=1b900a73"></script>
+<script src="i18n-sr.js?v=ede47a26"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=a547b5e1"></script>
+<script src="data.js?v=a8baa1c1"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=59c97aee" defer></script>
 <style>
@@ -181,6 +181,7 @@ a{color:#8fc1ff}
 .recArrow.up{font-size:15px;animation:recNudgeUp .8s ease-in-out infinite}
 @keyframes recNudge{0%,100%{margin-left:0}50%{margin-left:-10px}}@keyframes recNudgeUp{0%,100%{margin-top:0}50%{margin-top:-6px}}
 .chart{margin:10px 0 12px;padding:8px 10px 6px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px}
+.chsrc{margin:-4px 0 12px;font-size:12px}.chsrc summary{cursor:pointer;color:var(--muted)}
 .chart figcaption{font:700 12px sans-serif;color:var(--fg);margin-bottom:4px}.chart svg{display:block;width:100%;height:auto;font-family:sans-serif}
 .chlab{font:11px/1.15 sans-serif;color:#cfd2d6;height:30px;display:flex;align-items:center}.chnote{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.35}
 .record .plant b{color:#ffd400}.record .inspectors b{color:#ff8c1a}.record .homes b{color:#ff3b30}
@@ -385,6 +386,7 @@ if(LANG === 'sr'){
     (e.parts || []).forEach(function(p){ ['shown', 'title', 'text'].forEach(function(f){ if(p.sr[f]){ p[f] = p.sr[f]; } }); if(p.sr.sources){ p.sources.forEach(function(x, n){ x[0] = p.sr.sources[n]; }); } });
   });
   D.flows.forEach(function(f){ f.label_en = f.label; f.label = f.sr.label || f.label; f.tag = f.sr.tag || f.tag; });
+  (D.hours || []).forEach(function(x){ x.label = x.sr.label || x.label; x.note = x.sr.note || x.note; if(x.sr.source){ x.sources.forEach(function(y, n){ y[0] = x.sr.source[n]; }); } });
   (D.incidents || []).forEach(function(x){ x.text = x.sr.text || x.text; if(x.sr.sources){ x.sources.forEach(function(y, n){ y[0] = x.sr.sources[n]; }); } });
 }
 translatePage(document.body);
@@ -2312,6 +2314,14 @@ function chRows(title, rows, max, col, unit, note, ticks){
   return chBox(title, out, h, note);
 }
 var CHARTS = {
+  hours:function(){
+    var H = D.hours || [];
+    return chHours(L('What time the blasts at Barič happened'), H.filter(function(x){ return x.group === 'baric'; }),
+        L('Known times only. Before 2026 the accidents at Barič came in working hours or the evening: about 10:30 am, 1:30 pm, 2 pm and 10 pm. Only NATO\'s strikes came at night. The 2026 fire, at about 3:14 am, is the first accident in the small hours. The Wall Street Journal found that 16 of 43 explosions and arsons in Europe since 2022 that officials link to Russia came between about 3 and 4:30 am, when few people are about and accidents are rare. But the plant was working that night: seven workers were on shift, the union says, and the fire began in the dryer. The hour alone does not prove an attack.'))
+      + chHours(L('What time blasts and fires at other arms plants happened, 2018–2026'), H.filter(function(x){ return x.group === 'region'; }),
+        L('27 of the 36 incidents have a reported time; 9 do not. Trends: one falls between 3 and 4:30 am, at EMCO\'s depot at Karnobat in July 2022, which its owner calls sabotage. All five between midnight and 5 am were in stores or warehouses, with no one hurt: Sloboda 2021, Karnobat 2022 and 2023, Cugir 2025 (prosecutors found no sign of sabotage) and Tsareva Livada 2026 (EMCO says sabotage). Every one officials called an accident came by day, between about 6 am and 12:30 pm; six came between 6 and 8:30 am, near the start of a shift, the pattern the Journal describes for workplace accidents. Bars are windows; most times are approximate. Each time\'s source is listed below.'))
+      + '<details class="chsrc"><summary>' + esc(L('Sources for each time')) + '</summary><ol class="src">' + H.map(function(x){ return '<li>' + esc(x.label + ': ' + x.note) + ' · ' + x.sources.map(function(s){ return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>'; }).join(' · ') + '</li>'; }).join('') + '</ol></details>';
+  },
   tonnes:function(){
     return chRows(L('Explosive at the plant, as reported (tonnes)'), [
       [L('Listed in the 2019 risk assessment'), 35, L('Obrenovac risk assessment, 2019: 35 tonnes, on the company\'s report')],
@@ -2370,7 +2380,41 @@ CHARTS.excess = function(){
   [-200, 200, 400].forEach(function(t){ out += chText(sc(t), hgt - 3, (t > 0 ? '+' : '') + num(t) + ' t', {c:CH_MUTED, s:9, a:'middle'}); });
   return chBox(L('Over or under the limit (tonnes)'), out, hgt, L('A sketch from three statements, not a measurement: the limit and the stock are not published. Inspectors found "several hundred tonnes" over in 2025, drawn from 200; the union said shipping 480 would have brought the stock under the limit, so the excess was under 480; the director said about 120 tonnes were to leave. Assumes the 2025 excess still stood in December 2026. Striped: uncertain.'));
 };
-var CHART_AT = {inspect:'tonnes', orders:'tonnes', permit:'excess', risk2019:'forecast', exports:'exports', creep:'creep'};
+// Time of day (hours.csv): a row each, earliest first, on a 24-hour line; the small hours shaded, 3–4:30 am marked
+// (the window the Wall Street Journal found for most Russia-linked blasts and arsons in Europe). Bars are windows.
+function hm(t){ var p = t.split(':'); return +p[0] + p[1] / 60; }
+function chHours(title, rows, note){
+  var x0 = 112, w = CH_W - x0 - 22, top = 18, row = 15, h = top + rows.length * row + 34, sc = function(v){ return x0 + v / 24 * w; }, out = '';
+  var COL = {accident:CAUSE.accident[0], sabotage:CAUSE.sabotage[0], attack:'#ffffff', '':CAUSE[''][0]};
+  rows = rows.slice().sort(function(a, b){ return hm(a.time.split('-')[0]) - hm(b.time.split('-')[0]); });
+  out += '<rect x="' + sc(0) + '" y="' + (top - 4) + '" width="' + (sc(5) - sc(0)) + '" height="' + (rows.length * row + 6) + '" fill="rgba(140,160,200,.10)"/>'
+    + '<rect x="' + sc(3) + '" y="' + (top - 4) + '" width="' + (sc(4.5) - sc(3)) + '" height="' + (rows.length * row + 6) + '" fill="rgba(255,183,3,.22)" stroke="' + WARN + '" stroke-width="1"/>'
+    + chText(sc(3.75), 10, L('3–4:30 am'), {c:WARN, s:9, a:'middle', b:true});
+  [0, 6, 12, 18, 24].forEach(function(t){ out += '<line x1="' + sc(t) + '" x2="' + sc(t) + '" y1="' + (top - 4) + '" y2="' + (top + rows.length * row + 2) + '" stroke="' + CH_GRID + '"/>' + chText(sc(t), top + rows.length * row + 13, t === 0 || t === 24 ? L('midnight') : t === 12 ? L('noon') : (t < 12 ? L('{n} am', {n:t}) : L('{n} pm', {n:t - 12, h:t})), {c:CH_MUTED, s:9, a:'middle'}); });
+  rows.forEach(function(r, i){
+    var y = top + i * row, ab = r.time.split('-'), a = hm(ab[0]), b = ab[1] ? hm(ab[1]) : null, col = COL[r.cause] || COL[''];
+    var hot = b == null ? a >= 3 && a <= 4.5 : (b < a ? true : a <= 4.5 && b >= 3);   // in or across 3–4:30 am
+    var tip = r.label + ': ' + r.note + (r.approx ? ' (' + L('approximate') + ')' : '');
+    if(hot){ out += '<rect x="0" y="' + (y - 1) + '" width="' + CH_W + '" height="' + row + '" fill="rgba(255,183,3,.08)"/>'; }
+    out += chText(x0 - 5, y + 10, r.label, {a:'end', s:10, b:hot, c:hot ? WARN : CH_TXT});
+    if(b != null){
+      var bar = function(p, q){ return '<rect x="' + sc(p) + '" y="' + (y + 4) + '" width="' + Math.max(2, sc(q) - sc(p)) + '" height="6" rx="3" fill="' + col + '" fill-opacity=".45" stroke="' + col + '"><title>' + esc(tip) + '</title></rect>'; };
+      out += b < a ? bar(a, 24) + bar(0, b) : bar(a, b);
+    } else {
+      var rad = r.dead ? Math.min(7, 3.5 + Math.sqrt(r.dead)) : 3.5;
+      out += '<circle cx="' + sc(a) + '" cy="' + (y + 7) + '" r="' + rad + '" fill="' + col + '" stroke="#000" stroke-width="1"><title>' + esc(tip) + '</title></circle>';
+      if(r.dead){ out += chText(sc(a) + rad + 3, y + 11, r.dead, {c:'#ff6b60', s:9, b:true}); }
+    }
+  });
+  var ly = top + rows.length * row + 26, lx = 0;
+  [['accident', L('accident')], ['sabotage', L('sabotage suspected')], ['attack', L('NATO strike')], ['', L('cause not given')]].forEach(function(k){
+    if(!rows.some(function(r){ return (r.cause || '') === k[0]; })){ return; }
+    out += '<circle cx="' + (lx + 4) + '" cy="' + (ly - 3) + '" r="3.5" fill="' + COL[k[0]] + '" stroke="#000"/>' + chText(lx + 11, ly, k[1], {c:CH_MUTED, s:9}); lx += 14 + k[1].length * 5;
+  });
+  out += chText(CH_W, ly, L('red: killed'), {c:'#ff6b60', s:9, a:'end'});
+  return chBox(title, out, h, note);
+}
+var CHART_AT = {twice:'hours', inspect:'tonnes', orders:'tonnes', permit:'excess', risk2019:'forecast', exports:'exports', creep:'creep'};
 function chartFor(e){ return CHART_AT[e.id] && CHARTS[CHART_AT[e.id]] ? CHARTS[CHART_AT[e.id]]() : ''; }
 var cardAt = -1;
 function card(){

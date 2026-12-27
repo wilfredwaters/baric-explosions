@@ -2,6 +2,18 @@
 // Used by i18n.js. The data's own Serbian (steps, lines, places) is in the *_sr columns of data/*.csv.
 // A string missing here shows in English. {name} marks a value filled in by the page.
 window.SR = {
+  "3–4:30 am": "3–4.30 h",
+  "midnight": "ponoć",
+  "noon": "podne",
+  "{n} am": "{n} h",
+  "{n} pm": "{h} h",
+  "approximate": "približno",
+  "red: killed": "crveno: poginuli",
+  "Sources for each time": "Izvori za svako vreme",
+  "What time the blasts at Barič happened": "U koliko sati su se dogodile eksplozije u Bariču",
+  "What time blasts and fires at other arms plants happened, 2018–2026": "U koliko sati su se dogodile eksplozije i požari u drugim fabrikama oružja, 2018–2026",
+  "Known times only. Before 2026 the accidents at Barič came in working hours or the evening: about 10:30 am, 1:30 pm, 2 pm and 10 pm. Only NATO's strikes came at night. The 2026 fire, at about 3:14 am, is the first accident in the small hours. The Wall Street Journal found that 16 of 43 explosions and arsons in Europe since 2022 that officials link to Russia came between about 3 and 4:30 am, when few people are about and accidents are rare. But the plant was working that night: seven workers were on shift, the union says, and the fire began in the dryer. The hour alone does not prove an attack.": "Samo poznata vremena. Pre 2026. nesreće u Bariču dešavale su se u radno vreme ili uveče: oko 10.30, 13.30, 14 i 22 časa. Noću su dolazili samo NATO napadi. Požar 2026, oko 3.14, prva je nesreća u sitnim satima. Wall Street Journal je utvrdio da se 16 od 43 eksplozije i podmetnuta požara u Evropi od 2022, koje zvaničnici povezuju s Rusijom, dogodilo između oko 3 i 4.30, kad je malo ljudi napolju, a nesreće su retke. Ali fabrika je te noći radila: u smeni je bilo sedam radnika, kaže sindikat, a požar je počeo u sušari. Sam sat ne dokazuje napad.",
+  "27 of the 36 incidents have a reported time; 9 do not. Trends: one falls between 3 and 4:30 am, at EMCO's depot at Karnobat in July 2022, which its owner calls sabotage. All five between midnight and 5 am were in stores or warehouses, with no one hurt: Sloboda 2021, Karnobat 2022 and 2023, Cugir 2025 (prosecutors found no sign of sabotage) and Tsareva Livada 2026 (EMCO says sabotage). Every one officials called an accident came by day, between about 6 am and 12:30 pm; six came between 6 and 8:30 am, near the start of a shift, the pattern the Journal describes for workplace accidents. Bars are windows; most times are approximate. Each time's source is listed below.": "Za 27 od 36 incidenata navedeno je vreme; za 9 nije. Trendovi: jedan pada između 3 i 4.30, u skladištu EMCO kod Karnobata u julu 2022, što vlasnik naziva sabotažom. Svih pet između ponoći i 5 časova bilo je u skladištima i magacinima, bez povređenih: Sloboda 2021, Karnobat 2022. i 2023, Cugir 2025. (tužioci nisu našli znake sabotaže) i Careva Livada 2026. (EMCO kaže sabotaža). Svaki koji su zvaničnici nazvali nesrećom dogodio se danju, između oko 6 i 12.30; šest između 6 i 8.30, blizu početka smene, što je obrazac koji Journal opisuje za nesreće na radu. Trake su vremenski okviri; većina vremena je približna. Izvor svakog vremena naveden je ispod.",
   "Europe": "Evropa",
   "The Balkans": "Balkan",
   "Serbia": "Srbija",
