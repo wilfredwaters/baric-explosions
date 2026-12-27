@@ -8,11 +8,11 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=5843f5d6"></script>
+<script src="i18n-sr.js?v=beee2c6e"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=1cfe8375"></script>
+<script src="data.js?v=b63fb1a3"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=59c97aee" defer></script>
 <style>
@@ -334,7 +334,7 @@ a{color:#8fc1ff}
   <h2 id="aboutH">About this map</h2>
   <h3>What it shows</h3>
   <ul>
-    <li data-l><b>Explosions at the plant</b>, from 1952 to 2026, as newspapers, the government and Serbian Wikipedia report them. Where reports give deaths without a number, or a number with no source, or disagree (1978, the late 1980s), the map counts one: these totals are floors. Where a newspaper of the time was found, its scan is in the step with an English translation. The 2026 toll is 20, as caretaker interior minister Ivica Dačić confirmed on 22 December.</li>
+    <li data-l><b>Explosions at the plant</b>, from 1952 to 2026, as newspapers, the government and Serbian Wikipedia report them. Deaths reported only in later write-ups, with no record of the time (1976, 1978, the late 1980s), are shown as unverified claims and not counted: we searched Borba for 1976 to 1979 and 1985 to 1989, and the US and British press, and found none of them. Where a newspaper of the time was found, its scan is in the step with an English translation. The 2026 toll is 20, as caretaker interior minister Ivica Dačić confirmed on 22 December.</li>
     <li data-l><b>NATO's strikes</b> on the plant in 1999 are attacks, not accidents: shown on the chart, never added to the explosions.</li>
     <li data-l><b>Warnings</b>: what officials, inspectors and the director said or found before December 2026 about too much explosive and too little storage.</li>
     <li data-l><b>Lines</b> follow munitions as sources describe them. The plant makes explosives, not shells: its TNT, RDX and HMX go to Serbia's shell makers Krušik and Sloboda, and abroad. Except for the plant's own export list (thin lines: Serbian Wikipedia, no citation found), <b>no source we found ties a particular shipment to Barič's explosives</b>. The lines from Krušik, Sloboda and Belgrade show where reporting says Serbian munitions went, not that Barič's explosive was in them.</li>
@@ -466,7 +466,7 @@ var HL_PULSES = 5, HL_MS = 1100;
 var NAMES_KM = 40;                                 // the place-name layer hides below this camera height
 var NAMES_MAX_KM = 1500;  // above this the map's own labels name the countries; the basemap's white names would compete
 var TOLL_SCALE_M = 2.5e5;                          // the plant's circle shrinks when the camera is higher than this
-var GUESS = {b1952:true, b1978:true, b1988:true};  // blasts whose toll is a guess or not reported
+var GUESS = {b1952:true, b1976:true, b1978:true, b1988:true};  // blasts whose toll is not reported or unverified
 var PHONE_PX = 700, SNAPS = [0.3, 0.52, 0.8], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
 var ZOOM_FACTOR = 30, MOVE_RATIO = 0.6;
 var NEAR_KM = 150, NEAR_FIT = 3.2, NEAR_MIN_KM = 14;  // near steps: from above, every end just in frame
@@ -2460,7 +2460,7 @@ function drawChart(){
   var px = xOf(fy(E[cur]));
   cx.strokeStyle = WARN; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, PAD_T); cx.lineTo(px, base); cx.stroke();
 }
-$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> ' + L('killed') + ' &nbsp;<span style="color:#ff6b60">&#9633;</span> ' + L('toll a guess') + ' &nbsp;<span style="color:' + WARN + '">&#9650;</span> ' + L('warning') + ' &nbsp;&#9671; ' + L('NATO strike').toLowerCase() + ' &nbsp;<span style="color:#fff">&#9135;</span> ' + L('running total') + ' &nbsp;<span style="color:' + INC_COL + '">&#10073;</span> ' + L('other plants');
+$('chartKey').innerHTML = '<span style="color:#ff6b60">&#9632;</span> ' + L('killed') + ' &nbsp;<span style="color:#ff6b60">&#9633;</span> ' + L('toll unverified or not reported') + ' &nbsp;<span style="color:' + WARN + '">&#9650;</span> ' + L('warning') + ' &nbsp;&#9671; ' + L('NATO strike').toLowerCase() + ' &nbsp;<span style="color:#fff">&#9135;</span> ' + L('running total') + ' &nbsp;<span style="color:' + INC_COL + '">&#10073;</span> ' + L('other plants');
 function yearAt(ev){ var r = cv.getBoundingClientRect(); return fOfX(ev.clientX - r.left); }   // a fractional year
 // The step nearest a year: the last step in or before it.
 function stepOfYear(f){   // the step under the pointer: the nearest mark within 6 px, else the last one before it
