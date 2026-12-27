@@ -114,7 +114,7 @@ def media(text, where):
             out.append({'sat': f[1], 'label': f[2]})    # a satellite picture laid on the map over the plant (index.html SAT_RECT)
         elif f[0] == 'read' and len(f) == 3 and f[1].startswith('https://'):
             out.append({'read': f[1], 'label': f[2]})   # text reporting, framed; only sites that allow framing
-        elif f[0] == 'image' and len(f) == 4 and f[1].startswith('https://') and f[3].startswith('https://'):
+        elif f[0] == 'image' and len(f) == 4 and (f[1].startswith('https://') or (ROOT / f[1]).is_file()) and f[3].startswith('https://'):   # a picture, on the web or in media/ (a newspaper scan)
             out.append({'image': f[1], 'label': f[2], 'link': f[3]})
         else:
             fail(f'{where}: bad media item {item!r}')
