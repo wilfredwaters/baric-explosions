@@ -12,7 +12,7 @@
 <script src="i18n.js?v=4384c458"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=98c8d682"></script>
+<script src="data.js?v=3c38ecf4"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=59c97aee" defer></script>
 <style>
@@ -135,6 +135,7 @@ a{color:#8fc1ff}
 .accbox em.on{opacity:1;transform:none}
 .accbox span{text-align:center}
 .accbox{counter-reset:acc}.accbox em.on{counter-increment:acc;padding-left:1.5em;text-indent:-1.5em}.accbox em.on::before{content:counter(acc) ". ";display:inline-block;width:1.5em;text-indent:0;font-weight:700;color:#ffb000}   /* the accident's points: a numbered list that grows (Wil) */
+.chart.chhot{outline:2px solid #ffb703;outline-offset:3px;animation:chhot 1.2s ease-in-out infinite}@keyframes chhot{50%{outline-color:rgba(255,183,3,.25)}}   /* the chart the narration points to */
 .susbox span{display:block;font:600 12px sans-serif;color:#d0d3d8;margin-top:6px;letter-spacing:.03em}
 .lab small.cty{font:700 11px sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffb000;margin-top:3px}
 .toll{position:absolute;left:0;top:0;pointer-events:auto}
@@ -3009,6 +3010,11 @@ scene.preRender.addEventListener(function(){
   if(PHONE){ var sse = introZooming() ? PHONE_INTRO_SSE : 4; if(scene.globe.maximumScreenSpaceError !== sse){ scene.globe.maximumScreenSpaceError = sse; } }
   if(!playing){ return; }
   var sNext = Math.min(total, s + dt * speed() * testRate);
+  // A line still playing holds the clock at the next point or part, so no clip loses its last words (Wil).
+  if(narrBusy()){ var e0 = E[cur], bs = [];
+    if(e0.accAt != null){ e0.accPts.forEach(function(t){ bs.push(e0.accAt + t); }); }
+    if(e0.partT){ e0.partT.forEach(function(t){ bs.push(e0.partsAt + t); }); }
+    bs.forEach(function(b){ b += spans[cur].s; if(s < b && sNext >= b){ sNext = Math.max(s, b - 0.01); } }); }
   if(narrBusy() && !inIntro(cur) && sNext >= spans[cur].s + spans[cur].d - 0.05){ sNext = Math.max(s, spans[cur].s + spans[cur].d - 0.05); }   // the line not done: hold at the step's end
   s = sNext;
   var i = stepAt(s);
@@ -3028,6 +3034,10 @@ scene.preRender.addEventListener(function(){
     if(sus != null && follow && !E[i].susClosed){ E[i].susClosed = true; var sc = C.Cartographic.fromCartesian(C.Matrix4.multiplyByPoint(plantFrame, new C.Cartesian3(0, -SUS_VIEW.south_km * 1000, 0), new C.Cartesian3()));
       glideTo({lon:C.Math.toDegrees(sc.longitude), lat:C.Math.toDegrees(sc.latitude), km:SUS_VIEW.km, pitch:SUS_VIEW.pitch, heading:SUS_VIEW.heading}); }
   } else { sus = null; }
+  // While the drones part plays, the right panel's hours chart is brought into view and its border pulses gold:
+  // the narration points to it (Wil).
+  var hot = $('card').querySelector('.chart'), hotOn = sus != null && CHART_AT[E[i].id] === 'hours';
+  if(hot && hot.classList.contains('chhot') !== hotOn){ hot.classList.toggle('chhot', hotOn); if(hotOn){ hot.scrollIntoView({block:'nearest', behavior:'smooth'}); } }
   if(E[i].accAt != null){
     var af = (u - E[i].accAt) / E[i].accLen;
     acc = af >= 0 && af < 1 ? af : null;
