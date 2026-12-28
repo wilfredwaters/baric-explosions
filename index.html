@@ -2380,20 +2380,19 @@ CHARTS.excess = function(){
   [-200, 200, 400].forEach(function(t){ out += chText(sc(t), hgt - 3, (t > 0 ? '+' : '') + num(t) + ' t', {c:CH_MUTED, s:9, a:'middle'}); });
   return chBox(L('Over or under the limit (tonnes)'), out, hgt, L('A sketch from three statements, not a measurement: the limit and the stock are not published. Inspectors found "several hundred tonnes" over in 2025, drawn from 200; the union said shipping 480 would have brought the stock under the limit, so the excess was under 480; the director said about 120 tonnes were to leave. Assumes the 2025 excess still stood in December 2026. Striped: uncertain.'));
 };
-// Time of day (hours.csv): a row each, earliest first, on a 24-hour line; the small hours shaded, 3–4:30 am marked
-// (the window the Wall Street Journal found for most Russia-linked blasts and arsons in Europe). Bars are windows.
+// Time of day (hours.csv): a row each, earliest first, on a 24-hour line; midnight–5 am marked in gold
+// (the Wall Street Journal found 23 of 43 Russia-linked blasts and arsons in Europe there). Bars are windows.
 function hm(t){ var p = t.split(':'); return +p[0] + p[1] / 60; }
 function chHours(title, rows, note){
   var x0 = 112, w = CH_W - x0 - 22, top = 18, row = 15, h = top + rows.length * row + 34, sc = function(v){ return x0 + v / 24 * w; }, out = '';
   var COL = {accident:CAUSE.accident[0], sabotage:CAUSE.sabotage[0], attack:'#ffffff', '':CAUSE[''][0]};
   rows = rows.slice().sort(function(a, b){ return hm(a.time.split('-')[0]) - hm(b.time.split('-')[0]); });
-  out += '<rect x="' + sc(0) + '" y="' + (top - 4) + '" width="' + (sc(5) - sc(0)) + '" height="' + (rows.length * row + 6) + '" fill="rgba(140,160,200,.10)"/>'
-    + '<rect x="' + sc(3) + '" y="' + (top - 4) + '" width="' + (sc(4.5) - sc(3)) + '" height="' + (rows.length * row + 6) + '" fill="rgba(255,183,3,.22)" stroke="' + WARN + '" stroke-width="1"/>'
-    + chText(sc(3.75), 10, L('3–4:30 am'), {c:WARN, s:9, a:'middle', b:true});
+  out += '<rect x="' + sc(0) + '" y="' + (top - 4) + '" width="' + (sc(5) - sc(0)) + '" height="' + (rows.length * row + 6) + '" fill="rgba(255,183,3,.22)" stroke="' + WARN + '" stroke-width="1"/>'
+    + chText(sc(2.5), 10, L('midnight–5 am'), {c:WARN, s:9, a:'middle', b:true});
   [0, 6, 12, 18, 24].forEach(function(t){ out += '<line x1="' + sc(t) + '" x2="' + sc(t) + '" y1="' + (top - 4) + '" y2="' + (top + rows.length * row + 2) + '" stroke="' + CH_GRID + '"/>' + chText(sc(t), top + rows.length * row + 13, t === 0 || t === 24 ? L('midnight') : t === 12 ? L('noon') : (t < 12 ? L('{n} am', {n:t}) : L('{n} pm', {n:t - 12, h:t})), {c:CH_MUTED, s:9, a:'middle'}); });
   rows.forEach(function(r, i){
     var y = top + i * row, ab = r.time.split('-'), a = hm(ab[0]), b = ab[1] ? hm(ab[1]) : null, col = COL[r.cause] || COL[''];
-    var hot = b == null ? a >= 3 && a <= 4.5 : (b < a ? true : a <= 4.5 && b >= 3);   // in or across 3–4:30 am
+    var hot = b == null ? a <= 5 : (b < a || a <= 5);   // in or across midnight–5 am
     var tip = r.label + ': ' + r.note + (r.approx ? ' (' + L('approximate') + ')' : '');
     if(hot){ out += '<rect x="0" y="' + (y - 1) + '" width="' + CH_W + '" height="' + row + '" fill="rgba(255,183,3,.08)"/>'; }
     out += chText(x0 - 5, y + 10, r.label, {a:'end', s:10, b:hot, c:hot ? WARN : CH_TXT});

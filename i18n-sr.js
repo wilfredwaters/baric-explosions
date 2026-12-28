@@ -2,7 +2,7 @@
 // Used by i18n.js. The data's own Serbian (steps, lines, places) is in the *_sr columns of data/*.csv.
 // A string missing here shows in English. {name} marks a value filled in by the page.
 window.SR = {
-  "3–4:30 am": "3–4.30 h",
+  "midnight–5 am": "ponoć–5 h",
   "midnight": "ponoć",
   "noon": "podne",
   "{n} am": "{n} h",
