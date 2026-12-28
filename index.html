@@ -998,6 +998,10 @@ function makeVillageHalo(){   // drawn under the footprints: each one grown by H
 function distOn(){ return !!(E[cur] && E[cur].id === 'distance' && !ended); }
 function distU(){ return distOn() && playing ? s - spans[cur].s - GLIDE_S : 1e9; }
 function distShown(){ var u = distU(); return u < 0 ? 0 : Math.min(DIST_ZONES.length, 1 + Math.floor(u / DIST_ZONE_S)); }   // zones named so far; all when paused or elsewhere
+// The zones' boxes join the map only once every zone has stopped pulsing, and the record's building line flies in
+// after them (Wil: let the eye stay on the flashing footprints first).
+function distBoxShown(){ return distU() < (DIST_ZONES.length - 1) * DIST_ZONE_S + DIST_PULSE_S ? 0 : 9; }   // all at once, after the last pulse
+function distDone(){ return distU() >= DIST_ZONES.length * DIST_ZONE_S + 1; }   // the boxes first, then the record line
 function distPulse(){   // the zone just named and its pulse, 0..1, or null
   var u = distU(); if(u < 0 || u > 1e8){ return null; }
   var k = Math.min(DIST_ZONES.length - 1, Math.floor(u / DIST_ZONE_S)), t = u - k * DIST_ZONE_S;
@@ -1483,7 +1487,7 @@ function placeRecEnd(){
 scene.postRender.addEventListener(placeRecEnd);
 function recYear(){ var e = E[cur]; return ended ? year(E[E.length - 1]) : e ? year(e) : 0; }   // the step's year, never an animation's: lines never leave and fly back in (Wil)
 function showRecord(){
-  var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from && recOn(r); }), dist = E.some(function(e){ return e.id === 'distance' && e.i <= cur; }) || ended;
+  var y = recYear(), on = RECORD.filter(function(r){ return y >= r.from && recOn(r); }), dist = E.some(function(e){ return e.id === 'distance' && (e.i < cur || (e.i === cur && distDone())); }) || ended;
   Object.keys(recSeen).forEach(function(k){ if(k === 'homes' ? !dist : !on.some(function(r){ return String(RECORD.indexOf(r)) === k; })){ delete recSeen[k]; } });   // gone again (an earlier step): it flies in again next time
   if(!on.length){ rec.style.display = 'none'; rec.classList.remove('recPulse'); recShown = false; return; }
   // The first time it appears in a played story: a yellow arrow points it out, then its border pulses yellow from then on.
@@ -2088,7 +2092,7 @@ scene.postRender.addEventListener(function(){
   if(gh && (h > FOOT_DROP_KM * 1000 || !creepStep())){ scene.primitives.remove(gh); gh = null; }
   if(!creepBox.parentNode){ $('map').appendChild(creepBox); }
   var distNow = E[cur] && E[cur].id === 'distance' && !ended && near && focus;
-  var dn = playing ? distShown() : 9;   // paused: every box, none pulsing
+  var dn = playing ? distBoxShown() : 9;   // paused: every box, none pulsing
   if(distNow && creepBox.dataset.k !== 'dist' + dn){ creepBox.className = 'creepbox creepbig distbox'; creepBox.innerHTML = distBoxes(dn); creepBox.dataset.k = 'dist' + dn; }
   if(creepStep()){ creepBox.dataset.k = ''; }
   creepBox.style.display = (creepStep() && gh && gh.ready) || (distNow && dn > 0) ? 'block' : 'none';
