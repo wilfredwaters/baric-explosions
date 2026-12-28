@@ -8,11 +8,11 @@
 <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" integrity="sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js" integrity="sha384-NjnfFmgGsZtIySUfjWCAj8vyIDsmBcVTfQir26MMRe9pYb7nAJQbnclZdJ0QaMSp" crossorigin="anonymous"></script>
-<script src="i18n-sr.js?v=ede47a26"></script>
+<script src="i18n-sr.js?v=f840b27e"></script>
 <script src="i18n.js?v=4384c458"></script>
 <script src="search.js?v=7d931c3d"></script>
 <script src="dock.js?v=f0934e4b"></script>
-<script src="data.js?v=a8baa1c1"></script>
+<script src="data.js?v=446693c1"></script>
 <script src="tour.js?v=dee46069" defer></script>
 <script src="tour-steps.js?v=59c97aee" defer></script>
 <style>
@@ -2317,7 +2317,7 @@ var CHARTS = {
   hours:function(){
     var H = D.hours || [];
     return chHours(L('What time the blasts at Barič happened'), H.filter(function(x){ return x.group === 'baric'; }),
-        L('Known times only. Before 2026 the accidents at Barič came in working hours or the evening: about 10:30 am, 1:30 pm, 2 pm and 10 pm. Only NATO\'s strikes came at night. The 2026 fire, at about 3:14 am, is the first accident in the small hours. The Wall Street Journal found that 16 of 43 explosions and arsons in Europe since 2022 that officials link to Russia came between about 3 and 4:30 am, when few people are about and accidents are rare. But the plant was working that night: seven workers were on shift, the union says, and the fire began in the dryer. The hour alone does not prove an attack.'))
+        L('Known times only. Before 2026 the accidents at Barič came in working hours or the evening: about 10:30 am, 1:30 pm, 2 pm and 10 pm. Only NATO\'s strikes came at night. The 2026 fire, at about 3:14 am, is the first accident in the small hours. The Wall Street Journal found that 16 of 43 explosions and arsons in Europe since 2022 that officials link to Russia came between about 3 and 4:30 am, when few people are about and accidents are rare. But seven workers were in the plant that night, the union\'s Marko Tešić told N1, and the fire began in the dryer. The hour alone does not prove an attack.'))
       + chHours(L('What time blasts and fires at other arms plants happened, 2018–2026'), H.filter(function(x){ return x.group === 'region'; }),
         L('27 of the 36 incidents have a reported time; 9 do not. Trends: one falls between 3 and 4:30 am, at EMCO\'s depot at Karnobat in July 2022, which its owner calls sabotage. All five between midnight and 5 am were in stores or warehouses, with no one hurt: Sloboda 2021, Karnobat 2022 and 2023, Cugir 2025 (prosecutors found no sign of sabotage) and Tsareva Livada 2026 (EMCO says sabotage). Every one officials called an accident came by day, between about 6 am and 12:30 pm; six came between 6 and 8:30 am, near the start of a shift, the pattern the Journal describes for workplace accidents. Bars are windows; most times are approximate. Each time\'s source is listed below.'))
       + '<details class="chsrc"><summary>' + esc(L('Sources for each time')) + '</summary><ol class="src">' + H.map(function(x){ return '<li>' + esc(x.label + ': ' + x.note) + ' · ' + x.sources.map(function(s){ return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>'; }).join(' · ') + '</li>'; }).join('') + '</ol></details>';
